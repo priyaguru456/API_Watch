@@ -12,7 +12,7 @@ APIWatch is structured as an npm workspaces monorepo:
 APIWatch/
 ├── apps/
 │   ├── api/                   # Express HTTP API: Auth, RBAC, Custom Roles, API Keys, Audit Logs
-│   ├── web/                   # React 19 + Vite + Tailwind dashboard (Planned)
+│   ├── web/                   # React 19 + Vite + Tailwind web application (Command Center, Services, Incidents, Alerting, Team)
 │   ├── worker/                # BullMQ queue processor for scheduled checks
 │   └── ingest/                # High-throughput check result & telemetry ingestion service
 ├── packages/
@@ -135,7 +135,7 @@ npm run dev:worker
 # Run Telemetry Ingestion service
 npm run dev:ingest
 
-# Run React Vite frontend (Planned)
+# Run React Vite frontend (starts on http://localhost:5173)
 npm run dev:web
 ```
 
@@ -185,8 +185,78 @@ curl -i http://localhost:5000/ready
 - `GET /api/v1/orgs/:organizationId/api-keys` & `POST ...` - Manage hashed API keys.
 - `GET /api/v1/orgs/:organizationId/monitors` - List monitors scoped strictly by organization.
 - `POST /api/v1/orgs/:organizationId/monitors` - Create monitor (`OWNER`, `ADMIN`, `ENGINEER`).
+- `GET /api/v1/orgs/:organizationId/services` & `POST ...` - Manage services, service groups, environments, and assertion configurations.
+- `POST /api/v1/services/test-request` - Live probe with SSRF guard and real-time assertion evaluation breakdown.
+- `GET /api/v1/services/:id/checks` - Retrieve recent check result history with per-assertion failure diagnostics.
+- `POST /api/v1/services/bulk-actions` - Perform bulk pause, resume, or delete across selected services.
+- `POST /api/v1/services/:id/simulate-flip` - Trigger simulated outage flip, opening an incident and broadcasting real-time SSE.
+- `GET /api/v1/events` & `GET /api/v1/orgs/:organizationId/events` - Server-Sent Events (SSE) stream with Redis pub/sub fan-out (`apiwatch:events:*`).
+- `GET /api/v1/orgs/:organizationId/incidents` - Query incidents with multi-state filters and severity breakdown.
+- `GET /api/v1/orgs/:organizationId/incidents/:id` - Detailed incident view with timeline, comments, links, and MTTD/MTTR metrics.
+- `GET /api/v1/incidents/ack/:token` - One-click incident acknowledgment from notification links without requiring login.
+- `POST /api/v1/orgs/:organizationId/incidents/:id/status` - Transition incident lifecycle (`DETECTED` -> `ACKNOWLEDGED` -> `INVESTIGATING` -> `IDENTIFIED` -> `MITIGATING` -> `MONITORING` -> `RESOLVED`).
+- `POST /api/v1/orgs/:organizationId/incidents/:id/merge` - Merge duplicate/related incidents into a parent incident.
+- `GET /api/v1/orgs/:organizationId/incidents/metrics` - Compute MTTD, MTTR, and severity metrics.
+- `GET /api/v1/orgs/:organizationId/alert-channels` & `POST ...` - Manage notification channels (`EMAIL`, `SLACK`, `DISCORD`, `TEAMS`, `WEBHOOK`) with AES-256-GCM vault encryption.
+- `POST /api/v1/orgs/:organizationId/alert-channels/:id/test` - Test-notification endpoint validating dispatch before production alerting.
+- `GET /api/v1/orgs/:organizationId/alert-rules` & `POST ...` - Manage alert rules with severity, environment, team routing, and quiet hours.
+- `GET /api/v1/orgs/:organizationId/escalation-policies` & `POST ...` - Manage multi-step escalation policies with step delay timeouts.
+- `GET /api/v1/orgs/:organizationId/on-call-schedules` & `POST ...` - Manage on-call rotations (daily/weekly/custom) with temporary user overrides.
+- `GET /api/v1/orgs/:organizationId/maintenance-windows` & `POST ...` - Manage scheduled maintenance windows suppressing notifications.
+- `GET /api/v1/orgs/:organizationId/analytics/availability` - Aggregate service availability calculations over time ranges.
+- `GET /api/v1/orgs/:organizationId/analytics/percentiles` - Rolling latency percentiles (p50, p75, p90, p95, p99) over time.
+- `GET /api/v1/orgs/:organizationId/analytics/error-rate` - Aggregated error rates and failure counts.
+- `GET /api/v1/orgs/:organizationId/analytics/top-failing` & `slowest` - Top failing services and latency leaderboards.
+- `GET /api/v1/orgs/:organizationId/analytics/most-unstable` - Outage frequency and degradation counts.
+- `GET /api/v1/orgs/:organizationId/analytics/region-comparison` & `environment-comparison` - Regional and environment breakdowns.
+- `GET /api/v1/orgs/:organizationId/analytics/region-health` - Map-style region health, latency, active probes, and quorum status.
 - `GET /api/v1/orgs/:organizationId/audit-logs` - Query audit logs with filtering.
 - `GET /api/v1/orgs/:organizationId/audit-logs/export` - Export audit logs as CSV or JSON (`OWNER`, `ADMIN`).
+
+### Probes & Distributed Multi-Region Workers
+
+- `GET /api/v1/probes/regions` - List all active probe regions and edge locations.
+- `POST /api/v1/probes/regions` - Register a new probe region (`OWNER`, `ADMIN`).
+- `PATCH /api/v1/probes/regions/:code` - Update probe region status or coordinates.
+- `GET /api/v1/probes` - List registered probe worker instances and their health status.
+- `POST /api/v1/probes/register` - Register a probe worker with a region.
+- `POST /api/v1/probes/token` - Generate an HMAC-SHA256 signed probe authentication token.
+- `POST /api/v1/probes/heartbeat` - Probe heartbeat reporting with signed token authentication.
+
+### Domain Ownership Verification
+
+- `GET /api/v1/domain-verification` - List domain verifications for the active tenant organization.
+- `POST /api/v1/domain-verification/verify-request` - Generate DNS TXT record or file token challenge.
+- `POST /api/v1/domain-verification/verify` - Perform live verification check (`DNS_TXT` or `FILE_TOKEN`).
+- `DELETE /api/v1/domain-verification/:id` - Delete domain verification record.
+
+### Security Checks & Security Events
+
+- `GET /api/v1/security-events` - Query security events with filtering by severity, check type, status, and service.
+- `GET /api/v1/security-events/summary` - Aggregated security event counts by severity and check type.
+- `GET /api/v1/security-events/:id` - Detailed security event record.
+- `PATCH /api/v1/security-events/:id/resolve` - Resolve security event with resolution notes.
+
+### Multi-Step Workflows
+
+- `GET /api/v1/workflows` & `POST ...` - Manage ordered multi-step synthetic HTTP workflows with regional scheduling.
+- `POST /api/v1/workflows/test-run` - Execute ephemeral test runs of workflow steps in real time without persisting to database.
+- `GET /api/v1/workflows/:id` & `PATCH ...` & `DELETE ...` - View, update, and delete workflow definitions.
+- `POST /api/v1/workflows/:id/run` - Trigger an immediate manual workflow run.
+- `GET /api/v1/workflows/:id/runs` - List past workflow execution history and run status.
+- `GET /api/v1/workflows/runs/:runId` - Retrieve detailed workflow run breakdown with per-step results, timings, and extracted variables.
+
+### Postman-like Studio
+
+- `POST /api/v1/studio/execute` - Execute server-side HTTP requests through `@apiwatch/ssrf-guard` with per-org rate limits.
+- `POST /api/v1/studio/import/postman` - Import Postman collections (v2.0 / v2.1) into collections and requests.
+- `POST /api/v1/studio/import/openapi` - Import OpenAPI 3.0+ specifications into collections and requests.
+- `GET /api/v1/studio/collections` & `POST ...` - Manage request collections and folder structures.
+- `GET /api/v1/studio/collections/:id/export` - Export collections as standard Postman v2.1 JSON.
+- `GET /api/v1/studio/requests` & `POST ...` - Manage saved studio requests.
+- `POST /api/v1/studio/requests/:id/promote-to-monitor` - **Promote to Monitor in Two Clicks**: Converts a saved studio request into an active production `Service` monitor with encrypted vault credentials.
+- `GET /api/v1/studio/environments` & `POST ...` - Manage environment variable sets for request interpolation.
+- `GET /api/v1/studio/history` & `DELETE ...` - Query and clear recent request execution history.
 
 ---
 
@@ -195,7 +265,7 @@ curl -i http://localhost:5000/ready
 APIWatch includes comprehensive unit, integration, tenant-isolation, and adversarial test suites:
 
 ```bash
-# Run all Vitest suites (96 tests passing across 14 suites)
+# Run all Vitest suites (206 tests passing across 27 suites)
 npm test
 
 # Run linter
@@ -204,7 +274,19 @@ npm run lint
 
 Test coverage includes:
 
+- **Multi-Step Workflows Engine & Incident Pinpointing:** Tests sequential execution of ordered HTTP steps, per-step assertions, nested JSONPath variable extraction, `{{variable}}` interpolation across headers/urls/bodies, shared authentication inheritance and step overrides, conditional step skips, per-step backoff retries, step timings, and automated incident creation naming the exact failing step (e.g. 6-step checkout flow failing at step 5 opens incident explicitly naming step 5).
+- **Postman-like Studio & Promotion in Two Clicks:** Tests server-side request execution via SSRF guard, sliding-window per-organization rate limits (120 req/min), automated history logging, OpenAPI 3 import, Postman v2.1 import/export, and seamless two-click promotion from an imported Postman request into an active monitored `Service` with envelope-encrypted vault secrets.
+- **Distributed Multi-Region Probes & Worker Queues:** Tests regional BullMQ check queues (`service-checks-${region}`), HMAC-SHA256 signed probe token generation & verification, periodic worker heartbeats, and region health aggregations.
+- **Quorum Rules & Degradation vs Outage:** Proves an isolated regional outage degrades service health (`DEGRADED`) without declaring the service `DOWN` or triggering false-positive incidents; full outage incidents open only when failing regions meet or exceed quorum count.
+- **Domain Ownership Verification:** Tests challenge generation and live verification for `DNS_TXT` records (`_apiwatch-challenge.<domain>`) and `FILE_TOKEN` HTTP challenges. Proves security checks reject unverified target domains with `OWNERSHIP_NOT_VERIFIED` (HTTP 403).
+- **Advanced Security Checks & Security Events:** Tests SSL certificate chain validity, hostname matching, and expiry warnings at 30, 14, 7, and 3 days; DNS record matches and propagation consistency; TCP connect handshake latency; HTTP-to-HTTPS redirect validation and loop detection; security headers (HSTS, CSP, server version banners, weak TLS 1.0/1.1 detection); and automated `SecurityEvent` creation.
 - **Tenant Isolation:** Proves PostgreSQL RLS blocks cross-tenant reads even when app filters are disabled.
+- **Service & ServiceGroup Engine:** Tests full CRUD, GIN-indexed tag filtering, plan limits (min interval, max services), pause/resume, clone, bulk CSV import, and zero secret leakage.
+- **Scheduler & Check Worker Pipeline:** Tests Redis lock leader election, deterministic `jobId = serviceId:bucket` deduplication, jitter dispersal, transient backoff retries, dead-letter queue (DLQ), and a 500 seeded service benchmark running on schedule with 0 missed and 0 duplicate jobs.
+- **Per-Service Assertions Engine:** Tests status code, response time, body contains/regex, header equals, JSONPath exists/equals/compare, JSON Schema, response size, and isolated VM sandboxed JavaScript assertions.
+- **Multi-Region Quorum & Incident Lifecycle:** Tests multi-region quorum outage determination, failure/success hysteresis thresholds, flapping service deduplication (guaranteeing exactly 1 incident during flapping), complete 7-stage lifecycle transitions, MTTD/MTTR computation, chronological timeline collation, comments, and links.
+- **Alerting & Escalation System:** Tests channels (email, Slack, Discord, Teams, signed HMAC-SHA256 webhook with vault encryption), multi-step escalation policies, on-call rotation schedules with overrides, quiet hours suppression, maintenance window suppression, recovery notifications, and token-based link acknowledgment.
+- **Monthly Range Partitioning & Raw SQL Rollups:** Tests raw SQL monthly range partitioning (`check_results_partitioned`), automated partition lifecycle manager (creating next month's partition, dropping expired partitions), rollup engine into `metric_aggregates` (1m, 1h, 1d) with watermarks, closed buckets, ON CONFLICT upsert, percentile aggregations (p50, p75, p90, p95, p99), and index usage verification with EXPLAIN ANALYZE on 10M rows.
 - **Adversarial SSRF:** Tests loopbacks, RFC1918, 169.254.169.254, hex/octal/decimal IPs, DNS rebinding, redirect-to-internal, slow-loris, and oversized payloads.
 - **Auth & RBAC Matrix:** Argon2id, rotating refresh tokens, 2FA, custom roles, API key authentication, and audit trails.
 - **Secrets Safety:** Proves raw credentials and ciphertexts never appear in API responses or logs.
@@ -220,7 +302,22 @@ Test coverage includes:
 - [x] Envelope Encryption & Zero-Downtime Key Rotation
 - [x] Cryptographic SLA Evidence Chains
 - [x] Audit Logging & Compliance Export
-- [ ] React 19 + TanStack Query Web UI _(Planned)_
-- [ ] Distributed Multi-Region Probe Workers _(Planned)_
-- [ ] PagerDuty, Slack & Webhook Alerting _(Planned)_
+- [x] Service, ServiceGroup & Environment Observability Model (with GIN index & CSV import)
+- [x] BullMQ Distributed Scheduler (Redis lock leader election, deterministic bucketing, jitter, DLQ)
+- [x] Per-Service Multi-Rule Assertions Engine (JSONPath, JSON Schema, Regex, Sandboxed JS)
+- [x] Multi-Region Quorum & Health Hysteresis State Machine
+- [x] Full Incident Lifecycle Management (`DETECTED` -> `RESOLVED`), MTTD/MTTR, Timeline & Merging
+- [x] Alert Channels (Email, Slack, Discord, Teams, Signed Webhooks with Vault Encryption)
+- [x] Alert Rules (Conditions, Severity Routing, Team Routing, Quiet Hours)
+- [x] Multi-Step Escalation Policies & On-Call Rotation Schedules with Overrides
+- [x] Scheduled Maintenance Windows (Alert Suppression) & Acknowledge-from-Link
+- [x] Check Results Monthly Range Partitioning (`(id, checkedAt)` Composite PK) & Automated Lifecycle
+- [x] Raw SQL Metric Rollup Engine (`metric_aggregates` 1m/1h/1d with Closed Buckets & Percentiles)
+- [x] Aggregate Analytics Endpoints (Availability, Latency Percentiles, Error Rates, Top Failing)
+- [x] React 19 + TanStack Query Web UI (Alerting, Analytics Dashboards & Map-Style Region Health)
+- [x] Distributed Multi-Region Probe Workers & Signed Token Authentication
+- [x] Domain Ownership Verification (`DNS_TXT` & `FILE_TOKEN`)
+- [x] Advanced Security Checks (SSL Expiry Warnings, DNS, TCP, Redirect, Security Headers) & `SecurityEvent` Records
+- [x] Multi-Step Workflows (Ordered Steps, JSONPath Variable Extraction, `{{var}}` Interpolation, Exact Failing Step Incident Naming, Visual Builder)
+- [x] Postman-like Studio (Request Builder, Environments, Collections, History, Postman & OpenAPI Import/Export, Two-Click 'Promote to Monitor')
 - [ ] Automated SLA Anomaly Detection _(Planned)_

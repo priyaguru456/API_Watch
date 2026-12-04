@@ -84,3 +84,17 @@ export function generateIncidentSnapshotProof(incident, checkResults = []) {
 
   return createEvidenceRecord({ payload });
 }
+
+/**
+ * Verifies a cryptographic evidence proof against given data.
+ */
+export function verifyEvidenceProof({ data, proof }) {
+  if (!proof || !proof.evidenceHash) return false;
+  const canonical = JSON.stringify(data, Object.keys(data || {}).sort());
+  const calculated = crypto
+    .createHash('sha256')
+    .update(`${proof.previousHash || '0'.repeat(64)}:${proof.timestamp}:${canonical}`)
+    .digest('hex');
+  return calculated === proof.evidenceHash;
+}
+

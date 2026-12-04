@@ -1,85 +1,180 @@
 /**
  * Dashboard Layout
- * Application layout with sidebar navigation, header, and outlet for internal app pages.
+ * Application shell with sidebar navigation, organization switcher, theme toggle,
+ * live SSE status indicator, and responsive main content area.
  */
 import {
   Activity,
   AlertTriangle,
   BarChart3,
   Bell,
+  Code,
+  Layers,
   LayoutDashboard,
   LogOut,
+  Moon,
+  Radio,
   Server,
   Settings,
+  Sun,
+  Target,
+  Users,
+  Zap,
 } from 'lucide-react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ROUTES } from '../constants/routes.js';
 import { useAuth } from '../hooks/useAuth.js';
+import { useTheme } from '../context/ThemeContext.jsx';
+import { OrgSwitcher } from '../components/navigation/OrgSwitcher.jsx';
+import { useEventStream } from '../hooks/useEventStream.js';
+import { useIncidents } from '../hooks/useIncidents.js';
 
 export function DashboardLayout() {
   const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const { isConnected } = useEventStream();
+  const location = useLocation();
+
+  // Fetch active incidents count for badge
+  const { data: incidentData } = useIncidents({ status: 'OPEN' });
+  const openIncidentsCount = incidentData?.incidents?.length || incidentData?.total || 0;
 
   const navItems = [
-    { label: 'Dashboard', path: ROUTES.DASHBOARD, icon: LayoutDashboard },
+    { label: 'Command Center', path: ROUTES.DASHBOARD, icon: LayoutDashboard },
     { label: 'Services', path: ROUTES.SERVICES, icon: Server },
-    { label: 'Monitoring', path: ROUTES.MONITORING, icon: Activity },
-    { label: 'Incidents', path: ROUTES.INCIDENTS, icon: AlertTriangle },
-    { label: 'Analytics', path: ROUTES.ANALYTICS, icon: BarChart3 },
+    { label: 'Workflows', path: ROUTES.WORKFLOWS, icon: Layers },
+    { label: 'Studio', path: ROUTES.STUDIO, icon: Code },
+    { label: 'SLOs & Budgets', path: ROUTES.SLOS, icon: Target },
+    { label: 'Anomalies', path: ROUTES.ANOMALIES, icon: Zap },
+    { label: 'Status Pages', path: ROUTES.STATUS_PAGES, icon: Radio },
+    {
+      label: 'Incidents',
+      path: ROUTES.INCIDENTS,
+      icon: AlertTriangle,
+      badge: openIncidentsCount > 0 ? openIncidentsCount : null,
+    },
     { label: 'Alerting', path: ROUTES.ALERTING, icon: Bell },
-    { label: 'Settings', path: ROUTES.SETTINGS, icon: Settings },
+    { label: 'Settings & Team', path: ROUTES.SETTINGS, icon: Settings },
   ];
 
   return (
-    <div className="flex min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div className="flex h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-hidden">
       {/* Sidebar Navigation */}
-      <aside className="w-64 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col">
-        <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex items-center space-x-2">
-          <Activity className="h-6 w-6 text-indigo-600 dark:text-indigo-400" />
-          <span className="font-bold text-lg tracking-tight">APIWatch</span>
+      <aside className="w-64 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col shrink-0">
+        {/* Brand Header */}
+        <div className="p-4 border-b border-slate-200 dark:border-slate-800">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center space-x-2">
+              <div className="p-1.5 rounded-lg bg-indigo-600 text-white">
+                <Activity className="h-5 w-5" />
+              </div>
+              <span className="font-bold text-lg tracking-tight bg-gradient-to-r from-indigo-600 to-violet-500 bg-clip-text text-transparent">
+                APIWatch
+              </span>
+            </div>
+            {/* Live SSE status indicator */}
+            <div
+              className={`flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide border ${
+                isConnected
+                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-900'
+                  : 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-900'
+              }`}
+              title={isConnected ? 'Connected to live Redis SSE event stream' : 'Reconnecting to SSE stream...'}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
+                }`}
+              />
+              <span>{isConnected ? 'LIVE' : 'SYNCING'}</span>
+            </div>
+          </div>
+
+          {/* Org Switcher */}
+          <OrgSwitcher />
         </div>
 
-        <nav className="flex-1 p-4 space-y-1">
+        {/* Navigation Menu */}
+        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
+            const isActive = location.pathname === item.path;
             return (
               <NavLink
                 key={item.path}
                 to={item.path}
-                className={({ isActive }) =>
-                  `flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-                    isActive
-                      ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-400'
-                      : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800/60'
-                  }`
-                }
+                className={`flex items-center justify-between px-3 py-2 text-xs font-medium rounded-xl transition-all ${
+                  isActive
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-100'
+                }`}
               >
-                <Icon className="h-4 w-4 mr-3" />
-                {item.label}
+                <div className="flex items-center">
+                  <Icon className={`h-4 w-4 mr-2.5 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+                  {item.label}
+                </div>
+                {item.badge !== null && item.badge !== undefined && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      isActive ? 'bg-white/20 text-white' : 'bg-red-500 text-white'
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
               </NavLink>
             );
           })}
         </nav>
 
-        <div className="p-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
-          <div className="truncate">
-            <p className="text-xs font-semibold">{user?.name || 'Demo User'}</p>
-            <p className="text-xs text-slate-500 truncate">
-              {user?.email || 'demo@apiwatch.local'}
-            </p>
+        {/* Footer: Theme Toggle & User Info */}
+        <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+          {/* Theme toggle bar */}
+          <div className="flex items-center justify-between p-2 rounded-xl bg-slate-100 dark:bg-slate-800/50 text-xs">
+            <span className="text-slate-500 dark:text-slate-400 flex items-center font-medium">
+              {theme === 'dark' ? <Moon className="w-3.5 h-3.5 mr-1.5 text-indigo-400" /> : <Sun className="w-3.5 h-3.5 mr-1.5 text-amber-500" />}
+              {theme === 'dark' ? 'Dark Mode' : 'Light Mode'}
+            </span>
+            <button
+              onClick={toggleTheme}
+              className="p-1 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors"
+              title="Toggle theme"
+            >
+              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
           </div>
-          <button
-            onClick={logout}
-            className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-            title="Logout"
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
+
+          {/* User profile & Logout */}
+          <div className="flex items-center justify-between px-2 pt-1">
+            <div className="flex items-center space-x-2 truncate">
+              <div className="w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center font-bold text-xs text-slate-700 dark:text-slate-200 shrink-0">
+                {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+              </div>
+              <div className="truncate">
+                <p className="text-xs font-semibold truncate leading-tight text-slate-900 dark:text-slate-100">
+                  {user?.name || 'Engineer'}
+                </p>
+                <p className="text-[10px] text-slate-400 truncate">
+                  {user?.email || 'user@apiwatch.local'}
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={logout}
+              className="p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
+              title="Sign Out"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 p-8 overflow-y-auto">
-        <Outlet />
+      <main className="flex-1 flex flex-col h-screen overflow-hidden">
+        <div className="flex-1 overflow-y-auto p-6 lg:p-8">
+          <Outlet />
+        </div>
       </main>
     </div>
   );

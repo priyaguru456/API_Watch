@@ -41,6 +41,11 @@ export function errorHandler(err, req, res, _next) {
       message = 'Database operation error.';
     }
   }
+  // Handle SSRF Validation Errors
+  else if (err.name === 'SsrfError' || err.code === 'SSRF_BLOCKED') {
+    statusCode = 400;
+    message = err.message;
+  }
   // Standard or unknown Errors
   else if (err.statusCode && typeof err.statusCode === 'number') {
     statusCode = err.statusCode;
@@ -76,6 +81,8 @@ export function errorHandler(err, req, res, _next) {
   const responseBody = {
     success: false,
     error: message,
+    message,
+    ...(err.code ? { code: err.code } : {}),
     ...(details ? { details } : {}),
     requestId: req.id,
     timestamp: new Date().toISOString(),

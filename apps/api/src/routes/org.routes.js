@@ -73,6 +73,75 @@ export function createOrgRouter({
     }
   }
 
+  async function updateMemberHandler(req, res, next) {
+    try {
+      const { organizationId } = req;
+      const { membershipId } = req.params;
+      const { role } = req.body;
+
+      const membership = await db.membership.findUnique({ where: { id: membershipId } });
+      if (!membership || membership.organizationId !== organizationId) {
+        throw new NotFoundError('Member not found');
+      }
+
+      const updated = await db.membership.update({
+        where: { id: membershipId },
+        data: { role },
+      });
+
+      res.status(200).json({ success: true, member: updated });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async function removeMemberHandler(req, res, next) {
+    try {
+      const { organizationId } = req;
+      const { membershipId } = req.params;
+
+      const membership = await db.membership.findUnique({ where: { id: membershipId } });
+      if (!membership || membership.organizationId !== organizationId) {
+        throw new NotFoundError('Member not found');
+      }
+
+      await db.membership.delete({ where: { id: membershipId } });
+      res.status(200).json({ success: true, message: 'Member removed from organization' });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async function createOrganizationHandler(req, res, next) {
+    try {
+      const { name } = req.body;
+      if (!name) throw new BadRequestError('Organization name is required');
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + crypto.randomBytes(3).toString('hex');
+
+      const org = await db.$transaction(async (tx) => {
+        const createdOrg = await tx.organization.create({
+          data: { name, slug },
+        });
+
+        await tx.membership.create({
+          data: {
+            organizationId: createdOrg.id,
+            userId: req.user.id,
+            role: 'OWNER',
+          },
+        });
+
+        return createdOrg;
+      });
+
+      res.status(201).json({ success: true, organization: org });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  router.post('/', requireAuth, createOrganizationHandler);
+
   router.get(
     '/members',
     requireAuth,
@@ -86,6 +155,34 @@ export function createOrgRouter({
     resolveOrg,
     requirePermission('members:read'),
     listMembersHandler
+  );
+  router.patch(
+    '/members/:membershipId',
+    requireAuth,
+    resolveOrg,
+    requireRole('OWNER', 'ADMIN'),
+    updateMemberHandler
+  );
+  router.patch(
+    '/:organizationId/members/:membershipId',
+    requireAuth,
+    resolveOrg,
+    requireRole('OWNER', 'ADMIN'),
+    updateMemberHandler
+  );
+  router.delete(
+    '/members/:membershipId',
+    requireAuth,
+    resolveOrg,
+    requireRole('OWNER', 'ADMIN'),
+    removeMemberHandler
+  );
+  router.delete(
+    '/:organizationId/members/:membershipId',
+    requireAuth,
+    resolveOrg,
+    requireRole('OWNER', 'ADMIN'),
+    removeMemberHandler
   );
 
   // ==========================================

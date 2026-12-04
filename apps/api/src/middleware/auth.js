@@ -14,16 +14,24 @@ const ROLE_RANKS = {
 // Default permission matrix for native roles
 const DEFAULT_ROLE_PERMISSIONS = {
   OWNER: ['*'],
-  ADMIN: ['monitors:*', 'members:*', 'roles:*', 'api_keys:*', 'audit:*', 'settings:*'],
+  ADMIN: ['monitors:*', 'services:*', 'service_groups:*', 'members:*', 'roles:*', 'api_keys:*', 'audit:*', 'settings:*'],
   ENGINEER: [
     'monitors:read',
     'monitors:create',
     'monitors:update',
     'monitors:delete',
+    'services:read',
+    'services:create',
+    'services:update',
+    'services:delete',
+    'service_groups:read',
+    'service_groups:create',
+    'service_groups:update',
+    'service_groups:delete',
     'api_keys:read',
     'api_keys:create',
   ],
-  VIEWER: ['monitors:read', 'members:read', 'audit:read'],
+  VIEWER: ['monitors:read', 'services:read', 'service_groups:read', 'members:read', 'audit:read'],
 };
 
 /**

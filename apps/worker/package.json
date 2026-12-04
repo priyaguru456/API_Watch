@@ -10,8 +10,10 @@
   },
   "dependencies": {
     "@apiwatch/db": "*",
+    "@apiwatch/evidence": "*",
     "@apiwatch/shared": "*",
     "@apiwatch/ssrf-guard": "*",
+    "@apiwatch/vault": "*",
     "bullmq": "^5.41.0",
     "ioredis": "^5.5.0",
     "pino": "^9.6.0"

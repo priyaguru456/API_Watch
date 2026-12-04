@@ -147,6 +147,46 @@ export function createAuthRouter({ db = prisma } = {}) {
   });
 
   /**
+   * GET /me
+   * Returns authenticated user profile and their organization memberships.
+   */
+  router.get('/me', requireAuth, async (req, res, next) => {
+    try {
+      const user = await db.user.findUnique({
+        where: { id: req.user.id },
+        include: {
+          memberships: {
+            include: { organization: true },
+          },
+        },
+      });
+
+      if (!user) {
+        throw new UnauthorizedError('User session expired');
+      }
+
+      res.status(200).json({
+        success: true,
+        user: {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          emailVerified: user.emailVerified,
+          totpEnabled: user.totpEnabled,
+        },
+        organizations: (user.memberships || []).map((m) => ({
+          id: m.organization.id,
+          name: m.organization.name,
+          slug: m.organization.slug,
+          role: m.role,
+        })),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  /**
    * POST /login
    * Validates argon2id password, checks 2FA status, rate-limited.
    */

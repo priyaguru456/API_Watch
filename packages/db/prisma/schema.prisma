@@ -43,9 +43,35 @@ enum HttpMethod {
   OPTIONS
 }
 
+enum AlertChannelType {
+  EMAIL
+  SLACK
+  DISCORD
+  TEAMS
+  WEBHOOK
+}
+
+enum EscalationTargetType {
+  USER
+  SCHEDULE
+  CHANNEL
+}
+
+enum NotificationStatus {
+  PENDING
+  DELIVERED
+  FAILED
+  SUPPRESSED
+}
+
 enum IncidentStatus {
   OPEN
+  DETECTED
   ACKNOWLEDGED
+  INVESTIGATING
+  IDENTIFIED
+  MITIGATING
+  MONITORING
   RESOLVED
 }
 
@@ -54,12 +80,48 @@ enum IncidentSeverity {
   MEDIUM
   HIGH
   CRITICAL
+  SEV1
+  SEV2
+  SEV3
+  SEV4
 }
 
 enum InvitationStatus {
   PENDING
   ACCEPTED
   REVOKED
+}
+
+enum Environment {
+  dev
+  test
+  staging
+  prod
+  preview
+}
+
+enum AuthType {
+  none
+  apiKey
+  bearer
+  basic
+  oauth2
+  custom
+}
+
+enum Criticality {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ServiceStatus {
+  ACTIVE
+  OPERATIONAL
+  PAUSED
+  DEGRADED
+  DOWN
 }
 
 // Multi-tenant Organization Model
@@ -79,6 +141,38 @@ model Organization {
   incidents    Incident[]
   auditLogs    AuditLog[]
   keys         OrganizationKey[]
+  serviceGroups ServiceGroup[]
+  services      Service[]
+  incidentEvents   IncidentEvent[]
+  incidentComments IncidentComment[]
+  incidentLinks    IncidentLink[]
+  alertChannels          AlertChannel[]
+  alertRules             AlertRule[]
+  escalationPolicies     EscalationPolicy[]
+  onCallSchedules        OnCallSchedule[]
+  maintenanceWindows     MaintenanceWindow[]
+  notificationDeliveries NotificationDelivery[]
+  metricAggregates       MetricAggregate[]
+  domainVerifications    DomainVerification[]
+  securityEvents         SecurityEvent[]
+  workflows              Workflow[]
+  workflowRuns           WorkflowRun[]
+  stepResults            StepResult[]
+  studioCollections      StudioCollection[]
+  studioRequests         StudioRequest[]
+  studioEnvironments     StudioEnvironment[]
+  studioHistory          StudioHistory[]
+  slos                   Slo[]
+  sloBurnAlerts          SloBurnAlert[]
+  slaReports             SlaReport[]
+  anomalyEvents          AnomalyEvent[]
+  anomalySettings        AnomalySettings?
+  statusPages                    StatusPage[]
+  statusPageComponentGroups      StatusPageComponentGroup[]
+  statusPageComponents          StatusPageComponent[]
+  statusPageAnnouncements        StatusPageAnnouncement[]
+  statusPageAnnouncementUpdates  StatusPageAnnouncementUpdate[]
+  statusPageSubscribers          StatusPageSubscriber[]
 
   @@map("organizations")
 }
@@ -104,6 +198,7 @@ model User {
   invitationsCreated Invitation[]      @relation("InvitedByUser")
   apiKeys            ApiKey[]
   auditLogs          AuditLog[]
+  incidentComments   IncidentComment[]
 
   @@map("users")
 }
@@ -238,25 +333,98 @@ model Monitor {
   @@map("monitors")
 }
 
-// Check Result (High-volume time series data)
-model CheckResult {
+// Service Group for organizing related services
+model ServiceGroup {
   id             String   @id @default(uuid())
   organizationId String
-  monitorId      String
-  statusCode     Int
-  responseTimeMs Int
-  isSuccess      Boolean
-  errorMessage   String?
-  timing         Json?    // JSONB: dns, connect, ttfb, total timings
-  headers        Json?    // JSONB: response headers
-  region         String   @default("us-east-1")
-  checkedAt      DateTime @default(now())
+  name           String
+  description    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  monitor      Monitor      @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+  services     Service[]
+  workflows    Workflow[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@map("service_groups")
+}
+
+// Monitored Microservice / API Service Endpoint
+model Service {
+  id                   String        @id @default(uuid())
+  organizationId       String
+  serviceGroupId       String?
+  name                 String
+  url                  String
+  method               HttpMethod    @default(GET)
+  headers              Json?         // JSONB: headers
+  query                Json?         // JSONB: query params
+  body                 Json?         // JSONB: body
+  authType             AuthType      @default(none)
+  encryptedCredentials String?       // AES-256-GCM encrypted credentials via packages/vault (never returned or logged)
+  expectedStatus       Int           @default(200)
+  timeout              Int           @default(30)
+  interval             Int           @default(60)
+  retries              Int           @default(0)
+  tags                 String[]      @default([])
+  owner                String?
+  team                 String?
+  criticality          Criticality   @default(MEDIUM)
+  environment          Environment   @default(prod)
+  regions              String[]      @default(["us-east-1"])
+  status               ServiceStatus @default(OPERATIONAL)
+  consecutiveFailures  Int           @default(0)
+  consecutiveSuccesses Int           @default(0)
+  failureThreshold     Int           @default(3) // Hysteresis: N failures to open incident
+  successThreshold     Int           @default(2) // Hysteresis: M successes to resolve incident
+  quorumCount          Int           @default(1) // Multi-region quorum minimum
+  assertions           Json?         // JSONB array of configured assertion rules
+  lastCheckedAt        DateTime?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  serviceGroup ServiceGroup? @relation(fields: [serviceGroupId], references: [id], onDelete: SetNull)
+  checkResults CheckResult[]
+  incidents    Incident[]
+  domainVerifications DomainVerification[]
+  securityEvents      SecurityEvent[]
+  slos                Slo[]
+  anomalyEvents       AnomalyEvent[]
+  statusPageComponents StatusPageComponent[]
+
+  @@index([organizationId])
+  @@index([organizationId, environment])
+  @@index([organizationId, status])
+  @@map("services")
+}
+
+// Check Result (High-volume time series data)
+model CheckResult {
+  id               String    @id @default(uuid())
+  organizationId   String
+  monitorId        String?
+  serviceId        String?
+  statusCode       Int
+  responseTimeMs   Int
+  isSuccess        Boolean
+  errorMessage     String?
+  errorType        String?
+  timing           Json?     // JSONB: dns, connect, ttfb, total timings
+  headers          Json?     // JSONB: response headers
+  region           String    @default("us-east-1")
+  assertionResults Json?     // JSONB: per-assertion evaluation results
+  checkedAt        DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  monitor      Monitor?     @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+  service      Service?     @relation(fields: [serviceId], references: [id], onDelete: Cascade)
 
   @@index([organizationId, checkedAt])
   @@index([monitorId, checkedAt])
+  @@index([serviceId, checkedAt(sort: Desc)])
   @@map("check_results")
 }
 
@@ -264,24 +432,107 @@ model CheckResult {
 model Incident {
   id             String           @id @default(uuid())
   organizationId String
-  monitorId      String
-  status         IncidentStatus   @default(OPEN)
-  severity       IncidentSeverity @default(HIGH)
+  serviceId      String?
+  monitorId      String?
+  workflowId     String?
+  status         IncidentStatus   @default(DETECTED)
+  severity       IncidentSeverity @default(SEV2)
   title          String
   summary        String?
   rootCause      String?
+  assignedTo     String?          // User ID or team
+  mergedIntoId   String?
+  metadata       Json?            // JSONB: failedAssertions, affectedRegions, quorumDetails
+  escalationPolicyId    String?
+  currentEscalationStep Int                  @default(0)
+  lastEscalatedAt       DateTime?
+  ackToken              String?              @unique
+  detectedAt     DateTime         @default(now())
   startedAt      DateTime         @default(now())
   acknowledgedAt DateTime?
   resolvedAt     DateTime?
+  mttdSeconds    Int?
+  mttrSeconds    Int?
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  monitor      Monitor      @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+  organization    Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  service         Service?          @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  monitor         Monitor?          @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+  workflow        Workflow?         @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  mergedInto      Incident?         @relation("MergedIncidents", fields: [mergedIntoId], references: [id], onDelete: SetNull)
+  mergedIncidents Incident[]        @relation("MergedIncidents")
+  events          IncidentEvent[]
+  comments        IncidentComment[]
+  links           IncidentLink[]
+  escalationPolicy       EscalationPolicy?      @relation(fields: [escalationPolicyId], references: [id], onDelete: SetNull)
+  notificationDeliveries NotificationDelivery[]
 
   @@index([organizationId, status])
+  @@index([organizationId, severity])
+  @@index([serviceId])
   @@index([monitorId])
+  @@index([workflowId])
   @@map("incidents")
+}
+
+// Incident Timeline Event (Status transitions, severity changes, assignment, notes)
+model IncidentEvent {
+  id             String   @id @default(uuid())
+  organizationId String
+  incidentId     String
+  type           String   // STATUS_CHANGE | SEVERITY_CHANGE | ASSIGNED | MERGED | CHECK_FAILED | AUTO_RESOLVED
+  fromStatus     String?
+  toStatus       String?
+  description    String
+  actorId        String?
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  incident     Incident     @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([incidentId])
+  @@map("incident_events")
+}
+
+// Incident Discussion & Investigation Comments
+model IncidentComment {
+  id             String   @id @default(uuid())
+  organizationId String
+  incidentId     String
+  userId         String?
+  content        String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  incident     Incident     @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  user         User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([incidentId])
+  @@map("incident_comments")
+}
+
+// Incident Links (Dependencies, Duplicates, Runbooks)
+model IncidentLink {
+  id               String   @id @default(uuid())
+  organizationId   String
+  incidentId       String
+  targetIncidentId String?
+  url              String?
+  title            String
+  type             String   @default("RELATED") // RELATED | DUPLICATE | DEPENDENCY | RUNBOOK | EXTERNAL
+  createdAt        DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  incident     Incident     @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([incidentId])
+  @@map("incident_links")
 }
 
 // Audit Log for Tenant Security
@@ -325,4 +576,762 @@ model OrganizationKey {
   @@unique([organizationId, keyVersion])
   @@index([organizationId])
   @@map("organization_keys")
+}
+
+// Alert Delivery Channel (Email, Slack, Discord, Teams, Webhook)
+model AlertChannel {
+  id              String           @id @default(uuid())
+  organizationId  String
+  name            String
+  type            AlertChannelType
+  config          Json             // JSONB: webhookUrl, email recipients, channel name, etc.
+  encryptedSecret String?          // AES-256-GCM encrypted via packages/vault for webhook signing secrets / auth tokens
+  isEnabled       Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  organization           Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  notificationDeliveries NotificationDelivery[]
+
+  @@index([organizationId])
+  @@index([organizationId, isEnabled])
+  @@map("alert_channels")
+}
+
+// Alert Rule (conditions, severity routing, team routing, quiet hours)
+model AlertRule {
+  id                 String             @id @default(uuid())
+  organizationId     String
+  name               String
+  description        String?
+  isEnabled          Boolean            @default(true)
+  serviceIds         String[]           @default([]) // empty means all services
+  environments       Environment[]      @default([]) // empty means all environments
+  severities         IncidentSeverity[] @default([]) // severity routing
+  team               String?            // team routing
+  channelIds         String[]           @default([]) // channels to notify immediately
+  escalationPolicyId String?
+  quietHours         Json?              // JSONB: { enabled, timezone, start, end, days, bypassSeverities }
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  escalationPolicy EscalationPolicy? @relation(fields: [escalationPolicyId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([organizationId, isEnabled])
+  @@map("alert_rules")
+}
+
+// Escalation Policy with stepped alerting
+model EscalationPolicy {
+  id             String           @id @default(uuid())
+  organizationId String
+  name           String
+  description    String?
+  repeatCount    Int              @default(0)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  steps        EscalationStep[]
+  alertRules   AlertRule[]
+  incidents    Incident[]
+
+  @@index([organizationId])
+  @@map("escalation_policies")
+}
+
+// Escalation Step
+model EscalationStep {
+  id                 String               @id @default(uuid())
+  escalationPolicyId String
+  stepOrder          Int                  @default(1)
+  delayMinutes       Int                  @default(0) // minutes before executing step
+  targetType         EscalationTargetType @default(CHANNEL)
+  targetId           String               // userId, onCallScheduleId, or alertChannelId
+
+  escalationPolicy EscalationPolicy @relation(fields: [escalationPolicyId], references: [id], onDelete: Cascade)
+
+  @@index([escalationPolicyId])
+  @@index([escalationPolicyId, stepOrder])
+  @@map("escalation_steps")
+}
+
+// On-Call Schedule with rotations
+model OnCallSchedule {
+  id             String           @id @default(uuid())
+  organizationId String
+  name           String
+  timezone       String           @default("UTC")
+  rotations      Json             // JSONB array: [{ id, name, type: "DAILY"|"WEEKLY", userIds: [...], handoffTime: "09:00", startDate: "..." }]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  overrides    OnCallOverride[]
+
+  @@index([organizationId])
+  @@map("on_call_schedules")
+}
+
+// On-Call Temporary Override
+model OnCallOverride {
+  id         String   @id @default(uuid())
+  scheduleId String
+  userId     String
+  startTime  DateTime
+  endTime    DateTime
+  createdAt  DateTime @default(now())
+
+  schedule OnCallSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+
+  @@index([scheduleId])
+  @@index([scheduleId, startTime, endTime])
+  @@map("on_call_overrides")
+}
+
+// Maintenance Window (suppresses alerts)
+model MaintenanceWindow {
+  id             String   @id @default(uuid())
+  organizationId String
+  name           String
+  serviceIds     String[] @default([]) // empty means all services
+  startTime      DateTime
+  endTime        DateTime
+  suppressAlerts Boolean  @default(true)
+  repeatCron     String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([organizationId, startTime, endTime])
+  @@map("maintenance_windows")
+}
+
+// Notification Delivery Tracking
+model NotificationDelivery {
+  id             String             @id @default(uuid())
+  organizationId String
+  incidentId     String
+  channelId      String?
+  channelType    AlertChannelType
+  recipient      String
+  status         NotificationStatus @default(PENDING)
+  reason         String?            // "MAINTENANCE_WINDOW" | "QUIET_HOURS" | "ACKNOWLEDGED" | etc.
+  dedupeKey      String             // deduplication key
+  attemptCount   Int                @default(0)
+  errorDetails   String?
+  deliveredAt    DateTime?
+  sentAt         DateTime?
+  createdAt      DateTime           @default(now())
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  incident     Incident      @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  channel      AlertChannel? @relation(fields: [channelId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([incidentId])
+  @@index([dedupeKey])
+  @@index([organizationId, status])
+  @@map("notification_deliveries")
+}
+
+// Metric Aggregates for high-performance analytics (1m / 1h / 1d rollups)
+model MetricAggregate {
+  id                String   @id @default(uuid())
+  organizationId    String
+  serviceId         String
+  bucketResolution  String   // '1m' | '1h' | '1d'
+  bucketStart       DateTime
+  bucketEnd         DateTime
+  totalChecks       Int      @default(0)
+  failedChecks      Int      @default(0)
+  successRate       Float    @default(100.0)
+  avgResponseTimeMs Float    @default(0.0)
+  minResponseTimeMs Int      @default(0)
+  maxResponseTimeMs Int      @default(0)
+  p50Ms             Float    @default(0.0)
+  p75Ms             Float    @default(0.0)
+  p90Ms             Float    @default(0.0)
+  p95Ms             Float    @default(0.0)
+  p99Ms             Float    @default(0.0)
+  regions           Json?    // JSONB array: ["us-east-1", "eu-west-1"]
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, serviceId, bucketResolution, bucketStart])
+  @@index([organizationId, serviceId, bucketResolution, bucketStart])
+  @@index([organizationId, bucketResolution, bucketStart])
+  @@map("metric_aggregates")
+}
+
+// Probe Region for distributed multi-region monitoring
+model ProbeRegion {
+  id          String   @id @default(uuid())
+  code        String   @unique // e.g. "us-east-1", "eu-west-1", "ap-southeast-1"
+  name        String
+  description String?
+  latitude    Float
+  longitude   Float
+  country     String?
+  city        String?
+  isEnabled   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  probes Probe[]
+
+  @@map("probe_regions")
+}
+
+// Probe worker registration & heartbeat tracking
+model Probe {
+  id            String       @id @default(uuid())
+  name          String
+  regionCode    String
+  status        String       @default("ONLINE") // ONLINE | OFFLINE | DEGRADED
+  version       String?
+  lastHeartbeat DateTime?
+  metadata      Json?        // JSONB: activeJobs, completedJobs, uptime, systemInfo
+  tokenHash     String?      // SHA-256 hash of signed token
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  region ProbeRegion @relation(fields: [regionCode], references: [code], onDelete: Cascade)
+
+  @@index([regionCode])
+  @@index([status])
+  @@map("probes")
+}
+
+// Domain / Service Ownership Verification for Advanced Security Checks
+model DomainVerification {
+  id                 String    @id @default(uuid())
+  organizationId     String
+  domain             String
+  serviceId          String?
+  verificationMethod String    @default("DNS_TXT") // DNS_TXT | FILE_TOKEN
+  verificationToken  String    // e.g. "apiwatch-verify-..."
+  dnsTxtRecord       String    // e.g. "_apiwatch-challenge.<domain>"
+  fileTokenPath      String    @default("/.well-known/apiwatch-token.txt")
+  fileTokenContent   String
+  status             String    @default("PENDING") // PENDING | VERIFIED | FAILED | REVOKED
+  verifiedAt         DateTime?
+  lastCheckedAt      DateTime?
+  failureReason      String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  service      Service?     @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, domain])
+  @@index([organizationId])
+  @@index([domain])
+  @@index([status])
+  @@map("domain_verifications")
+}
+
+// Security Events detected from specialized security & SSL/TLS checks
+model SecurityEvent {
+  id             String    @id @default(uuid())
+  organizationId String
+  serviceId      String?
+  eventType      String    // SSL_CERT_EXPIRING | SSL_CHAIN_INVALID | SSL_HOSTNAME_MISMATCH | SECURITY_HEADERS_MISSING | WEAK_TLS | DNS_MISMATCH | TCP_CONNECT_FAILURE | REDIRECT_INVALID
+  severity       String    // CRITICAL | HIGH | MEDIUM | LOW
+  title          String
+  description    String
+  details        Json?     // JSONB: daysUntilExpiry, issuer, san, missingHeaders, tlsVersion, dnsExpected vs actual
+  status         String    @default("OPEN") // OPEN | ACKNOWLEDGED | RESOLVED
+  acknowledgedAt DateTime?
+  resolvedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  service      Service?     @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([serviceId])
+  @@index([organizationId, status])
+  @@index([organizationId, eventType])
+  @@index([organizationId, severity])
+  @@map("security_events")
+}
+
+// Multi-step HTTP Workflow
+model Workflow {
+  id                  String        @id @default(uuid())
+  organizationId      String
+  serviceGroupId      String?
+  name                String
+  description         String?
+  status              ServiceStatus @default(ACTIVE)
+  interval            Int           @default(300) // seconds
+  timeout             Int           @default(60000) // ms
+  regions             Json?         // JSONB array: ["us-east-1", "eu-west-1"]
+  steps               Json          // JSONB array of step definitions
+  authConfig          Json?         // JSONB: workflow-level auth reuse
+  variables           Json?         // JSONB: initial key-value variables
+  failureThreshold    Int           @default(3)
+  successThreshold    Int           @default(2)
+  consecutiveFailures  Int           @default(0)
+  consecutiveSuccesses Int           @default(0)
+  lastRunAt           DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  serviceGroup ServiceGroup? @relation(fields: [serviceGroupId], references: [id], onDelete: SetNull)
+  runs         WorkflowRun[]
+  incidents    Incident[]
+
+  @@index([organizationId])
+  @@index([organizationId, status])
+  @@map("workflows")
+}
+
+// Workflow Execution Run
+model WorkflowRun {
+  id                 String       @id @default(uuid())
+  organizationId     String
+  workflowId         String
+  region             String       @default("us-east-1")
+  status             String       @default("RUNNING") // RUNNING | SUCCESS | FAILED | TIMED_OUT
+  failingStep        Int?         // 1-based index of failing step
+  failingStepName    String?
+  errorMessage       String?
+  totalDurationMs    Int          @default(0)
+  extractedVariables Json?        // JSONB: variables extracted across all steps
+  startedAt          DateTime     @default(now())
+  completedAt        DateTime?
+  createdAt          DateTime     @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  workflow     Workflow     @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  stepResults  StepResult[]
+
+  @@index([organizationId])
+  @@index([workflowId, createdAt(sort: Desc)])
+  @@index([organizationId, status])
+  @@map("workflow_runs")
+}
+
+// Individual Step Result in a Workflow Run
+model StepResult {
+  id                 String       @id @default(uuid())
+  organizationId     String
+  runId              String
+  stepIndex          Int          // 1-based index
+  stepName           String
+  httpMethod         String       @default("GET")
+  url                String
+  statusCode         Int?
+  durationMs         Int          @default(0)
+  isSuccess          Boolean      @default(true)
+  skipped            Boolean      @default(false)
+  attemptCount       Int          @default(1)
+  assertionResults   Json?        // JSONB: array of assertion evaluations
+  extractedVariables Json?        // JSONB: variables extracted by this step
+  errorMessage       String?
+  requestHeaders     Json?
+  responseHeaders    Json?
+  responseBody       String?
+  createdAt          DateTime     @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  run          WorkflowRun  @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([runId, stepIndex])
+  @@map("step_results")
+}
+
+// Postman-like Studio Collection
+model StudioCollection {
+  id             String          @id @default(uuid())
+  organizationId String
+  name           String
+  description    String?
+  variables      Json?           // JSONB: collection-level variables
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  requests     StudioRequest[]
+
+  @@index([organizationId])
+  @@map("studio_collections")
+}
+
+// Saved Request within Studio Collection
+model StudioRequest {
+  id             String            @id @default(uuid())
+  organizationId String
+  collectionId   String?
+  name           String
+  method         HttpMethod        @default(GET)
+  url            String
+  headers        Json?             // JSONB: [{ key, value, enabled }]
+  params         Json?             // JSONB: [{ key, value, enabled }]
+  body           Json?             // JSONB or String
+  bodyType       String            @default("none") // none | json | form | raw
+  auth           Json?             // JSONB: { type, token, key, ... }
+  assertions     Json?             // JSONB: array of assertion rules
+  variables      Json?             // JSONB: request-level variables
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  collection   StudioCollection? @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([collectionId])
+  @@map("studio_requests")
+}
+
+// Studio Environment for variable sets
+model StudioEnvironment {
+  id             String       @id @default(uuid())
+  organizationId String
+  name           String
+  variables      Json         // JSONB: [{ key, value, isSecret, enabled }]
+  isDefault      Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@map("studio_environments")
+}
+
+// Studio Execution History
+model StudioHistory {
+  id                String       @id @default(uuid())
+  organizationId    String
+  requestId         String?
+  method            HttpMethod   @default(GET)
+  url               String
+  headers           Json?
+  body              String?
+  statusCode        Int
+  statusText        String?
+  responseTimeMs    Int
+  responseSizeBytes Int          @default(0)
+  responseHeaders   Json?
+  responseBody      String?
+  assertionResults  Json?
+  isSuccess         Boolean      @default(true)
+  errorMessage      String?
+  createdAt         DateTime     @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@map("studio_history")
+}
+
+// Service Level Objective (SLO) for tracking Availability and Latency SLIs
+model Slo {
+  id                 String        @id @default(uuid())
+  organizationId     String
+  serviceId          String?
+  name               String
+  description        String?
+  sliType            String        @default("availability") // "availability" | "latency"
+  target             Float         @default(99.0) // Target percentage (e.g. 99.9 or 99.0)
+  latencyThresholdMs Int?          // Max latency threshold in ms if sliType is "latency"
+  windowType         String        @default("rolling") // "rolling" | "calendar"
+  windowDays         Int           @default(30) // Rolling window length in days
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  service      Service?        @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  burnAlerts   SloBurnAlert[]
+  slaReports   SlaReport[]
+
+  @@index([organizationId])
+  @@index([serviceId])
+  @@map("slos")
+}
+
+// Multi-Window Multi-Burn-Rate Alerts for SLO Error Budgets
+model SloBurnAlert {
+  id                         String    @id @default(uuid())
+  organizationId             String
+  sloId                      String
+  burnRate                   Float     // Calculated burn rate (e.g. 14.0 or 6.0)
+  longWindowMinutes          Int       // e.g. 60 (1h) or 360 (6h)
+  shortWindowMinutes         Int       // e.g. 5 (5m) or 30 (30m)
+  severity                   String    // "CRITICAL" | "WARNING"
+  status                     String    @default("FIRING") // "FIRING" | "RESOLVED"
+  errorBudgetConsumedPercent Float     // Percentage of total budget consumed
+  projectedBreachAt          DateTime? // Projected date when error budget will be exhausted
+  details                    Json?     // JSONB details of observed error rates
+  firedAt                    DateTime  @default(now())
+  resolvedAt                 DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  slo          Slo          @relation(fields: [sloId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([sloId])
+  @@index([organizationId, status])
+  @@map("slo_burn_alerts")
+}
+
+// SLA Attainment Reports with Cryptographic Evidence
+model SlaReport {
+  id               String   @id @default(uuid())
+  organizationId   String
+  serviceId        String?
+  sloId            String?
+  title            String
+  period           String   // e.g. "2026-11", "last_30_days"
+  startDate        DateTime
+  endDate          DateTime
+  target           Float
+  attainedSli      Float
+  errorBudgetSpent Float
+  status           String   // "MET" | "BREACHED"
+  summary          Json?    // JSONB: totalChecks, failedChecks, downtimeMinutes, incidents
+  evidenceHash     String?  // Cryptographic evidence hash from @apiwatch/evidence
+  createdAt        DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  slo          Slo?         @relation(fields: [sloId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([serviceId])
+  @@index([sloId])
+  @@map("sla_reports")
+}
+
+// Explainable Anomaly Detection Events
+model AnomalyEvent {
+  id               String    @id @default(uuid())
+  organizationId   String
+  serviceId        String
+  metricName       String    @default("latency") // "latency" | "error_rate"
+  hourOfWeek       Int       // 0..167 (hour of week)
+  baselineValue    Float     // Baseline median or EWMA (e.g. 120ms)
+  observedValue    Float     // Observed recent value (e.g. 950ms)
+  percentageChange Float     // e.g. +691.7
+  zScore           Float     // Robust z-score using MAD
+  deviationType    String    // "LATENCY_REGRESSION" | "ERROR_SPIKE"
+  severity         String    @default("MEDIUM") // "LOW" | "MEDIUM" | "HIGH" | "CRITICAL"
+  sampleSize       Int       // Sample size used for baseline
+  sustainedPeriods Int       @default(1) // Number of consecutive anomalous periods
+  evidence         Json      // JSONB explainability evidence
+  feedback         String?   // "useful" | "noise"
+  feedbackAt       DateTime?
+  feedbackBy       String?
+  detectedAt       DateTime  @default(now())
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  service      Service      @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([serviceId])
+  @@index([detectedAt(sort: Desc)])
+  @@index([organizationId, feedback])
+  @@map("anomaly_events")
+}
+
+// Per-Organization Anomaly Sensitivity Settings
+model AnomalySettings {
+  id                      String   @id @default(uuid())
+  organizationId          String   @unique
+  sensitivity             String   @default("medium") // "low" | "medium" | "high" | "custom"
+  minSampleSize           Int      @default(5)
+  sustainedPeriods        Int      @default(2)
+  zScoreThreshold         Float    @default(3.0)
+  latencyThresholdPercent Float    @default(50.0)
+  ewmaAlpha               Float    @default(0.3)
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@map("anomaly_settings")
+}
+
+// Multi-Tenant Status Page (Public, Password Protected, or Private to Org)
+model StatusPage {
+  id                      String        @id @default(uuid())
+  organizationId          String
+  title                   String
+  slug                    String        @unique // e.g. "acme" for /status/acme
+  description             String?
+  visibility              String        @default("PUBLIC") // "PUBLIC" | "PASSWORD" | "PRIVATE"
+  passwordHash            String?       // Argon2id or crypto hash for password-protected status pages
+  timezone                String        @default("UTC")
+  customDomain            String?       // e.g. "status.acme.com"
+  domainVerified          Boolean       @default(false)
+  domainVerifiedAt        DateTime?
+  domainVerificationToken String?       // challenge token e.g. "apiwatch-statuspage-xyz"
+  branding                Json?         // JSONB: { logoUrl, faviconUrl, primaryColor, accentColor, headerText, footerText, theme }
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
+
+  organization   Organization               @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  componentGroups StatusPageComponentGroup[]
+  components     StatusPageComponent[]
+  announcements  StatusPageAnnouncement[]
+  subscribers    StatusPageSubscriber[]
+
+  @@index([organizationId])
+  @@index([slug])
+  @@index([customDomain])
+  @@map("status_pages")
+}
+
+// Group of related components on a status page
+model StatusPageComponentGroup {
+  id             String        @id @default(uuid())
+  statusPageId   String
+  organizationId String
+  name           String
+  order          Int           @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  statusPage   StatusPage            @relation(fields: [statusPageId], references: [id], onDelete: Cascade)
+  organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  components   StatusPageComponent[]
+
+  @@index([statusPageId])
+  @@index([organizationId])
+  @@map("status_page_component_groups")
+}
+
+// Monitored component displayed on status page
+model StatusPageComponent {
+  id             String                    @id @default(uuid())
+  statusPageId   String
+  organizationId String
+  groupId        String?
+  serviceId      String?
+  workflowId     String?
+  serviceGroupId String?
+  name           String
+  description    String?
+  status         String                    @default("OPERATIONAL") // OPERATIONAL | DEGRADED_PERFORMANCE | PARTIAL_OUTAGE | MAJOR_OUTAGE | UNDER_MAINTENANCE
+  isManual       Boolean                   @default(false)
+  showUptime     Boolean                   @default(true)
+  order          Int                       @default(0)
+  createdAt      DateTime                  @default(now())
+  updatedAt      DateTime                  @updatedAt
+
+  statusPage   StatusPage                @relation(fields: [statusPageId], references: [id], onDelete: Cascade)
+  organization Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  group        StatusPageComponentGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  service      Service?                  @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+
+  @@index([statusPageId])
+  @@index([organizationId])
+  @@index([serviceId])
+  @@map("status_page_components")
+}
+
+// Incident and Maintenance announcements on status page
+model StatusPageAnnouncement {
+  id                   String                         @id @default(uuid())
+  statusPageId         String
+  organizationId       String
+  type                 String                         @default("INCIDENT") // "INCIDENT" | "MAINTENANCE"
+  title                String
+  status               String                         @default("INVESTIGATING") // INVESTIGATING | IDENTIFIED | MONITORING | RESOLVED | SCHEDULED | IN_PROGRESS | VERIFYING | COMPLETED
+  severity             String                         @default("MINOR") // MINOR | MAJOR | CRITICAL
+  scheduledStart       DateTime?
+  scheduledEnd         DateTime?
+  affectedComponentIds Json?                          // JSONB array: ["comp-id-1", "comp-id-2"]
+  createdAt            DateTime                       @default(now())
+  updatedAt            DateTime                       @updatedAt
+
+  statusPage   StatusPage                     @relation(fields: [statusPageId], references: [id], onDelete: Cascade)
+  organization Organization                   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  updates      StatusPageAnnouncementUpdate[]
+
+  @@index([statusPageId])
+  @@index([organizationId])
+  @@index([statusPageId, type])
+  @@map("status_page_announcements")
+}
+
+// Chronological progress updates for an announcement
+model StatusPageAnnouncementUpdate {
+  id             String                 @id @default(uuid())
+  announcementId String
+  organizationId String
+  status         String
+  message        String
+  createdAt      DateTime               @default(now())
+
+  announcement StatusPageAnnouncement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  organization Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([announcementId])
+  @@index([organizationId])
+  @@map("status_page_announcement_updates")
+}
+
+// Subscribers (Email & Webhook) to status page updates
+model StatusPageSubscriber {
+  id                String       @id @default(uuid())
+  statusPageId      String
+  organizationId    String
+  type              String       @default("EMAIL") // "EMAIL" | "WEBHOOK"
+  destination       String       // email address or webhook URL
+  verified          Boolean      @default(false)
+  verificationToken String       @unique
+  unsubscribeToken  String?      @unique
+  webhookSecret     String?      // AES-256-GCM encrypted or signed secret
+  componentIds      Json?        // JSONB array of component IDs (null means all)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  statusPage   StatusPage   @relation(fields: [statusPageId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([statusPageId])
+  @@index([organizationId])
+  @@index([verificationToken])
+  @@index([unsubscribeToken])
+  @@map("status_page_subscribers")
+}
+
+// Precomputed daily uptime for fast 90-day status page bars
+model UptimeDaily {
+  id               String   @id @default(uuid())
+  organizationId   String
+  serviceId        String?
+  workflowId       String?
+  serviceGroupId   String?
+  date             String   // YYYY-MM-DD in UTC
+  totalChecks      Int      @default(0)
+  failedChecks     Int      @default(0)
+  uptimePercentage Float    @default(100.0)
+  downtimeMinutes  Int      @default(0)
+  incidentCount    Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([organizationId, serviceId, date])
+  @@index([organizationId, date])
+  @@index([serviceId, date])
+  @@index([workflowId, date])
+  @@index([serviceGroupId, date])
+  @@map("uptime_daily")
 }

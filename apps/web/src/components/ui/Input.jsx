@@ -30,3 +30,5 @@ export function Input({ label, error, id, className = '', ...props }) {
     </div>
   );
 }
+
+export default Input;

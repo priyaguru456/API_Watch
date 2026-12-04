@@ -1,0 +1,135 @@
+import { Worker, Queue } from 'bullmq';
+import { Redis } from 'ioredis';
+import { env, generateProbeToken } from '@apiwatch/shared';
+import { prisma } from '@apiwatch/db';
+import { createVaultService } from '@apiwatch/vault';
+import { logger } from './logger.js';
+import { processServiceCheck } from './service-processor.js';
+import { processMonitorCheck } from './processor.js';
+import { executeWorkflow } from './workflows/workflow-engine.js';
+import { DeadLetterQueueManager, DLQ_QUEUE_NAME } from './dlq.js';
+import { WorkerHeartbeat } from './heartbeat.js';
+
+export const SERVICE_CHECKS_QUEUE = 'service-checks';
+
+/**
+ * Creates BullMQ worker, DLQ manager, and worker heartbeat with configurable concurrency.
+ */
+export function createCheckWorker(options = {}) {
+  const db = options.db || prisma;
+  const vault = options.vault || createVaultService({ db });
+  const redisUrl = options.redisUrl || env.REDIS_URL || 'redis://localhost:6379';
+  const concurrency = options.concurrency || parseInt(process.env.WORKER_CONCURRENCY || '10', 10);
+  const workerId = options.workerId || `worker-${process.pid}-${Date.now().toString(36)}`;
+  const region = options.region || process.env.WORKER_REGION || 'us-east-1';
+  const queueName = options.queueName || (options.useRegionalQueue ? `${SERVICE_CHECKS_QUEUE}-${region}` : SERVICE_CHECKS_QUEUE);
+  const probeToken = options.probeToken || generateProbeToken({ probeId: workerId, regionCode: region });
+
+  let connection = options.connection;
+  if (!connection) {
+    connection = new Redis(redisUrl, {
+      maxRetriesPerRequest: null,
+      enableReadyCheck: false,
+    });
+    connection.on('error', (err) => {
+      logger.error({ err }, 'Worker Redis connection error');
+    });
+  }
+
+  // DLQ Queue
+  let dlqQueue = options.dlqQueue;
+  if (!dlqQueue) {
+    dlqQueue = new Queue(DLQ_QUEUE_NAME, { connection });
+  }
+  const dlq = new DeadLetterQueueManager({ dlqQueue });
+
+  // Worker Heartbeat per probe
+  const heartbeat = new WorkerHeartbeat({
+    redis: connection,
+    workerId,
+    region,
+    db,
+    intervalMs: options.heartbeatIntervalMs || 10000,
+    ttlSeconds: options.heartbeatTtlSeconds || 30,
+  });
+
+  // BullMQ Worker per region queue
+  const worker = new Worker(
+    queueName,
+    async (job) => {
+      heartbeat.incrementActive();
+      let success = false;
+      try {
+        let result;
+        if (job.data?.workflowId) {
+          const workflow = await db.workflow.findUnique({ where: { id: job.data.workflowId } });
+          if (workflow) {
+            result = await executeWorkflow(workflow, {
+              db,
+              region: job.data?.region || region,
+              alertQueue: options.alertQueue,
+            });
+          }
+        } else if (job.data?.serviceId) {
+          result = await processServiceCheck(job, { db, vault, dlq, region: job.data?.region || region });
+        } else {
+          result = await processMonitorCheck(job);
+        }
+        success = Boolean(result?.success || result?.isSuccess);
+        return result;
+      } finally {
+        heartbeat.decrementActive(success);
+      }
+    },
+    {
+      connection,
+      concurrency,
+    }
+  );
+
+  worker.on('ready', () => {
+    logger.info(
+      { workerId, region, concurrency, queue: queueName },
+      `👷 APIWatch Check Worker ready (${region})`
+    );
+    heartbeat.start();
+  });
+
+  worker.on('completed', (job, result) => {
+    logger.info(
+      { jobId: job.id, serviceId: job.data?.serviceId, result },
+      `Job ${job.id} completed`
+    );
+  });
+
+  worker.on('failed', (job, err) => {
+    logger.error(
+      { jobId: job?.id, serviceId: job?.data?.serviceId, err: err.message },
+      `Job ${job?.id} failed: ${err.message}`
+    );
+  });
+
+  async function close() {
+    await heartbeat.stop();
+    await worker.close();
+    if (!options.dlqQueue) {
+      await dlqQueue.close();
+    }
+    if (!options.connection) {
+      await connection.quit();
+    }
+  }
+
+  return {
+    worker,
+    dlq,
+    dlqQueue,
+    heartbeat,
+    connection,
+    workerId,
+    region,
+    queueName,
+    probeToken,
+    close,
+  };
+}

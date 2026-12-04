@@ -1,11 +1,11 @@
 /**
  * Axios API Base Client
- * Configures base URL, timeout, authentication headers, and response interceptors.
+ * Configures base URL, timeout, authentication headers, organization scoping, and response interceptors.
  */
 import axios from 'axios';
 import { APP_CONFIG } from '../constants/app.constants.js';
 
-const baseURL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
+export const baseURL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
 
 export const apiClient = axios.create({
   baseURL,
@@ -15,13 +15,19 @@ export const apiClient = axios.create({
   },
 });
 
-// Request interceptor: attach bearer token
+// Request interceptor: attach bearer token and organization ID
 apiClient.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem(APP_CONFIG.TOKEN_STORAGE_KEY);
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+
+    const activeOrgId = localStorage.getItem('apiwatch_active_org_id');
+    if (activeOrgId) {
+      config.headers['X-Organization-Id'] = activeOrgId;
+    }
+
     return config;
   },
   (error) => Promise.reject(error)
@@ -34,8 +40,19 @@ apiClient.interceptors.response.use(
     if (error.response?.status === 401) {
       localStorage.removeItem(APP_CONFIG.TOKEN_STORAGE_KEY);
     }
-    return Promise.reject(error.response?.data || error.message);
+    const message = error.response?.data?.message || error.response?.data?.error || error.message;
+    return Promise.reject(new Error(message));
   }
 );
+
+/**
+ * Constructs an authenticated EventSource SSE URL for browser connection.
+ * @param {string} organizationId
+ * @returns {string}
+ */
+export function getEventsSseUrl(organizationId) {
+  const token = localStorage.getItem(APP_CONFIG.TOKEN_STORAGE_KEY) || '';
+  return `${baseURL}/events?token=${encodeURIComponent(token)}&organizationId=${encodeURIComponent(organizationId || '')}`;
+}
 
 export default apiClient;

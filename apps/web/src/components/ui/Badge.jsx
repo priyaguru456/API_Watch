@@ -25,3 +25,5 @@ export function Badge({ children, variant = 'default', className = '' }) {
     </span>
   );
 }
+
+export default Badge;

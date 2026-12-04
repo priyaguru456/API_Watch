@@ -1,23 +1,413 @@
 /**
- * Alerting Page
- * Notification channels and alert rules configuration.
+ * Alerting & Notifications Page
+ * Configures notification channels (Slack, Webhook, Email, Discord, Teams)
+ * and alert rules with live dispatch testing.
  */
-import { Bell } from 'lucide-react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import {
+  Bell,
+  CheckCircle2,
+  ExternalLink,
+  Flame,
+  Mail,
+  Plus,
+  Radio,
+  Send,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { Badge } from '../../components/ui/Badge.jsx';
+import { Button } from '../../components/ui/Button.jsx';
+import { Input } from '../../components/ui/Input.jsx';
+import { Skeleton } from '../../components/ui/Skeleton.jsx';
+import { EmptyState } from '../../components/ui/EmptyState.jsx';
+import { alertingApi } from '../../services/alerting.api.js';
 
 export function AlertingPage() {
+  const [activeTab, setActiveTab] = useState('channels'); // channels | rules
+  const [isChannelModalOpen, setIsChannelModalOpen] = useState(false);
+  const [isRuleModalOpen, setIsRuleModalOpen] = useState(false);
+  const [testNotificationMsg, setTestNotificationMsg] = useState(null);
+
+  // Channels state
+  const { data: channelsData, isLoading: channelsLoading, refetch: refetchChannels } = useQuery({
+    queryKey: ['alert-channels'],
+    queryFn: () => alertingApi.getChannels(),
+  });
+
+  // Rules state
+  const { data: rulesData, isLoading: rulesLoading, refetch: refetchRules } = useQuery({
+    queryKey: ['alert-rules'],
+    queryFn: () => alertingApi.getRules(),
+  });
+
+  const channels = channelsData?.channels || [];
+  const rules = rulesData?.rules || [];
+
+  // Form states for creating Channel
+  const [channelName, setChannelName] = useState('');
+  const [channelType, setChannelType] = useState('SLACK');
+  const [webhookUrl, setWebhookUrl] = useState('');
+  const [emailAddress, setEmailAddress] = useState('');
+
+  // Form states for creating Rule
+  const [ruleName, setRuleName] = useState('');
+  const [selectedSeverities, setSelectedSeverities] = useState(['SEV1', 'SEV2']);
+
+  const handleCreateChannel = async (e) => {
+    e.preventDefault();
+    try {
+      const config = channelType === 'EMAIL' ? { recipients: [emailAddress] } : { webhookUrl };
+      await alertingApi.createChannel({
+        name: channelName.trim(),
+        type: channelType,
+        config,
+        isEnabled: true,
+      });
+      setIsChannelModalOpen(false);
+      setChannelName('');
+      setWebhookUrl('');
+      setEmailAddress('');
+      refetchChannels();
+    } catch (_err) {}
+  };
+
+  const handleCreateRule = async (e) => {
+    e.preventDefault();
+    try {
+      await alertingApi.createRule({
+        name: ruleName.trim(),
+        severities: selectedSeverities,
+        environments: ['prod'],
+        isEnabled: true,
+      });
+      setIsRuleModalOpen(false);
+      setRuleName('');
+      refetchRules();
+    } catch (_err) {}
+  };
+
+  const handleTestChannel = async (id, name) => {
+    try {
+      const res = await alertingApi.testChannel(id);
+      setTestNotificationMsg(res.message || `Test alert successfully dispatched to ${name}!`);
+      setTimeout(() => setTestNotificationMsg(null), 5000);
+    } catch (err) {
+      setTestNotificationMsg(`Failed to dispatch alert: ${err.message}`);
+    }
+  };
+
+  const handleDeleteChannel = async (id) => {
+    if (window.confirm('Delete this alert notification channel?')) {
+      await alertingApi.deleteChannel(id);
+      refetchChannels();
+    }
+  };
+
+  const handleDeleteRule = async (id) => {
+    if (window.confirm('Delete this alert rule?')) {
+      await alertingApi.deleteRule(id);
+      refetchRules();
+    }
+  };
+
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight">Alerting & Notifications</h1>
-      <p className="text-sm text-slate-500">
-        Configure email alerts, webhook integrations, and paging rules.
-      </p>
-      <div className="p-8 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 text-center">
-        <Bell className="w-10 h-10 text-indigo-500 mx-auto mb-2" />
-        <h3 className="text-base font-semibold">Notification channels</h3>
-        <p className="text-sm text-slate-500">
-          Add email or webhook endpoints to receive failure notifications.
-        </p>
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center">
+            <Bell className="w-6 h-6 mr-2 text-indigo-600 dark:text-indigo-400" /> Alerting & Notification Rules
+          </h1>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Configure Slack webhooks, email paging, severity routing, and automated on-call dispatching.
+          </p>
+        </div>
+
+        <div>
+          {activeTab === 'channels' ? (
+            <Button variant="primary" size="sm" onClick={() => setIsChannelModalOpen(true)}>
+              <Plus className="w-3.5 h-3.5 mr-1.5" /> Add Notification Channel
+            </Button>
+          ) : (
+            <Button variant="primary" size="sm" onClick={() => setIsRuleModalOpen(true)}>
+              <Plus className="w-3.5 h-3.5 mr-1.5" /> Create Alert Rule
+            </Button>
+          )}
+        </div>
       </div>
+
+      {/* Test notification feedback banner */}
+      {testNotificationMsg && (
+        <div className="p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-900 text-xs text-indigo-900 dark:text-indigo-200 flex items-center space-x-2 animate-fadeIn">
+          <CheckCircle2 className="w-4 h-4 text-indigo-600 shrink-0" />
+          <span>{testNotificationMsg}</span>
+        </div>
+      )}
+
+      {/* Tabs */}
+      <div className="flex items-center space-x-2 border-b border-slate-200 dark:border-slate-800 text-xs">
+        <button
+          onClick={() => setActiveTab('channels')}
+          className={`px-4 py-2 font-medium border-b-2 transition-all ${
+            activeTab === 'channels'
+              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+              : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
+          }`}
+        >
+          Notification Channels ({channels.length})
+        </button>
+        <button
+          onClick={() => setActiveTab('rules')}
+          className={`px-4 py-2 font-medium border-b-2 transition-all ${
+            activeTab === 'rules'
+              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+              : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
+          }`}
+        >
+          Alert Rules ({rules.length})
+        </button>
+      </div>
+
+      {/* CHANNELS TAB */}
+      {activeTab === 'channels' && (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+          {channelsLoading ? (
+            <div className="p-8 space-y-3">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          ) : channels.length === 0 ? (
+            <EmptyState
+              title="No alert channels configured"
+              description="Add Slack, Email, or Webhooks to receive real-time incident notifications."
+              action={
+                <Button variant="primary" size="sm" onClick={() => setIsChannelModalOpen(true)}>
+                  <Plus className="w-3.5 h-3.5 mr-1" /> Add Channel
+                </Button>
+              }
+            />
+          ) : (
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              {channels.map((ch) => (
+                <div key={ch.id} className="p-4 flex items-center justify-between text-xs hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                  <div className="space-y-1">
+                    <div className="flex items-center space-x-2">
+                      <span className="font-bold text-slate-900 dark:text-slate-100">{ch.name}</span>
+                      <Badge variant="default">{ch.type}</Badge>
+                      <Badge variant={ch.isEnabled ? 'success' : 'default'}>
+                        {ch.isEnabled ? 'Active' : 'Disabled'}
+                      </Badge>
+                    </div>
+                    <p className="text-[11px] text-slate-400 font-mono">
+                      {ch.config?.webhookUrl || ch.config?.recipients?.join(', ') || 'Configured'}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleTestChannel(ch.id, ch.name)}
+                      className="border-indigo-300 text-indigo-600 dark:border-indigo-800 dark:text-indigo-300"
+                    >
+                      <Send className="w-3 h-3 mr-1" /> Send Test Alert
+                    </Button>
+                    <button
+                      onClick={() => handleDeleteChannel(ch.id)}
+                      className="p-1.5 text-slate-400 hover:text-red-600"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* RULES TAB */}
+      {activeTab === 'rules' && (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+          {rulesLoading ? (
+            <div className="p-8 space-y-3">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          ) : rules.length === 0 ? (
+            <EmptyState
+              title="No alert rules created"
+              description="Create automated routing rules to page responders when services degrade."
+              action={
+                <Button variant="primary" size="sm" onClick={() => setIsRuleModalOpen(true)}>
+                  <Plus className="w-3.5 h-3.5 mr-1" /> Create First Rule
+                </Button>
+              }
+            />
+          ) : (
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              {rules.map((rule) => (
+                <div key={rule.id} className="p-4 flex items-center justify-between text-xs hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                  <div className="space-y-1">
+                    <div className="flex items-center space-x-2">
+                      <span className="font-bold text-slate-900 dark:text-slate-100">{rule.name}</span>
+                      <Badge variant="success">Enabled</Badge>
+                    </div>
+                    <p className="text-[11px] text-slate-500">
+                      Severity: {(rule.severities || ['SEV1', 'SEV2']).join(', ')} • Target:{' '}
+                      {rule.serviceIds?.length ? `${rule.serviceIds.length} Service(s)` : 'All Monitored Services'}
+                    </p>
+                  </div>
+
+                  <button
+                    onClick={() => handleDeleteRule(rule.id)}
+                    className="p-1.5 text-slate-400 hover:text-red-600"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Add Channel Modal */}
+      {isChannelModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-md border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
+              <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                Add Alert Notification Channel
+              </h3>
+              <button onClick={() => setIsChannelModalOpen(false)}>
+                <X className="w-4 h-4 text-slate-400" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateChannel} className="space-y-3 text-xs">
+              <Input
+                label="Channel Name"
+                required
+                value={channelName}
+                onChange={(e) => setChannelName(e.target.value)}
+                placeholder="e.g. #ops-critical-alerts"
+              />
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  Channel Type
+                </label>
+                <select
+                  value={channelType}
+                  onChange={(e) => setChannelType(e.target.value)}
+                  className="w-full px-3 py-2 border rounded-lg text-sm bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700"
+                >
+                  <option value="SLACK">Slack Webhook</option>
+                  <option value="EMAIL">Email Address</option>
+                  <option value="WEBHOOK">Custom HTTPS Webhook</option>
+                  <option value="DISCORD">Discord</option>
+                  <option value="TEAMS">Microsoft Teams</option>
+                </select>
+              </div>
+
+              {channelType === 'EMAIL' ? (
+                <Input
+                  label="Recipient Email Address"
+                  type="email"
+                  required
+                  value={emailAddress}
+                  onChange={(e) => setEmailAddress(e.target.value)}
+                  placeholder="oncall@company.com"
+                />
+              ) : (
+                <Input
+                  label="Destination Webhook URL"
+                  type="url"
+                  required
+                  value={webhookUrl}
+                  onChange={(e) => setWebhookUrl(e.target.value)}
+                  placeholder="https://hooks.slack.com/services/..."
+                />
+              )}
+
+              <div className="pt-2 flex justify-end space-x-2">
+                <Button type="button" variant="ghost" size="sm" onClick={() => setIsChannelModalOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="primary" size="sm" disabled={!channelName.trim()}>
+                  Add Channel
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Add Rule Modal */}
+      {isRuleModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-md border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
+              <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                Create Alert Notification Rule
+              </h3>
+              <button onClick={() => setIsRuleModalOpen(false)}>
+                <X className="w-4 h-4 text-slate-400" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateRule} className="space-y-3 text-xs">
+              <Input
+                label="Rule Name"
+                required
+                value={ruleName}
+                onChange={(e) => setRuleName(e.target.value)}
+                placeholder="e.g. Page On-Call on Production Outage"
+              />
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  Trigger on Severities
+                </label>
+                <div className="flex items-center space-x-2 pt-1">
+                  {['SEV1', 'SEV2', 'SEV3', 'SEV4'].map((sev) => {
+                    const active = selectedSeverities.includes(sev);
+                    return (
+                      <button
+                        key={sev}
+                        type="button"
+                        onClick={() => {
+                          if (active) setSelectedSeverities((prev) => prev.filter((s) => s !== sev));
+                          else setSelectedSeverities((prev) => [...prev, sev]);
+                        }}
+                        className={`px-2.5 py-1 rounded text-xs font-bold border transition-colors ${
+                          active
+                            ? 'bg-indigo-600 text-white border-indigo-600'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700'
+                        }`}
+                      >
+                        {sev}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="pt-2 flex justify-end space-x-2">
+                <Button type="button" variant="ghost" size="sm" onClick={() => setIsRuleModalOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="primary" size="sm" disabled={!ruleName.trim()}>
+                  Create Rule
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

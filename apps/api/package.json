@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@apiwatch/db": "*",
+    "@apiwatch/evidence": "*",
     "@apiwatch/shared": "*",
     "@apiwatch/vault": "*",
     "@node-rs/argon2": "^2.0.2",

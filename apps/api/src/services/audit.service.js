@@ -115,6 +115,10 @@ export class AuditService {
     before,
     after,
     details = {},
+    userId,
+    entityType,
+    entityId,
+    req,
   }) {
     if (!organizationId || typeof organizationId !== 'string') {
       throw new Error('organizationId is required to record an audit log');
@@ -123,45 +127,44 @@ export class AuditService {
       throw new Error('action is required to record an audit log');
     }
 
-    const actorId =
-      actor && typeof actor === 'object'
+    const resolvedActorId =
+      userId ||
+      (actor && typeof actor === 'object'
         ? actor.id || null
         : typeof actor === 'string'
           ? actor
-          : null;
+          : null);
 
-    let entityType = 'general';
-    let entityId = null;
+    let resolvedEntityType = entityType || 'general';
+    let resolvedEntityId = entityId || null;
     if (target && typeof target === 'object') {
-      entityType = target.type || 'general';
-      entityId = target.id || null;
+      resolvedEntityType = target.type || resolvedEntityType;
+      resolvedEntityId = target.id || resolvedEntityId;
     } else if (typeof target === 'string') {
-      entityType = target;
+      resolvedEntityType = target;
     }
 
-    // Always deep redact before, after, and details
-    const redactedBefore =
-      before !== undefined && before !== null ? redactSensitiveData(before) : null;
-    const redactedAfter = after !== undefined && after !== null ? redactSensitiveData(after) : null;
-    const redactedDetails =
-      details !== undefined && details !== null ? redactSensitiveData(details) : null;
+    const resolvedIp = ipAddress || req?.ip || req?.headers?.['x-forwarded-for'];
+    const resolvedUserAgent = userAgent || req?.headers?.['user-agent'];
 
-    const log = await this.db.auditLog.create({
+    return this.db.auditLog.create({
       data: {
         organizationId,
-        userId: actorId,
+        userId: resolvedActorId,
         action,
-        entityType,
-        entityId,
-        ipAddress: ipAddress || null,
-        userAgent: userAgent || null,
-        before: redactedBefore,
-        after: redactedAfter,
-        details: redactedDetails,
+        entityType: resolvedEntityType,
+        entityId: resolvedEntityId,
+        ipAddress: resolvedIp || null,
+        userAgent: resolvedUserAgent || null,
+        before: before ? redactSensitiveData(before) : null,
+        after: after ? redactSensitiveData(after) : null,
+        details: details ? redactSensitiveData(details) : null,
       },
     });
+  }
 
-    return log;
+  async log(params) {
+    return this.record(params);
   }
 
   /**
