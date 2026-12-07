@@ -9,13 +9,16 @@
     "./errors": "./src/errors.js",
     "./crypto": "./src/crypto.js",
     "./schemas": "./src/schemas.js",
-    "./redact": "./src/redact.js"
+    "./redact": "./src/redact.js",
+    "./dependency-graph": "./src/dependency-graph.js",
+    "./sync": "./src/sync/index.js"
   },
   "scripts": {
     "test": "vitest run"
   },
   "dependencies": {
     "dotenv": "^16.4.7",
+    "js-yaml": "^4.1.0",
     "zod": "^3.24.2"
   }
 }

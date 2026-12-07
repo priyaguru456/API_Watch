@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { DEFAULT_PLANS, DEFAULT_FEATURE_FLAGS } from './seed-plans.js';
 
 /**
  * Creates an in-memory database mock conforming to the PrismaClient interface
@@ -55,6 +56,79 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
   const statusPageAnnouncementUpdates = new Map(); // key: id
   const statusPageSubscribers = new Map(); // key: id
   const uptimeDaily = new Map(); // key: id
+  const serviceDependencies = new Map(); // key: id
+  const deployments = new Map(); // key: id
+  const deploymentMappings = new Map(); // key: id
+  const deliveryKeys = new Map(); // key: id
+  const deploymentFreezes = new Map(); // key: id
+  const serviceStatusHistory = new Map(); // key: id
+  const ingestApiKeys = new Map(); // key: id
+  const telemetryQuotaUsage = new Map(); // key: `${orgId}:${date}`
+  const domainOutboxEvents = new Map(); // key: id
+  const automations = new Map(); // key: id
+  const automationVersions = new Map(); // key: id
+  const automationExecutions = new Map(); // key: id
+  const actionLogs = new Map(); // key: id
+  const automationApprovals = new Map(); // key: id
+  const automationSettings = new Map(); // key: key
+  const logs = new Map(); // key: id
+  const spans = new Map(); // key: id
+  const savedTelemetrySearches = new Map(); // key: id
+  const scrubbingRules = new Map(); // key: id
+  const aiUsageLogs = new Map(); // key: id
+  const aiCacheEntries = new Map(); // key: `${orgId}:${evidenceHash}:${feature}`
+  const aiToolAuditLogs = new Map(); // key: id
+  const aiActionApprovals = new Map(); // key: id
+  const idempotencyRecords = new Map(); // key: `${orgId}:${idempotencyKey}`
+  const webhookEndpoints = new Map(); // key: id
+  const webhookDeliveries = new Map(); // key: id
+  const integrations = new Map(); // key: id
+  const reportSchedules = new Map(); // key: id
+  const reportRuns = new Map(); // key: id
+  const dashboards = new Map(); // key: id
+  const dashboardVersions = new Map(); // key: id
+  const dashboardShareTokens = new Map(); // key: id
+  const notifications = new Map(); // key: id
+  const notificationMuteRules = new Map(); // key: id
+  const userPreferences = new Map(); // key: userId
+  const slackUserMappings = new Map(); // key: id
+  const incidentSlackThreads = new Map(); // key: id
+  const orgSecrets = new Map(); // key: id
+  const postmortems = new Map(); // key: id
+  const postmortemIncidents = new Map(); // key: id
+  const postmortemActionItems = new Map(); // key: id
+  const postmortemReviewers = new Map(); // key: id
+  const postmortemComments = new Map(); // key: id
+  const serviceReliabilitySnapshots = new Map(); // key: id
+  const weeklyDigestRuns = new Map(); // key: id
+  const plans = new Map(); // key: code
+  const orgEntitlementOverrides = new Map(); // key: id
+  const usageDaily = new Map(); // key: `${organizationId}:${date}`
+  const usageFlushLedgers = new Map(); // key: flushKey
+  const featureFlags = new Map(); // key: key
+  const featureFlagOverrides = new Map(); // key: `${flagId}:${organizationId}`
+  const orgExportJobs = new Map(); // key: id
+  const orgDeletionRequests = new Map(); // key: id
+  const retentionPolicies = new Map(); // key: organizationId
+  const retentionRuns = new Map(); // key: id
+
+  for (const p of DEFAULT_PLANS) {
+    plans.set(p.code, {
+      id: `plan-${p.code.toLowerCase()}`,
+      ...p,
+      ingestBytesPerMonth: BigInt(p.ingestBytesPerMonth),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+  }
+  for (const f of DEFAULT_FEATURE_FLAGS) {
+    featureFlags.set(f.key, {
+      id: `flag-${f.key}`,
+      ...f,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+  }
 
   // Seed default probe regions
   const DEFAULT_REGIONS = [
@@ -76,6 +150,13 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
     return currentTenantOrgId;
   }
 
+  function checkRlsRead(orgId) {
+    if (!enforceRls) return true;
+    const activeOrgId = getRlsOrgId();
+    if (!activeOrgId) return true;
+    return orgId === activeOrgId;
+  }
+
   function checkRlsWrite(orgId) {
     if (!enforceRls) return;
     const activeOrgId = getRlsOrgId();
@@ -94,9 +175,18 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
     _refreshTokens: refreshTokens,
     _invitations: invitations,
     _apiKeys: apiKeys,
-    _monitors: monitors,
+    _serviceReliabilitySnapshots: serviceReliabilitySnapshots,
+    _weeklyDigestRuns: weeklyDigestRuns,
+    _plans: plans,
+    _orgEntitlementOverrides: orgEntitlementOverrides,
+    _usageDaily: usageDaily,
+    _usageFlushLedgers: usageFlushLedgers,
+    _featureFlags: featureFlags,
+    _featureFlagOverrides: featureFlagOverrides,
     _serviceGroups: serviceGroups,
     _services: services,
+    _serviceDependencies: serviceDependencies,
+    _serviceStatusHistory: serviceStatusHistory,
     _checkResults: checkResults,
     _incidents: incidents,
     _incidentEvents: incidentEvents,
@@ -134,6 +224,11 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
     _statusPageAnnouncements: statusPageAnnouncements,
     _statusPageAnnouncementUpdates: statusPageAnnouncementUpdates,
     _statusPageSubscribers: statusPageSubscribers,
+    _deployments: deployments,
+    _deploymentMappings: deploymentMappings,
+    _deliveryKeys: deliveryKeys,
+    _deploymentFreezes: deploymentFreezes,
+    _auditLogs: auditLogs,
     enforceRls,
 
     setTenantOrgId(orgId) {
@@ -178,6 +273,10 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           passwordResetExpiresAt: data.passwordResetExpiresAt || null,
           totpSecret: data.totpSecret || null,
           totpEnabled: Boolean(data.totpEnabled),
+          isPlatformAdmin: Boolean(data.isPlatformAdmin),
+          isDeleted: Boolean(data.isDeleted),
+          deletedAt: data.deletedAt || null,
+          pseudonymousId: data.pseudonymousId || null,
           createdAt: new Date(),
           updatedAt: new Date(),
           memberships: [],
@@ -212,17 +311,78 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
         }
         return null;
       },
+      async findMany({ where = {}, orderBy, take } = {}) {
+        let out = [];
+        for (const o of organizations.values()) {
+          if (where.planCode && o.planCode !== where.planCode) continue;
+          if (where.suspendedAt === null && o.suspendedAt !== null) continue;
+          out.push({ ...o });
+        }
+        if (orderBy?.createdAt === 'desc') {
+          out.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        }
+        if (take) out = out.slice(0, take);
+        return out;
+      },
       async create({ data }) {
         const id = data.id || crypto.randomUUID();
+        const resolvedPlanCode = (data.planCode || data.plan || 'FREE').toUpperCase();
         const org = {
           id,
           name: data.name,
           slug: data.slug,
+          aiOptIn: data.aiOptIn ?? false,
+          aiMonthlyTokenBudget: data.aiMonthlyTokenBudget ?? 500000,
+          plan: (data.plan || resolvedPlanCode).toLowerCase(),
+          planCode: resolvedPlanCode,
+          trialPlanCode: data.trialPlanCode || null,
+          trialEndsAt: data.trialEndsAt ? new Date(data.trialEndsAt) : null,
+          gracePeriodEndsAt: data.gracePeriodEndsAt ? new Date(data.gracePeriodEndsAt) : null,
+          suspendedAt: data.suspendedAt ? new Date(data.suspendedAt) : null,
+          suspendedReason: data.suspendedReason || null,
+          legalHold: Boolean(data.legalHold),
+          legalHoldReason: data.legalHoldReason || null,
+          legalHoldSetAt: data.legalHoldSetAt ? new Date(data.legalHoldSetAt) : null,
+          legalHoldSetBy: data.legalHoldSetBy || null,
+          require2FA: Boolean(data.require2FA),
+          ipAllowlist: data.ipAllowlist || null,
+          enforceIpAllowlistForWeb: data.enforceIpAllowlistForWeb ?? true,
+          enforceIpAllowlistForApiKeys: data.enforceIpAllowlistForApiKeys ?? true,
+          passwordMinLength: data.passwordMinLength ?? 12,
+          apiKeyMaxAgeDays: data.apiKeyMaxAgeDays ?? null,
+          apiKeyRotationReminderDays: data.apiKeyRotationReminderDays ?? 14,
           createdAt: new Date(),
           updatedAt: new Date(),
         };
         organizations.set(id, org);
         return org;
+      },
+      async update({ where, data }) {
+        const org = organizations.get(where.id);
+        if (!org) throw new Error(`Organization not found: ${where.id}`);
+        const nextData = { ...data };
+        if (nextData.planCode && !nextData.plan) {
+          nextData.plan = String(nextData.planCode).toLowerCase();
+        } else if (nextData.plan && !nextData.planCode) {
+          nextData.planCode = String(nextData.plan).toUpperCase();
+        }
+        const updated = {
+          ...org,
+          ...nextData,
+          updatedAt: new Date(),
+        };
+        organizations.set(where.id, updated);
+        return updated;
+      },
+      async delete({ where }) {
+        const org = organizations.get(where.id);
+        if (!org) throw new Error(`Organization not found: ${where.id}`);
+        organizations.delete(where.id);
+        return org;
+      },
+      async count({ where = {} } = {}) {
+        if (where.id) return organizations.has(where.id) ? 1 : 0;
+        return organizations.size;
       },
     },
 
@@ -379,6 +539,9 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           userId: data.userId,
           tokenHash: data.tokenHash,
           family: data.family,
+          ipAddress: data.ipAddress || null,
+          userAgent: data.userAgent || null,
+          lastUsedAt: data.lastUsedAt || null,
           isRevoked: Boolean(data.isRevoked),
           expiresAt: data.expiresAt,
           createdAt: new Date(),
@@ -407,10 +570,34 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
       async updateMany({ where, data }) {
         let count = 0;
         for (const r of refreshTokens.values()) {
-          if (where.family && r.family === where.family) {
-            Object.assign(r, data, { updatedAt: new Date() });
-            count++;
-          }
+          if (where.family && r.family !== where.family) continue;
+          if (where.userId && r.userId !== where.userId) continue;
+          if (where.isRevoked !== undefined && r.isRevoked !== where.isRevoked) continue;
+          Object.assign(r, data, { updatedAt: new Date() });
+          count++;
+        }
+        return { count };
+      },
+      async findMany({ where = {}, orderBy } = {}) {
+        const out = [];
+        for (const r of refreshTokens.values()) {
+          if (where.userId && r.userId !== where.userId) continue;
+          if (where.isRevoked !== undefined && r.isRevoked !== where.isRevoked) continue;
+          if (where.expiresAt?.gt && new Date(r.expiresAt) <= new Date(where.expiresAt.gt)) continue;
+          out.push({ ...r });
+        }
+        if (orderBy?.createdAt === 'desc') {
+          out.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        }
+        return out;
+      },
+      async deleteMany({ where = {} } = {}) {
+        let count = 0;
+        for (const [k, r] of refreshTokens.entries()) {
+          if (where.userId && r.userId !== where.userId) continue;
+          if (where.id && r.id !== where.id) continue;
+          refreshTokens.delete(k);
+          count++;
         }
         return { count };
       },
@@ -472,14 +659,26 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
     },
 
     apiKey: {
-      async findUnique({ where }) {
+      async findUnique({ where, include } = {}) {
+        let found = null;
         if (where.keyHash) {
           for (const k of apiKeys.values()) {
-            if (k.keyHash === where.keyHash) return k;
+            if (k.keyHash === where.keyHash) {
+              found = k;
+              break;
+            }
           }
+        } else if (where.id) {
+          found = apiKeys.get(where.id) || null;
         }
-        if (where.id) return apiKeys.get(where.id) || null;
-        return null;
+        if (!found) return null;
+        if (include?.organization) {
+          return {
+            ...found,
+            organization: organizations.get(found.organizationId) || null,
+          };
+        }
+        return found;
       },
       async findMany({ where = {} }) {
         const results = [];
@@ -603,6 +802,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           if (enforceRls && rlsOrg && g.organizationId !== rlsOrg) continue;
           if (enforceRls && !rlsOrg && !where.organizationId) continue;
           if (where.organizationId && g.organizationId !== where.organizationId) continue;
+          if (where.managedBy && (g.managedBy || 'UI') !== where.managedBy) continue;
+          if (where.syncKey && g.syncKey !== where.syncKey) continue;
           results.push(g);
         }
         return results;
@@ -615,6 +816,11 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           organizationId: data.organizationId,
           name: data.name,
           description: data.description || null,
+          managedBy: data.managedBy || 'UI',
+          syncKey: data.syncKey ?? null,
+          sourceRepo: data.sourceRepo ?? null,
+          lastSyncedAt: data.lastSyncedAt ?? null,
+          syncHash: data.syncHash ?? null,
           createdAt: new Date(),
           updatedAt: new Date(),
         };
@@ -692,6 +898,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           if (where.criticality && s.criticality !== where.criticality) continue;
           if (where.owner && s.owner !== where.owner) continue;
           if (where.team && s.team !== where.team) continue;
+          if (where.managedBy && (s.managedBy || 'UI') !== where.managedBy) continue;
+          if (where.syncKey && s.syncKey !== where.syncKey) continue;
           if (where.tags) {
             if (where.tags.has && !s.tags.includes(where.tags.has)) continue;
             if (where.tags.hasSome && !where.tags.hasSome.some((t) => s.tags.includes(t))) continue;
@@ -772,6 +980,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           environment: data.environment || 'prod',
           regions: Array.isArray(data.regions) ? data.regions : ['us-east-1'],
           status: data.status || 'OPERATIONAL',
+          effectiveStatus: data.effectiveStatus || data.status || 'OPERATIONAL',
+          propagationReason: data.propagationReason || null,
           consecutiveFailures: data.consecutiveFailures || 0,
           consecutiveSuccesses: data.consecutiveSuccesses || 0,
           failureThreshold: data.failureThreshold || 3,
@@ -780,6 +990,12 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           checkType: data.checkType || 'HTTP',
           checkConfig: data.checkConfig || {},
           assertions: data.assertions || [],
+          managedBy: data.managedBy || 'UI',
+          syncKey: data.syncKey ?? null,
+          sourceRepo: data.sourceRepo ?? null,
+          lastSyncedAt: data.lastSyncedAt ?? null,
+          syncHash: data.syncHash ?? null,
+          secretRefs: data.secretRefs ?? null,
           lastCheckedAt: data.lastCheckedAt || null,
           createdAt: new Date(),
           updatedAt: new Date(),
@@ -1005,7 +1221,12 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           assignedTo: data.assignedTo || null,
           mergedIntoId: data.mergedIntoId || null,
           metadata: data.metadata || null,
+          impactedServices: data.impactedServices || null,
+          impactCount: data.impactCount ?? 0,
+          probableOriginId: data.probableOriginId || null,
+          probableOriginReason: data.probableOriginReason || null,
           escalationPolicyId: data.escalationPolicyId || null,
+          incidentNumber: data.incidentNumber ?? null,
           currentEscalationStep: data.currentEscalationStep || 0,
           lastEscalatedAt: data.lastEscalatedAt || null,
           ackToken: data.ackToken || crypto.randomBytes(24).toString('hex'),
@@ -1071,7 +1292,7 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           description: data.description,
           actorId: data.actorId || null,
           metadata: data.metadata || null,
-          createdAt: new Date(),
+          createdAt: data.createdAt ? new Date(data.createdAt) : new Date(),
         };
         incidentEvents.set(id, ev);
         return ev;
@@ -1079,6 +1300,29 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
     },
 
     incidentComment: {
+      async findUnique({ where }) {
+        if (where.id) {
+          const c = incidentComments.get(where.id);
+          return c ? { ...c } : null;
+        }
+        if (where.externalId) {
+          for (const c of incidentComments.values()) {
+            if (c.externalId === where.externalId) return { ...c };
+          }
+        }
+        return null;
+      },
+      async findFirst({ where = {} } = {}) {
+        const rlsOrg = getRlsOrgId();
+        for (const c of incidentComments.values()) {
+          if (enforceRls && rlsOrg && c.organizationId !== rlsOrg) continue;
+          if (where.organizationId && c.organizationId !== where.organizationId) continue;
+          if (where.incidentId && c.incidentId !== where.incidentId) continue;
+          if (where.externalId && c.externalId !== where.externalId) continue;
+          return { ...c };
+        }
+        return null;
+      },
       async findMany({ where = {}, orderBy = { createdAt: 'asc' }, include } = {}) {
         const results = [];
         const rlsOrg = getRlsOrgId();
@@ -1104,6 +1348,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           incidentId: data.incidentId,
           userId: data.userId || null,
           content: data.content,
+          source: data.source || 'WEB',
+          externalId: data.externalId ?? null,
           createdAt: new Date(),
           updatedAt: new Date(),
         };
@@ -1124,6 +1370,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           if (enforceRls && rlsOrg && l.organizationId !== rlsOrg) continue;
           if (where.organizationId && l.organizationId !== where.organizationId) continue;
           if (where.incidentId && l.incidentId !== where.incidentId) continue;
+          if (where.type && l.type !== where.type) continue;
+          if (where.deploymentId && l.deploymentId !== where.deploymentId) continue;
           results.push(l);
         }
         return results;
@@ -1136,9 +1384,11 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           organizationId: data.organizationId,
           incidentId: data.incidentId,
           targetIncidentId: data.targetIncidentId || null,
+          deploymentId: data.deploymentId || null,
           url: data.url || null,
           title: data.title,
           type: data.type || 'RELATED',
+          metadata: data.metadata || null,
           createdAt: new Date(),
         };
         incidentLinks.set(id, link);
@@ -1162,10 +1412,27 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           before: data.before || null,
           after: data.after || null,
           details: data.details || null,
-          createdAt: new Date(),
+          sequence: data.sequence ?? 0,
+          prevHash: data.prevHash ?? null,
+          hash: data.hash ?? null,
+          createdAt: data.createdAt ? new Date(data.createdAt) : new Date(),
         };
         auditLogs.set(id, log);
         return log;
+      },
+      async findFirst({ where = {}, orderBy = { createdAt: 'desc' } } = {}) {
+        const list = await mockDb.auditLog.findMany({ where, orderBy, skip: 0, take: 1 });
+        return list[0] || null;
+      },
+      async deleteMany({ where = {} } = {}) {
+        let count = 0;
+        for (const [id, log] of auditLogs.entries()) {
+          if (where.organizationId && log.organizationId !== where.organizationId) continue;
+          if (where.createdAt?.lt && new Date(log.createdAt) >= new Date(where.createdAt.lt)) continue;
+          auditLogs.delete(id);
+          count++;
+        }
+        return { count };
       },
       async count({ where = {} }) {
         const list = await mockDb.auditLog.findMany({ where });
@@ -1192,6 +1459,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
               continue;
             if (where.createdAt.lte && new Date(log.createdAt) > new Date(where.createdAt.lte))
               continue;
+            if (where.createdAt.lt && new Date(log.createdAt) >= new Date(where.createdAt.lt))
+              continue;
           }
 
           results.push({
@@ -1201,9 +1470,14 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
         }
 
         results.sort((a, b) => {
+          if (orderBy?.sequence) {
+            return orderBy.sequence === 'asc'
+              ? (a.sequence || 0) - (b.sequence || 0)
+              : (b.sequence || 0) - (a.sequence || 0);
+          }
           const dateA = new Date(a.createdAt).getTime();
           const dateB = new Date(b.createdAt).getTime();
-          return orderBy.createdAt === 'asc' ? dateA - dateB : dateB - dateA;
+          return orderBy?.createdAt === 'asc' ? dateA - dateB : dateB - dateA;
         });
 
         if (typeof skip === 'number' && typeof take === 'number') {
@@ -1341,6 +1615,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           if (where.organizationId && rule.organizationId !== where.organizationId) continue;
           if (where.isEnabled !== undefined && rule.isEnabled !== where.isEnabled) continue;
           if (where.escalationPolicyId && rule.escalationPolicyId !== where.escalationPolicyId) continue;
+          if (where.managedBy && (rule.managedBy || 'UI') !== where.managedBy) continue;
+          if (where.syncKey && rule.syncKey !== where.syncKey) continue;
           const res = { ...rule };
           if (include?.escalationPolicy && rule.escalationPolicyId) {
             res.escalationPolicy = escalationPolicies.get(rule.escalationPolicyId) || null;
@@ -1369,6 +1645,12 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           channelIds: Array.isArray(data.channelIds) ? data.channelIds : [],
           escalationPolicyId: data.escalationPolicyId || null,
           quietHours: data.quietHours || null,
+          warRoomEnabled: Boolean(data.warRoomEnabled),
+          managedBy: data.managedBy || 'UI',
+          syncKey: data.syncKey ?? null,
+          sourceRepo: data.sourceRepo ?? null,
+          lastSyncedAt: data.lastSyncedAt ?? null,
+          syncHash: data.syncHash ?? null,
           createdAt: new Date(),
           updatedAt: new Date(),
         };
@@ -1431,6 +1713,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           if (enforceRls && rlsOrg && ep.organizationId !== rlsOrg) continue;
           if (enforceRls && !rlsOrg && !where.organizationId) continue;
           if (where.organizationId && ep.organizationId !== where.organizationId) continue;
+          if (where.managedBy && (ep.managedBy || 'UI') !== where.managedBy) continue;
+          if (where.syncKey && ep.syncKey !== where.syncKey) continue;
           const res = { ...ep };
           if (include?.steps) {
             res.steps = Array.from(escalationSteps.values())
@@ -1454,6 +1738,11 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           name: data.name,
           description: data.description || null,
           repeatCount: data.repeatCount || 0,
+          managedBy: data.managedBy || 'UI',
+          syncKey: data.syncKey ?? null,
+          sourceRepo: data.sourceRepo ?? null,
+          lastSyncedAt: data.lastSyncedAt ?? null,
+          syncHash: data.syncHash ?? null,
           createdAt: new Date(),
           updatedAt: new Date(),
         };
@@ -1486,7 +1775,29 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
         const ep = escalationPolicies.get(where.id);
         if (!ep) throw new Error('EscalationPolicy not found');
         checkRlsWrite(ep.organizationId);
-        Object.assign(ep, data, { updatedAt: new Date() });
+        const { steps: stepsInput, ...scalarData } = data;
+        Object.assign(ep, scalarData, { updatedAt: new Date() });
+        if (stepsInput) {
+          if (stepsInput.deleteMany) {
+            for (const [sid, s] of escalationSteps.entries()) {
+              if (s.escalationPolicyId === ep.id) escalationSteps.delete(sid);
+            }
+          }
+          if (Array.isArray(stepsInput.create)) {
+            for (let i = 0; i < stepsInput.create.length; i++) {
+              const stepData = stepsInput.create[i];
+              const stepId = stepData.id || crypto.randomUUID();
+              escalationSteps.set(stepId, {
+                id: stepId,
+                escalationPolicyId: ep.id,
+                stepOrder: stepData.stepOrder !== undefined ? stepData.stepOrder : i + 1,
+                delayMinutes: stepData.delayMinutes || 0,
+                targetType: stepData.targetType || 'CHANNEL',
+                targetId: stepData.targetId,
+              });
+            }
+          }
+        }
         const res = { ...ep };
         if (include?.steps) {
           res.steps = Array.from(escalationSteps.values())
@@ -2329,6 +2640,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
         for (const w of workflows.values()) {
           if (enforceRls && rlsOrg && w.organizationId !== rlsOrg) continue;
           if (where.organizationId && w.organizationId !== where.organizationId) continue;
+          if (where.managedBy && (w.managedBy || 'UI') !== where.managedBy) continue;
+          if (where.syncKey && w.syncKey !== where.syncKey) continue;
           if (where.status && w.status !== where.status) continue;
           const res = { ...w };
           if (include?.runs) {
@@ -2344,6 +2657,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
         for (const w of workflows.values()) {
           if (enforceRls && rlsOrg && w.organizationId !== rlsOrg) continue;
           if (where.organizationId && w.organizationId !== where.organizationId) continue;
+          if (where.managedBy && (w.managedBy || 'UI') !== where.managedBy) continue;
+          if (where.syncKey && w.syncKey !== where.syncKey) continue;
           if (where.status) {
             if (typeof where.status === 'object' && where.status.notIn) {
               if (where.status.notIn.includes(w.status)) continue;
@@ -2382,6 +2697,12 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           successThreshold: data.successThreshold || 2,
           consecutiveFailures: data.consecutiveFailures || 0,
           consecutiveSuccesses: data.consecutiveSuccesses || 0,
+          managedBy: data.managedBy || 'UI',
+          syncKey: data.syncKey ?? null,
+          sourceRepo: data.sourceRepo ?? null,
+          lastSyncedAt: data.lastSyncedAt ?? null,
+          syncHash: data.syncHash ?? null,
+          secretRefs: data.secretRefs ?? null,
           lastRunAt: data.lastRunAt ? new Date(data.lastRunAt) : null,
           createdAt: new Date(),
           updatedAt: new Date(),
@@ -2833,6 +3154,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           if (where.id && s.id !== where.id) continue;
           if (where.serviceId && s.serviceId !== where.serviceId) continue;
           if (where.sliType && s.sliType !== where.sliType) continue;
+          if (where.managedBy && (s.managedBy || 'UI') !== where.managedBy) continue;
+          if (where.syncKey && s.syncKey !== where.syncKey) continue;
           const res = { ...s };
           if (include?.service && s.serviceId) {
             res.service = services.get(s.serviceId) || null;
@@ -2853,6 +3176,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           if (where.organizationId && s.organizationId !== where.organizationId) continue;
           if (where.serviceId && s.serviceId !== where.serviceId) continue;
           if (where.sliType && s.sliType !== where.sliType) continue;
+          if (where.managedBy && (s.managedBy || 'UI') !== where.managedBy) continue;
+          if (where.syncKey && s.syncKey !== where.syncKey) continue;
           const res = { ...s };
           if (include?.service && s.serviceId) {
             res.service = services.get(s.serviceId) || null;
@@ -2897,6 +3222,11 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           latencyThresholdMs: data.latencyThresholdMs || null,
           windowType: data.windowType || 'rolling',
           windowDays: data.windowDays || 30,
+          managedBy: data.managedBy || 'UI',
+          syncKey: data.syncKey ?? null,
+          sourceRepo: data.sourceRepo ?? null,
+          lastSyncedAt: data.lastSyncedAt ?? null,
+          syncHash: data.syncHash ?? null,
           createdAt: new Date(),
           updatedAt: new Date(),
         };
@@ -3530,6 +3860,11 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           isManual: Boolean(data.isManual),
           showUptime: data.showUptime !== undefined ? Boolean(data.showUptime) : true,
           order: data.order !== undefined ? data.order : 0,
+          managedBy: data.managedBy || 'UI',
+          syncKey: data.syncKey ?? null,
+          sourceRepo: data.sourceRepo ?? null,
+          lastSyncedAt: data.lastSyncedAt ?? null,
+          syncHash: data.syncHash ?? null,
           createdAt: new Date(),
           updatedAt: new Date(),
         };
@@ -3836,6 +4171,869 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
       },
     },
 
+    deployment: {
+      async findUnique({ where, include } = {}) {
+        let found = null;
+        if (where.id) {
+          found = deployments.get(where.id) || null;
+        } else if (where.organizationId_source_deliveryId) {
+          const { organizationId, source, deliveryId } = where.organizationId_source_deliveryId;
+          for (const d of deployments.values()) {
+            if (d.organizationId === organizationId && d.source === source && d.deliveryId === deliveryId) {
+              found = d;
+              break;
+            }
+          }
+        }
+        if (!found) return null;
+        const rlsOrg = getRlsOrgId();
+        if (enforceRls && rlsOrg && found.organizationId !== rlsOrg) return null;
+        const result = { ...found };
+        if (include?.service && result.serviceId) {
+          result.service = services.get(result.serviceId) || null;
+        }
+        return result;
+      },
+      async findFirst({ where = {}, orderBy } = {}) {
+        const list = await mockDb.deployment.findMany({ where, orderBy, take: 1 });
+        return list[0] || null;
+      },
+      async findMany({ where = {}, orderBy, skip = 0, take, include } = {}) {
+        const results = [];
+        const rlsOrg = getRlsOrgId();
+        for (const d of deployments.values()) {
+          if (enforceRls && rlsOrg && d.organizationId !== rlsOrg) continue;
+          if (where.organizationId && d.organizationId !== where.organizationId) continue;
+          if (where.serviceId !== undefined && d.serviceId !== where.serviceId) continue;
+          if (where.environment && d.environment !== where.environment) continue;
+          if (where.source && d.source !== where.source) continue;
+          if (where.status && d.status !== where.status) continue;
+          if (where.version && d.version !== where.version) continue;
+          if (where.deliveryId && d.deliveryId !== where.deliveryId) continue;
+          if (where.isRollback !== undefined && d.isRollback !== where.isRollback) continue;
+          if (where.startedAt) {
+            const t = new Date(d.startedAt).getTime();
+            if (where.startedAt.gte && t < new Date(where.startedAt.gte).getTime()) continue;
+            if (where.startedAt.lte && t > new Date(where.startedAt.lte).getTime()) continue;
+            if (where.startedAt.lt && t >= new Date(where.startedAt.lt).getTime()) continue;
+            if (where.startedAt.gt && t <= new Date(where.startedAt.gt).getTime()) continue;
+          }
+          const copy = { ...d };
+          if (include?.service && copy.serviceId) {
+            copy.service = services.get(copy.serviceId) || null;
+          }
+          results.push(copy);
+        }
+        if (orderBy?.startedAt === 'desc') {
+          results.sort((a, b) => new Date(b.startedAt) - new Date(a.startedAt));
+        } else if (orderBy?.startedAt === 'asc') {
+          results.sort((a, b) => new Date(a.startedAt) - new Date(b.startedAt));
+        } else if (orderBy?.createdAt === 'desc') {
+          results.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        }
+        const sliced = take !== undefined ? results.slice(skip, skip + take) : results.slice(skip);
+        return sliced;
+      },
+      async count({ where = {} } = {}) {
+        const list = await mockDb.deployment.findMany({ where });
+        return list.length;
+      },
+      async create({ data, include } = {}) {
+        checkRlsWrite(data.organizationId);
+        if (data.deliveryId) {
+          for (const d of deployments.values()) {
+            if (
+              d.organizationId === data.organizationId &&
+              d.source === (data.source || 'API') &&
+              d.deliveryId === data.deliveryId
+            ) {
+              const err = new Error('Unique constraint failed on the fields: (`organizationId`,`source`,`deliveryId`)');
+              err.code = 'P2002';
+              throw err;
+            }
+          }
+        }
+        const id = data.id || crypto.randomUUID();
+        const dep = {
+          id,
+          organizationId: data.organizationId,
+          serviceId: data.serviceId || null,
+          environment: data.environment || 'prod',
+          version: data.version,
+          commitSha: data.commitSha || null,
+          branch: data.branch || null,
+          author: data.author || null,
+          status: data.status || 'STARTED',
+          startedAt: data.startedAt ? new Date(data.startedAt) : new Date(),
+          finishedAt: data.finishedAt ? new Date(data.finishedAt) : null,
+          commitTimestamp: data.commitTimestamp ? new Date(data.commitTimestamp) : null,
+          source: data.source || 'API',
+          url: data.url || null,
+          project: data.project || null,
+          deliveryId: data.deliveryId || null,
+          isRollback: Boolean(data.isRollback),
+          rollbackReason: data.rollbackReason || null,
+          metadata: data.metadata || null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+        deployments.set(id, dep);
+        const result = { ...dep };
+        if (include?.service && result.serviceId) {
+          result.service = services.get(result.serviceId) || null;
+        }
+        return result;
+      },
+      async update({ where, data, include } = {}) {
+        const existing = deployments.get(where.id);
+        if (!existing) throw new Error('Deployment not found');
+        checkRlsWrite(existing.organizationId);
+        Object.assign(existing, data, { updatedAt: new Date() });
+        const result = { ...existing };
+        if (include?.service && result.serviceId) {
+          result.service = services.get(result.serviceId) || null;
+        }
+        return result;
+      },
+      async delete({ where } = {}) {
+        const existing = deployments.get(where.id);
+        if (!existing) throw new Error('Deployment not found');
+        checkRlsWrite(existing.organizationId);
+        deployments.delete(where.id);
+        return existing;
+      },
+    },
+
+    deploymentMapping: {
+      async findUnique({ where } = {}) {
+        const found = deploymentMappings.get(where.id) || null;
+        if (!found) return null;
+        const rlsOrg = getRlsOrgId();
+        if (enforceRls && rlsOrg && found.organizationId !== rlsOrg) return null;
+        return { ...found };
+      },
+      async findMany({ where = {}, orderBy } = {}) {
+        const results = [];
+        const rlsOrg = getRlsOrgId();
+        for (const m of deploymentMappings.values()) {
+          if (enforceRls && rlsOrg && m.organizationId !== rlsOrg) continue;
+          if (where.organizationId && m.organizationId !== where.organizationId) continue;
+          if (where.source && m.source && m.source !== where.source) continue;
+          if (where.serviceId && m.serviceId !== where.serviceId) continue;
+          if (where.serviceGroupId && m.serviceGroupId !== where.serviceGroupId) continue;
+          results.push({ ...m });
+        }
+        if (orderBy?.priority === 'asc') {
+          results.sort((a, b) => (a.priority ?? 100) - (b.priority ?? 100));
+        }
+        return results;
+      },
+      async create({ data } = {}) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const mapping = {
+          id,
+          organizationId: data.organizationId,
+          source: data.source || null,
+          pattern: data.pattern,
+          serviceId: data.serviceId || null,
+          serviceGroupId: data.serviceGroupId || null,
+          tags: Array.isArray(data.tags) ? data.tags : [],
+          environment: data.environment || null,
+          priority: data.priority ?? 100,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+        deploymentMappings.set(id, mapping);
+        return { ...mapping };
+      },
+      async update({ where, data } = {}) {
+        const existing = deploymentMappings.get(where.id);
+        if (!existing) throw new Error('DeploymentMapping not found');
+        checkRlsWrite(existing.organizationId);
+        Object.assign(existing, data, { updatedAt: new Date() });
+        return { ...existing };
+      },
+      async delete({ where } = {}) {
+        const existing = deploymentMappings.get(where.id);
+        if (!existing) throw new Error('DeploymentMapping not found');
+        checkRlsWrite(existing.organizationId);
+        deploymentMappings.delete(where.id);
+        return existing;
+      },
+    },
+
+    deliveryKey: {
+      async findUnique({ where } = {}) {
+        const found = deliveryKeys.get(where.id) || null;
+        if (!found) return null;
+        const rlsOrg = getRlsOrgId();
+        if (enforceRls && rlsOrg && found.organizationId !== rlsOrg) return null;
+        return { ...found };
+      },
+      async findMany({ where = {} } = {}) {
+        const results = [];
+        const rlsOrg = getRlsOrgId();
+        for (const k of deliveryKeys.values()) {
+          if (enforceRls && rlsOrg && k.organizationId !== rlsOrg) continue;
+          if (where.organizationId && k.organizationId !== where.organizationId) continue;
+          if (where.source && k.source !== where.source) continue;
+          if (where.isActive !== undefined && k.isActive !== where.isActive) continue;
+          results.push({ ...k });
+        }
+        return results;
+      },
+      async create({ data } = {}) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const key = {
+          id,
+          organizationId: data.organizationId,
+          name: data.name,
+          source: data.source,
+          encryptedSecret: data.encryptedSecret,
+          secretPrefix: data.secretPrefix || null,
+          isActive: data.isActive ?? true,
+          lastUsedAt: data.lastUsedAt || null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+        deliveryKeys.set(id, key);
+        return { ...key };
+      },
+      async update({ where, data } = {}) {
+        const existing = deliveryKeys.get(where.id);
+        if (!existing) throw new Error('DeliveryKey not found');
+        checkRlsWrite(existing.organizationId);
+        Object.assign(existing, data, { updatedAt: new Date() });
+        return { ...existing };
+      },
+      async delete({ where } = {}) {
+        const existing = deliveryKeys.get(where.id);
+        if (!existing) throw new Error('DeliveryKey not found');
+        checkRlsWrite(existing.organizationId);
+        deliveryKeys.delete(where.id);
+        return existing;
+      },
+    },
+
+    deploymentFreeze: {
+      async findUnique({ where } = {}) {
+        const found = deploymentFreezes.get(where.id) || null;
+        if (!found) return null;
+        const rlsOrg = getRlsOrgId();
+        if (enforceRls && rlsOrg && found.organizationId !== rlsOrg) return null;
+        return { ...found };
+      },
+      async findMany({ where = {}, orderBy } = {}) {
+        const results = [];
+        const rlsOrg = getRlsOrgId();
+        for (const f of deploymentFreezes.values()) {
+          if (enforceRls && rlsOrg && f.organizationId !== rlsOrg) continue;
+          if (where.organizationId && f.organizationId !== where.organizationId) continue;
+          if (where.isFrozen !== undefined && f.isFrozen !== where.isFrozen) continue;
+          if (where.environment !== undefined && f.environment !== where.environment) continue;
+          if (where.serviceId !== undefined && f.serviceId !== where.serviceId) continue;
+          results.push({ ...f });
+        }
+        if (orderBy?.createdAt === 'desc') {
+          results.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        }
+        return results;
+      },
+      async create({ data } = {}) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const freeze = {
+          id,
+          organizationId: data.organizationId,
+          environment: data.environment || null,
+          serviceId: data.serviceId || null,
+          isFrozen: data.isFrozen ?? true,
+          reason: data.reason,
+          source: data.source || 'MANUAL',
+          createdBy: data.createdBy || null,
+          expiresAt: data.expiresAt ? new Date(data.expiresAt) : null,
+          releasedAt: data.releasedAt ? new Date(data.releasedAt) : null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+        deploymentFreezes.set(id, freeze);
+        return { ...freeze };
+      },
+      async update({ where, data } = {}) {
+        const existing = deploymentFreezes.get(where.id);
+        if (!existing) throw new Error('DeploymentFreeze not found');
+        checkRlsWrite(existing.organizationId);
+        Object.assign(existing, data, { updatedAt: new Date() });
+        return { ...existing };
+      },
+    },
+
+    serviceDependency: {
+      async findUnique({ where, include } = {}) {
+        const rlsOrg = getRlsOrgId();
+        let found = null;
+        if (where?.id) {
+          found = serviceDependencies.get(where.id) || null;
+        } else if (where?.organizationId_fromServiceId_toServiceId) {
+          const { organizationId, fromServiceId, toServiceId } =
+            where.organizationId_fromServiceId_toServiceId;
+          for (const dep of serviceDependencies.values()) {
+            if (
+              dep.organizationId === organizationId &&
+              dep.fromServiceId === fromServiceId &&
+              dep.toServiceId === toServiceId
+            ) {
+              found = dep;
+              break;
+            }
+          }
+        }
+        if (!found) return null;
+        if (enforceRls && rlsOrg && found.organizationId !== rlsOrg) return null;
+        const result = { ...found };
+        if (include?.fromService) result.fromService = services.get(found.fromServiceId) || null;
+        if (include?.toService) result.toService = services.get(found.toServiceId) || null;
+        return result;
+      },
+      async findFirst({ where = {}, include } = {}) {
+        const list = await mockDb.serviceDependency.findMany({ where, include, take: 1 });
+        return list[0] || null;
+      },
+      async findMany({ where = {}, orderBy, skip = 0, take, include } = {}) {
+        const rlsOrg = getRlsOrgId();
+        let results = [];
+        for (const dep of serviceDependencies.values()) {
+          if (enforceRls && rlsOrg && dep.organizationId !== rlsOrg) continue;
+          if (enforceRls && !rlsOrg && !where.organizationId) continue;
+          if (where.organizationId && dep.organizationId !== where.organizationId) continue;
+          if (where.fromServiceId && dep.fromServiceId !== where.fromServiceId) continue;
+          if (where.toServiceId && dep.toServiceId !== where.toServiceId) continue;
+          if (where.type && dep.type !== where.type) continue;
+          if (where.strength && dep.strength !== where.strength) continue;
+          if (where.source && dep.source !== where.source) continue;
+          if (where.OR) {
+            const matched = where.OR.some((cond) => {
+              if (cond.fromServiceId?.in) return cond.fromServiceId.in.includes(dep.fromServiceId);
+              if (cond.toServiceId?.in) return cond.toServiceId.in.includes(dep.toServiceId);
+              if (cond.fromServiceId) return dep.fromServiceId === cond.fromServiceId;
+              if (cond.toServiceId) return dep.toServiceId === cond.toServiceId;
+              return false;
+            });
+            if (!matched) continue;
+          }
+          const item = { ...dep };
+          if (include?.fromService) item.fromService = services.get(dep.fromServiceId) || null;
+          if (include?.toService) item.toService = services.get(dep.toServiceId) || null;
+          results.push(item);
+        }
+        if (orderBy) {
+          const [field, direction] = Object.entries(orderBy)[0] || ['createdAt', 'asc'];
+          results.sort((a, b) => {
+            const valA = a[field];
+            const valB = b[field];
+            if (valA === valB) return 0;
+            const cmp = valA < valB ? -1 : 1;
+            return String(direction).toLowerCase() === 'desc' ? -cmp : cmp;
+          });
+        }
+        if (skip > 0 || take !== undefined) {
+          results = results.slice(skip, skip + (take ?? results.length));
+        }
+        return results;
+      },
+      async create({ data, include } = {}) {
+        checkRlsWrite(data.organizationId);
+        // Enforce unique (organizationId, fromServiceId, toServiceId)
+        for (const existing of serviceDependencies.values()) {
+          if (
+            existing.organizationId === data.organizationId &&
+            existing.fromServiceId === data.fromServiceId &&
+            existing.toServiceId === data.toServiceId
+          ) {
+            const err = new Error('Unique constraint failed on (organizationId, fromServiceId, toServiceId)');
+            err.code = 'P2002';
+            throw err;
+          }
+        }
+        const id = data.id || crypto.randomUUID();
+        const now = new Date();
+        const dep = {
+          id,
+          organizationId: data.organizationId,
+          fromServiceId: data.fromServiceId,
+          toServiceId: data.toServiceId,
+          type: data.type || 'SYNC',
+          strength: data.strength || 'HARD',
+          source: data.source || 'MANUAL',
+          confidence: data.confidence ?? 1.0,
+          lastSeenAt: data.lastSeenAt ? new Date(data.lastSeenAt) : now,
+          metadata: data.metadata || null,
+          createdAt: now,
+          updatedAt: now,
+        };
+        serviceDependencies.set(id, dep);
+        const result = { ...dep };
+        if (include?.fromService) result.fromService = services.get(dep.fromServiceId) || null;
+        if (include?.toService) result.toService = services.get(dep.toServiceId) || null;
+        return result;
+      },
+      async update({ where, data, include } = {}) {
+        const dep = serviceDependencies.get(where.id);
+        if (!dep) throw new Error('ServiceDependency not found');
+        checkRlsWrite(dep.organizationId);
+        Object.assign(dep, data, { updatedAt: new Date() });
+        const result = { ...dep };
+        if (include?.fromService) result.fromService = services.get(dep.fromServiceId) || null;
+        if (include?.toService) result.toService = services.get(dep.toServiceId) || null;
+        return result;
+      },
+      async upsert({ where, create, update, include } = {}) {
+        const existing = await mockDb.serviceDependency.findUnique({ where });
+        if (existing) {
+          return mockDb.serviceDependency.update({ where: { id: existing.id }, data: update, include });
+        }
+        return mockDb.serviceDependency.create({ data: create, include });
+      },
+      async delete({ where } = {}) {
+        const dep = serviceDependencies.get(where.id);
+        if (!dep) throw new Error('ServiceDependency not found');
+        checkRlsWrite(dep.organizationId);
+        serviceDependencies.delete(where.id);
+        return { ...dep };
+      },
+      async deleteMany({ where = {} } = {}) {
+        let count = 0;
+        for (const dep of Array.from(serviceDependencies.values())) {
+          if (where.organizationId && dep.organizationId !== where.organizationId) continue;
+          if (where.id && dep.id !== where.id) continue;
+          if (where.fromServiceId && dep.fromServiceId !== where.fromServiceId) continue;
+          if (where.toServiceId && dep.toServiceId !== where.toServiceId) continue;
+          checkRlsWrite(dep.organizationId);
+          serviceDependencies.delete(dep.id);
+          count++;
+        }
+        return { count };
+      },
+    },
+
+    serviceStatusHistory: {
+      async findMany({ where = {}, orderBy = { recordedAt: 'asc' }, skip = 0, take } = {}) {
+        const rlsOrg = getRlsOrgId();
+        let results = [];
+        for (const row of serviceStatusHistory.values()) {
+          if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) continue;
+          if (enforceRls && !rlsOrg && !where.organizationId) continue;
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (where.serviceId && row.serviceId !== where.serviceId) continue;
+          if (where.incidentId && row.incidentId !== where.incidentId) continue;
+          if (where.recordedAt) {
+            const t = new Date(row.recordedAt).getTime();
+            if (where.recordedAt.gte && t < new Date(where.recordedAt.gte).getTime()) continue;
+            if (where.recordedAt.lte && t > new Date(where.recordedAt.lte).getTime()) continue;
+          }
+          results.push({ ...row });
+        }
+        if (orderBy) {
+          const [field, direction] = Object.entries(orderBy)[0] || ['recordedAt', 'asc'];
+          results.sort((a, b) => {
+            const valA = a[field] instanceof Date ? a[field].getTime() : a[field];
+            const valB = b[field] instanceof Date ? b[field].getTime() : b[field];
+            if (valA === valB) return 0;
+            const cmp = valA < valB ? -1 : 1;
+            return String(direction).toLowerCase() === 'desc' ? -cmp : cmp;
+          });
+        }
+        if (skip > 0 || take !== undefined) {
+          results = results.slice(skip, skip + (take ?? results.length));
+        }
+        return results;
+      },
+      async create({ data } = {}) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          serviceId: data.serviceId,
+          ownStatus: data.ownStatus,
+          effectiveStatus: data.effectiveStatus,
+          propagationReason: data.propagationReason || null,
+          incidentId: data.incidentId || null,
+          recordedAt: data.recordedAt ? new Date(data.recordedAt) : new Date(),
+        };
+        serviceStatusHistory.set(id, row);
+        return { ...row };
+      },
+      async deleteMany({ where = {} } = {}) {
+        let count = 0;
+        for (const row of Array.from(serviceStatusHistory.values())) {
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (where.serviceId && row.serviceId !== where.serviceId) continue;
+          serviceStatusHistory.delete(row.id);
+          count++;
+        }
+        return { count };
+      },
+    },
+
+    ingestApiKey: {
+      async findMany({ where = {}, orderBy } = {}) {
+        const results = [];
+        for (const row of ingestApiKeys.values()) {
+          if (!checkRlsRead(row.organizationId)) continue;
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (where.environment && row.environment !== where.environment) continue;
+          if (where.isRevoked !== undefined && row.isRevoked !== where.isRevoked) continue;
+          results.push({ ...row });
+        }
+        return results;
+      },
+      async findUnique({ where = {} } = {}) {
+        for (const row of ingestApiKeys.values()) {
+          if (where.id && row.id === where.id) {
+            return checkRlsRead(row.organizationId) ? { ...row } : null;
+          }
+          if (where.keyHash && row.keyHash === where.keyHash) {
+            return checkRlsRead(row.organizationId) ? { ...row } : null;
+          }
+        }
+        return null;
+      },
+      async create({ data } = {}) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const now = new Date();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          name: data.name,
+          keyHash: data.keyHash,
+          keyPrefix: data.keyPrefix,
+          environment: data.environment || 'prod',
+          scopes: data.scopes || ['logs:write', 'traces:write'],
+          lastUsedAt: data.lastUsedAt || null,
+          expiresAt: data.expiresAt ? new Date(data.expiresAt) : null,
+          isRevoked: Boolean(data.isRevoked),
+          createdAt: now,
+          updatedAt: now,
+        };
+        ingestApiKeys.set(id, row);
+        return { ...row };
+      },
+      async update({ where, data } = {}) {
+        const existing = ingestApiKeys.get(where.id);
+        if (!existing || !checkRlsRead(existing.organizationId)) {
+          throw new Error('IngestApiKey not found');
+        }
+        checkRlsWrite(existing.organizationId);
+        const updated = { ...existing, ...data, updatedAt: new Date() };
+        ingestApiKeys.set(existing.id, updated);
+        return { ...updated };
+      },
+      async delete({ where } = {}) {
+        const existing = ingestApiKeys.get(where.id);
+        if (!existing || !checkRlsRead(existing.organizationId)) {
+          throw new Error('IngestApiKey not found');
+        }
+        ingestApiKeys.delete(existing.id);
+        return { ...existing };
+      },
+    },
+
+    telemetryQuotaUsage: {
+      async findUnique({ where = {} } = {}) {
+        const key = where.organizationId_date
+          ? `${where.organizationId_date.organizationId}:${where.organizationId_date.date}`
+          : null;
+        if (key && telemetryQuotaUsage.has(key)) {
+          const row = telemetryQuotaUsage.get(key);
+          return checkRlsRead(row.organizationId) ? { ...row } : null;
+        }
+        for (const row of telemetryQuotaUsage.values()) {
+          if (where.id && row.id === where.id) {
+            return checkRlsRead(row.organizationId) ? { ...row } : null;
+          }
+        }
+        return null;
+      },
+      async upsert({ where, create, update } = {}) {
+        const orgId = where.organizationId_date?.organizationId || create.organizationId;
+        const date = where.organizationId_date?.date || create.date;
+        checkRlsWrite(orgId);
+        const key = `${orgId}:${date}`;
+        const existing = telemetryQuotaUsage.get(key);
+        if (existing) {
+          const eventsInc = update?.eventsCount?.increment ?? 0;
+          const bytesInc = update?.bytesCount?.increment ?? 0;
+          const next = {
+            ...existing,
+            eventsCount:
+              update?.eventsCount?.increment !== undefined
+                ? Number(existing.eventsCount) + Number(eventsInc)
+                : (update?.eventsCount ?? existing.eventsCount),
+            bytesCount:
+              update?.bytesCount?.increment !== undefined
+                ? BigInt(existing.bytesCount) + BigInt(bytesInc)
+                : BigInt(update?.bytesCount ?? existing.bytesCount),
+            updatedAt: new Date(),
+          };
+          telemetryQuotaUsage.set(key, next);
+          return { ...next };
+        }
+        const row = {
+          id: crypto.randomUUID(),
+          organizationId: orgId,
+          date,
+          eventsCount: Number(create.eventsCount ?? 0),
+          bytesCount: BigInt(create.bytesCount ?? 0),
+          updatedAt: new Date(),
+        };
+        telemetryQuotaUsage.set(key, row);
+        return { ...row };
+      },
+    },
+
+    logEntry: {
+      async findMany({ where = {}, orderBy, skip = 0, take } = {}) {
+        let results = [];
+        for (const row of logs.values()) {
+          if (!checkRlsRead(row.organizationId)) continue;
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (where.serviceName && row.serviceName !== where.serviceName) continue;
+          if (where.environment && row.environment !== where.environment) continue;
+          if (where.level && row.level !== where.level) continue;
+          if (where.traceId && row.traceId !== where.traceId) continue;
+          if (where.ts?.gte && new Date(row.ts) < new Date(where.ts.gte)) continue;
+          if (where.ts?.lte && new Date(row.ts) > new Date(where.ts.lte)) continue;
+          results.push({ ...row });
+        }
+        if (orderBy) {
+          const [field, direction] = Object.entries(orderBy)[0] || ['ts', 'desc'];
+          results.sort((a, b) => {
+            const valA = a[field] instanceof Date ? a[field].getTime() : a[field];
+            const valB = b[field] instanceof Date ? b[field].getTime() : b[field];
+            if (valA === valB) return 0;
+            const cmp = valA < valB ? -1 : 1;
+            return String(direction).toLowerCase() === 'desc' ? -cmp : cmp;
+          });
+        }
+        if (skip > 0 || take !== undefined) {
+          results = results.slice(skip, skip + (take ?? results.length));
+        }
+        return results;
+      },
+      async create({ data } = {}) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          ts: data.ts ? new Date(data.ts) : new Date(),
+          serviceName: data.serviceName || 'unknown-service',
+          environment: data.environment || 'prod',
+          level: data.level || 'INFO',
+          message: data.message || '',
+          attributes: data.attributes || {},
+          traceId: data.traceId || null,
+          spanId: data.spanId || null,
+          patternHash: data.patternHash || null,
+          createdAt: new Date(),
+        };
+        logs.set(id, row);
+        return { ...row };
+      },
+      async createMany({ data = [] } = {}) {
+        let count = 0;
+        for (const item of data) {
+          checkRlsWrite(item.organizationId);
+          const id = item.id || crypto.randomUUID();
+          logs.set(id, {
+            id,
+            organizationId: item.organizationId,
+            ts: item.ts ? new Date(item.ts) : new Date(),
+            serviceName: item.serviceName || 'unknown-service',
+            environment: item.environment || 'prod',
+            level: item.level || 'INFO',
+            message: item.message || '',
+            attributes: item.attributes || {},
+            traceId: item.traceId || null,
+            spanId: item.spanId || null,
+            patternHash: item.patternHash || null,
+            createdAt: new Date(),
+          });
+          count++;
+        }
+        return { count };
+      },
+      async count({ where = {} } = {}) {
+        const list = await this.findMany({ where });
+        return list.length;
+      },
+    },
+
+    traceSpan: {
+      async findMany({ where = {}, orderBy, skip = 0, take } = {}) {
+        let results = [];
+        for (const row of spans.values()) {
+          if (!checkRlsRead(row.organizationId)) continue;
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (where.traceId && row.traceId !== where.traceId) continue;
+          if (where.serviceName && row.serviceName !== where.serviceName) continue;
+          if (where.environment && row.environment !== where.environment) continue;
+          if (where.statusCode && row.statusCode !== where.statusCode) continue;
+          if (where.startTs?.gte && new Date(row.startTs) < new Date(where.startTs.gte)) continue;
+          if (where.startTs?.lte && new Date(row.startTs) > new Date(where.startTs.lte)) continue;
+          if (where.durationNs?.gte !== undefined && BigInt(row.durationNs) < BigInt(where.durationNs.gte)) continue;
+          results.push({ ...row });
+        }
+        if (orderBy) {
+          const [field, direction] = Object.entries(orderBy)[0] || ['startTs', 'asc'];
+          results.sort((a, b) => {
+            const valA = a[field] instanceof Date ? a[field].getTime() : a[field];
+            const valB = b[field] instanceof Date ? b[field].getTime() : b[field];
+            if (valA === valB) return 0;
+            const cmp = valA < valB ? -1 : 1;
+            return String(direction).toLowerCase() === 'desc' ? -cmp : cmp;
+          });
+        }
+        if (skip > 0 || take !== undefined) {
+          results = results.slice(skip, skip + (take ?? results.length));
+        }
+        return results;
+      },
+      async create({ data } = {}) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          traceId: data.traceId,
+          spanId: data.spanId,
+          parentSpanId: data.parentSpanId || null,
+          name: data.name,
+          kind: data.kind || 'INTERNAL',
+          serviceName: data.serviceName || 'unknown-service',
+          environment: data.environment || 'prod',
+          startTs: data.startTs ? new Date(data.startTs) : new Date(),
+          durationNs: BigInt(data.durationNs ?? 0),
+          statusCode: data.statusCode || 'UNSET',
+          statusMessage: data.statusMessage || null,
+          attributes: data.attributes || {},
+          events: data.events || [],
+          createdAt: new Date(),
+        };
+        spans.set(id, row);
+        return { ...row };
+      },
+      async createMany({ data = [] } = {}) {
+        let count = 0;
+        for (const item of data) {
+          checkRlsWrite(item.organizationId);
+          const id = item.id || crypto.randomUUID();
+          spans.set(id, {
+            id,
+            organizationId: item.organizationId,
+            traceId: item.traceId,
+            spanId: item.spanId,
+            parentSpanId: item.parentSpanId || null,
+            name: item.name,
+            kind: item.kind || 'INTERNAL',
+            serviceName: item.serviceName || 'unknown-service',
+            environment: item.environment || 'prod',
+            startTs: item.startTs ? new Date(item.startTs) : new Date(),
+            durationNs: BigInt(item.durationNs ?? 0),
+            statusCode: item.statusCode || 'UNSET',
+            statusMessage: item.statusMessage || null,
+            attributes: item.attributes || {},
+            events: item.events || [],
+            createdAt: new Date(),
+          });
+          count++;
+        }
+        return { count };
+      },
+    },
+
+    savedTelemetrySearch: {
+      async findMany({ where = {} } = {}) {
+        const results = [];
+        for (const row of savedTelemetrySearches.values()) {
+          if (!checkRlsRead(row.organizationId)) continue;
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (where.type && row.type !== where.type) continue;
+          results.push({ ...row });
+        }
+        return results;
+      },
+      async create({ data } = {}) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const now = new Date();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          userId: data.userId || null,
+          name: data.name,
+          type: data.type || 'logs',
+          query: data.query || '',
+          filters: data.filters || null,
+          createdAt: now,
+          updatedAt: now,
+        };
+        savedTelemetrySearches.set(id, row);
+        return { ...row };
+      },
+      async delete({ where } = {}) {
+        const existing = savedTelemetrySearches.get(where.id);
+        if (!existing || !checkRlsRead(existing.organizationId)) {
+          throw new Error('SavedTelemetrySearch not found');
+        }
+        savedTelemetrySearches.delete(existing.id);
+        return { ...existing };
+      },
+    },
+
+    scrubbingRule: {
+      async findMany({ where = {} } = {}) {
+        const results = [];
+        for (const row of scrubbingRules.values()) {
+          if (!checkRlsRead(row.organizationId)) continue;
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (where.enabled !== undefined && row.enabled !== where.enabled) continue;
+          results.push({ ...row });
+        }
+        return results;
+      },
+      async create({ data } = {}) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const now = new Date();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          name: data.name,
+          pattern: data.pattern,
+          replacement: data.replacement || '[REDACTED]',
+          target: data.target || 'all',
+          enabled: data.enabled !== undefined ? Boolean(data.enabled) : true,
+          createdAt: now,
+          updatedAt: now,
+        };
+        scrubbingRules.set(id, row);
+        return { ...row };
+      },
+      async delete({ where } = {}) {
+        const existing = scrubbingRules.get(where.id);
+        if (!existing || !checkRlsRead(existing.organizationId)) {
+          throw new Error('ScrubbingRule not found');
+        }
+        scrubbingRules.delete(existing.id);
+        return { ...existing };
+      },
+    },
+
     async $transaction(fnOrArray) {
       if (Array.isArray(fnOrArray)) {
         return Promise.all(fnOrArray);
@@ -3894,6 +5092,2571 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
       tx.setTenantOrgId(organizationId);
       return fn(tx);
     },
+
+    aiUsageLog: {
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          userId: data.userId ?? null,
+          incidentId: data.incidentId ?? null,
+          feature: data.feature,
+          model: data.model,
+          inputTokens: data.inputTokens ?? 0,
+          outputTokens: data.outputTokens ?? 0,
+          totalTokens: data.totalTokens ?? 0,
+          estimatedCostUsd: data.estimatedCostUsd ?? 0,
+          cached: Boolean(data.cached),
+          createdAt: data.createdAt ? new Date(data.createdAt) : new Date(),
+        };
+        aiUsageLogs.set(id, row);
+        return row;
+      },
+      async findMany({ where = {}, orderBy } = {}) {
+        const rlsOrg = getRlsOrgId();
+        let results = Array.from(aiUsageLogs.values()).filter((row) => {
+          if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return false;
+          if (where.organizationId && row.organizationId !== where.organizationId) return false;
+          if (where.createdAt?.gte && row.createdAt < where.createdAt.gte) return false;
+          return true;
+        });
+        if (orderBy?.createdAt === 'desc') {
+          results.sort((a, b) => b.createdAt - a.createdAt);
+        }
+        return results;
+      },
+    },
+
+    aiCacheEntry: {
+      async findUnique({ where }) {
+        const keyObj = where.organizationId_evidenceHash_feature;
+        if (!keyObj) return null;
+        const rlsOrg = getRlsOrgId();
+        if (enforceRls && rlsOrg && keyObj.organizationId !== rlsOrg) return null;
+        const entry = aiCacheEntries.get(`${keyObj.organizationId}:${keyObj.evidenceHash}:${keyObj.feature}`);
+        if (!entry) return null;
+        return entry;
+      },
+      async upsert({ where, create, update }) {
+        const keyObj = where.organizationId_evidenceHash_feature;
+        const orgId = keyObj?.organizationId || create.organizationId;
+        checkRlsWrite(orgId);
+        const key = `${orgId}:${keyObj.evidenceHash}:${keyObj.feature}`;
+        const existing = aiCacheEntries.get(key);
+        const row = existing
+          ? { ...existing, ...update }
+          : {
+              id: crypto.randomUUID(),
+              ...create,
+              createdAt: new Date(),
+            };
+        aiCacheEntries.set(key, row);
+        return row;
+      },
+    },
+
+    aiToolAuditLog: {
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          userId: data.userId,
+          incidentId: data.incidentId ?? null,
+          toolName: data.toolName,
+          argsSummary: data.argsSummary ?? null,
+          status: data.status || 'SUCCESS',
+          durationMs: data.durationMs ?? 0,
+          createdAt: new Date(),
+        };
+        aiToolAuditLogs.set(id, row);
+        return row;
+      },
+      async findMany({ where = {}, take } = {}) {
+        const rlsOrg = getRlsOrgId();
+        let results = Array.from(aiToolAuditLogs.values())
+          .filter((row) => {
+            if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return false;
+            if (where.organizationId && row.organizationId !== where.organizationId) return false;
+            if (where.incidentId && row.incidentId !== where.incidentId) return false;
+            return true;
+          })
+          .sort((a, b) => b.createdAt - a.createdAt);
+        if (take) results = results.slice(0, take);
+        return results;
+      },
+    },
+
+    aiActionApproval: {
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          incidentId: data.incidentId,
+          actionType: data.actionType,
+          actionText: data.actionText,
+          rationale: data.rationale ?? null,
+          risk: data.risk || 'HIGH',
+          status: data.status || 'PENDING_APPROVAL',
+          requestedBy: data.requestedBy,
+          approvedBy: data.approvedBy ?? null,
+          approvedAt: data.approvedAt ?? null,
+          executed: false,
+          createdAt: new Date(),
+        };
+        aiActionApprovals.set(id, row);
+        return row;
+      },
+      async findMany({ where = {} } = {}) {
+        const rlsOrg = getRlsOrgId();
+        return Array.from(aiActionApprovals.values())
+          .filter((row) => {
+            if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return false;
+            if (where.organizationId && row.organizationId !== where.organizationId) return false;
+            if (where.incidentId && row.incidentId !== where.incidentId) return false;
+            return true;
+          })
+          .sort((a, b) => b.createdAt - a.createdAt);
+      },
+      async findUnique({ where }) {
+        const row = aiActionApprovals.get(where.id) || null;
+        if (!row) return null;
+        const rlsOrg = getRlsOrgId();
+        if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return null;
+        return row;
+      },
+      async update({ where, data }) {
+        const existing = aiActionApprovals.get(where.id);
+        if (!existing) throw new Error('Approval record not found');
+        checkRlsWrite(existing.organizationId);
+        const updated = { ...existing, ...data, executed: false };
+        aiActionApprovals.set(where.id, updated);
+        return updated;
+      },
+    },
+
+    domainOutboxEvent: {
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const now = data.createdAt ? new Date(data.createdAt) : new Date();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          eventType: data.eventType,
+          aggregateType: data.aggregateType,
+          aggregateId: data.aggregateId,
+          payload: data.payload ?? {},
+          causeChainId: data.causeChainId ?? null,
+          causeDepth: data.causeDepth ?? 0,
+          status: data.status || 'PENDING',
+          attempts: data.attempts ?? 0,
+          lastError: data.lastError ?? null,
+          publishedAt: data.publishedAt ? new Date(data.publishedAt) : null,
+          createdAt: now,
+        };
+        domainOutboxEvents.set(id, row);
+        return { ...row };
+      },
+      async findUnique({ where }) {
+        const row = domainOutboxEvents.get(where.id) || null;
+        if (!row) return null;
+        const rlsOrg = getRlsOrgId();
+        if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return null;
+        return { ...row };
+      },
+      async findMany({ where = {}, orderBy, take } = {}) {
+        const rlsOrg = getRlsOrgId();
+        let results = Array.from(domainOutboxEvents.values()).filter((row) => {
+          if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return false;
+          if (where.organizationId && row.organizationId !== where.organizationId) return false;
+          if (where.status) {
+            if (typeof where.status === 'string' && row.status !== where.status) return false;
+            if (where.status.in && !where.status.in.includes(row.status)) return false;
+          }
+          if (where.eventType && row.eventType !== where.eventType) return false;
+          return true;
+        });
+        if (orderBy?.createdAt === 'asc') {
+          results.sort((a, b) => a.createdAt - b.createdAt);
+        } else {
+          results.sort((a, b) => b.createdAt - a.createdAt);
+        }
+        if (typeof take === 'number') results = results.slice(0, take);
+        return results.map((r) => ({ ...r }));
+      },
+      async update({ where, data }) {
+        const existing = domainOutboxEvents.get(where.id);
+        if (!existing) throw new Error('DomainOutboxEvent not found');
+        checkRlsWrite(existing.organizationId);
+        const nextAttempts =
+          data.attempts && typeof data.attempts === 'object' && 'increment' in data.attempts
+            ? existing.attempts + data.attempts.increment
+            : (data.attempts ?? existing.attempts);
+        const updated = {
+          ...existing,
+          ...data,
+          attempts: nextAttempts,
+        };
+        domainOutboxEvents.set(where.id, updated);
+        return { ...updated };
+      },
+    },
+
+    automation: {
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const now = new Date();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          name: data.name,
+          description: data.description ?? null,
+          trigger: data.trigger,
+          conditions: data.conditions ?? null,
+          actions: data.actions ?? [],
+          enabled: data.enabled !== undefined ? Boolean(data.enabled) : true,
+          version: data.version ?? 1,
+          dryRun: Boolean(data.dryRun),
+          ownerId: data.ownerId,
+          recipeId: data.recipeId ?? null,
+          createdAt: now,
+          updatedAt: now,
+        };
+        automations.set(id, row);
+        return { ...row };
+      },
+      async findUnique({ where, include } = {}) {
+        const row = automations.get(where.id) || null;
+        if (!row) return null;
+        const rlsOrg = getRlsOrgId();
+        if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return null;
+        const copy = { ...row };
+        if (include?.versions) {
+          copy.versions = Array.from(automationVersions.values())
+            .filter((v) => v.automationId === row.id)
+            .sort((a, b) => b.version - a.version);
+        }
+        if (include?.executions) {
+          copy.executions = Array.from(automationExecutions.values())
+            .filter((e) => e.automationId === row.id)
+            .sort((a, b) => b.createdAt - a.createdAt);
+        }
+        return copy;
+      },
+      async findFirst({ where = {} } = {}) {
+        const list = await this.findMany({ where, take: 1 });
+        return list[0] || null;
+      },
+      async findMany({ where = {}, orderBy, take } = {}) {
+        const rlsOrg = getRlsOrgId();
+        let results = Array.from(automations.values()).filter((row) => {
+          if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return false;
+          if (where.organizationId && row.organizationId !== where.organizationId) return false;
+          if (where.enabled !== undefined && row.enabled !== where.enabled) return false;
+          if (where.id && row.id !== where.id) return false;
+          return true;
+        });
+        if (orderBy?.createdAt === 'asc') {
+          results.sort((a, b) => a.createdAt - b.createdAt);
+        } else {
+          results.sort((a, b) => b.createdAt - a.createdAt);
+        }
+        if (typeof take === 'number') results = results.slice(0, take);
+        return results.map((r) => ({ ...r }));
+      },
+      async update({ where, data }) {
+        const existing = automations.get(where.id);
+        if (!existing) throw new Error('Automation not found');
+        checkRlsWrite(existing.organizationId);
+        const nextVersion =
+          data.version && typeof data.version === 'object' && 'increment' in data.version
+            ? existing.version + data.version.increment
+            : (data.version ?? existing.version);
+        const updated = {
+          ...existing,
+          ...data,
+          version: nextVersion,
+          updatedAt: new Date(),
+        };
+        automations.set(where.id, updated);
+        return { ...updated };
+      },
+      async delete({ where }) {
+        const existing = automations.get(where.id);
+        if (!existing || !checkRlsRead(existing.organizationId)) {
+          throw new Error('Automation not found');
+        }
+        automations.delete(where.id);
+        return { ...existing };
+      },
+    },
+
+    automationVersion: {
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const row = {
+          id,
+          automationId: data.automationId,
+          organizationId: data.organizationId,
+          version: data.version,
+          name: data.name,
+          trigger: data.trigger,
+          conditions: data.conditions ?? null,
+          actions: data.actions ?? [],
+          dryRun: Boolean(data.dryRun),
+          changedBy: data.changedBy,
+          changeNote: data.changeNote ?? null,
+          createdAt: data.createdAt ? new Date(data.createdAt) : new Date(),
+        };
+        automationVersions.set(id, row);
+        return { ...row };
+      },
+      async findMany({ where = {}, orderBy } = {}) {
+        const rlsOrg = getRlsOrgId();
+        let results = Array.from(automationVersions.values()).filter((row) => {
+          if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return false;
+          if (where.organizationId && row.organizationId !== where.organizationId) return false;
+          if (where.automationId && row.automationId !== where.automationId) return false;
+          return true;
+        });
+        if (orderBy?.version === 'asc') {
+          results.sort((a, b) => a.version - b.version);
+        } else {
+          results.sort((a, b) => b.version - a.version);
+        }
+        return results.map((r) => ({ ...r }));
+      },
+      async findUnique({ where }) {
+        if (where.id) {
+          const row = automationVersions.get(where.id) || null;
+          if (!row) return null;
+          const rlsOrg = getRlsOrgId();
+          if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return null;
+          return { ...row };
+        }
+        if (where.automationId_version) {
+          const { automationId, version } = where.automationId_version;
+          const row = Array.from(automationVersions.values()).find(
+            (v) => v.automationId === automationId && v.version === version
+          );
+          if (!row) return null;
+          const rlsOrg = getRlsOrgId();
+          if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return null;
+          return { ...row };
+        }
+        return null;
+      },
+    },
+
+    automationExecution: {
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        // Enforce @@unique([automationId, eventId])
+        for (const existing of automationExecutions.values()) {
+          if (existing.automationId === data.automationId && existing.eventId === data.eventId) {
+            const err = new Error('Unique constraint failed on (automationId, eventId)');
+            err.code = 'P2002';
+            throw err;
+          }
+        }
+        const id = data.id || crypto.randomUUID();
+        const now = new Date();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          automationId: data.automationId,
+          automationVersion: data.automationVersion ?? 1,
+          eventId: data.eventId,
+          eventType: data.eventType,
+          eventPayload: data.eventPayload ?? null,
+          status: data.status || 'PENDING',
+          isDryRun: Boolean(data.isDryRun),
+          causeChainId: data.causeChainId ?? null,
+          causeDepth: data.causeDepth ?? 0,
+          parentExecutionId: data.parentExecutionId ?? null,
+          error: data.error ?? null,
+          startedAt: data.startedAt ? new Date(data.startedAt) : now,
+          finishedAt: data.finishedAt ? new Date(data.finishedAt) : null,
+          createdAt: data.createdAt ? new Date(data.createdAt) : now,
+        };
+        automationExecutions.set(id, row);
+        return { ...row };
+      },
+      async findUnique({ where, include } = {}) {
+        let row = null;
+        if (where.id) {
+          row = automationExecutions.get(where.id) || null;
+        } else if (where.automationId_eventId) {
+          const { automationId, eventId } = where.automationId_eventId;
+          row =
+            Array.from(automationExecutions.values()).find(
+              (e) => e.automationId === automationId && e.eventId === eventId
+            ) || null;
+        }
+        if (!row) return null;
+        const rlsOrg = getRlsOrgId();
+        if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return null;
+        const copy = { ...row };
+        if (include?.actionLogs) {
+          copy.actionLogs = Array.from(actionLogs.values())
+            .filter((l) => l.executionId === row.id)
+            .sort((a, b) => a.actionIndex - b.actionIndex);
+        }
+        if (include?.approvals) {
+          copy.approvals = Array.from(automationApprovals.values()).filter(
+            (a) => a.executionId === row.id
+          );
+        }
+        if (include?.automation) {
+          copy.automation = automations.get(row.automationId) || null;
+        }
+        return copy;
+      },
+      async findMany({ where = {}, include, orderBy, take } = {}) {
+        const rlsOrg = getRlsOrgId();
+        let results = Array.from(automationExecutions.values()).filter((row) => {
+          if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return false;
+          if (where.organizationId && row.organizationId !== where.organizationId) return false;
+          if (where.automationId && row.automationId !== where.automationId) return false;
+          if (where.causeChainId && row.causeChainId !== where.causeChainId) return false;
+          if (where.status) {
+            if (typeof where.status === 'string' && row.status !== where.status) return false;
+            if (where.status.in && !where.status.in.includes(row.status)) return false;
+          }
+          if (where.isDryRun !== undefined && row.isDryRun !== where.isDryRun) return false;
+          if (where.createdAt?.gte && row.createdAt < where.createdAt.gte) return false;
+          return true;
+        });
+        if (orderBy?.createdAt === 'asc') {
+          results.sort((a, b) => a.createdAt - b.createdAt);
+        } else {
+          results.sort((a, b) => b.createdAt - a.createdAt);
+        }
+        if (typeof take === 'number') results = results.slice(0, take);
+        return results.map((row) => {
+          const copy = { ...row };
+          if (include?.actionLogs) {
+            copy.actionLogs = Array.from(actionLogs.values())
+              .filter((l) => l.executionId === row.id)
+              .sort((a, b) => a.actionIndex - b.actionIndex);
+          }
+          if (include?.approvals) {
+            copy.approvals = Array.from(automationApprovals.values()).filter(
+              (a) => a.executionId === row.id
+            );
+          }
+          if (include?.automation) {
+            copy.automation = automations.get(row.automationId) || null;
+          }
+          return copy;
+        });
+      },
+      async count({ where = {} } = {}) {
+        const list = await this.findMany({ where });
+        return list.length;
+      },
+      async update({ where, data }) {
+        const existing = automationExecutions.get(where.id);
+        if (!existing) throw new Error('AutomationExecution not found');
+        checkRlsWrite(existing.organizationId);
+        const updated = {
+          ...existing,
+          ...data,
+        };
+        automationExecutions.set(where.id, updated);
+        return { ...updated };
+      },
+    },
+
+    actionLog: {
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          executionId: data.executionId,
+          actionIndex: data.actionIndex,
+          actionId: data.actionId,
+          actionType: data.actionType,
+          status: data.status || 'PENDING',
+          attempt: data.attempt ?? 1,
+          input: data.input ?? null,
+          output: data.output ?? null,
+          error: data.error ?? null,
+          explanation: data.explanation ?? null,
+          startedAt: data.startedAt ? new Date(data.startedAt) : new Date(),
+          finishedAt: data.finishedAt ? new Date(data.finishedAt) : null,
+        };
+        actionLogs.set(id, row);
+        return { ...row };
+      },
+      async findMany({ where = {}, orderBy } = {}) {
+        const rlsOrg = getRlsOrgId();
+        let results = Array.from(actionLogs.values()).filter((row) => {
+          if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return false;
+          if (where.organizationId && row.organizationId !== where.organizationId) return false;
+          if (where.executionId && row.executionId !== where.executionId) return false;
+          return true;
+        });
+        if (orderBy?.actionIndex === 'asc') {
+          results.sort((a, b) => a.actionIndex - b.actionIndex);
+        } else {
+          results.sort((a, b) => a.startedAt - b.startedAt);
+        }
+        return results.map((r) => ({ ...r }));
+      },
+      async update({ where, data }) {
+        const existing = actionLogs.get(where.id);
+        if (!existing) throw new Error('ActionLog not found');
+        checkRlsWrite(existing.organizationId);
+        const updated = { ...existing, ...data };
+        actionLogs.set(where.id, updated);
+        return { ...updated };
+      },
+    },
+
+    automationApproval: {
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          executionId: data.executionId,
+          actionLogId: data.actionLogId ?? null,
+          actionId: data.actionId,
+          status: data.status || 'PENDING',
+          prompt: data.prompt,
+          fallbackAction: data.fallbackAction ?? null,
+          expiresAt: new Date(data.expiresAt),
+          decidedBy: data.decidedBy ?? null,
+          decidedAt: data.decidedAt ? new Date(data.decidedAt) : null,
+          decisionNote: data.decisionNote ?? null,
+          createdAt: new Date(),
+        };
+        automationApprovals.set(id, row);
+        return { ...row };
+      },
+      async findUnique({ where }) {
+        const row = automationApprovals.get(where.id) || null;
+        if (!row) return null;
+        const rlsOrg = getRlsOrgId();
+        if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return null;
+        return { ...row };
+      },
+      async findMany({ where = {}, orderBy } = {}) {
+        const rlsOrg = getRlsOrgId();
+        let results = Array.from(automationApprovals.values()).filter((row) => {
+          if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return false;
+          if (where.organizationId && row.organizationId !== where.organizationId) return false;
+          if (where.executionId && row.executionId !== where.executionId) return false;
+          if (where.status && row.status !== where.status) return false;
+          if (where.expiresAt?.lte && row.expiresAt > where.expiresAt.lte) return false;
+          return true;
+        });
+        results.sort((a, b) => b.createdAt - a.createdAt);
+        return results.map((r) => ({ ...r }));
+      },
+      async update({ where, data }) {
+        const existing = automationApprovals.get(where.id);
+        if (!existing) throw new Error('AutomationApproval not found');
+        checkRlsWrite(existing.organizationId);
+        const updated = { ...existing, ...data };
+        automationApprovals.set(where.id, updated);
+        return { ...updated };
+      },
+    },
+
+    automationSetting: {
+      async findUnique({ where }) {
+        return automationSettings.get(where.key) || null;
+      },
+      async upsert({ where, create, update }) {
+        const existing = automationSettings.get(where.key);
+        const now = new Date();
+        if (existing) {
+          const updated = { ...existing, ...update, updatedAt: now };
+          automationSettings.set(where.key, updated);
+          return { ...updated };
+        }
+        const row = {
+          key: create.key || where.key,
+          value: create.value ?? {},
+          updatedBy: create.updatedBy ?? null,
+          updatedAt: now,
+        };
+        automationSettings.set(row.key, row);
+        return { ...row };
+      },
+    },
+
+    idempotencyRecord: {
+      async findUnique({ where }) {
+        if (where.organizationId_idempotencyKey) {
+          const key = `${where.organizationId_idempotencyKey.organizationId}:${where.organizationId_idempotencyKey.idempotencyKey}`;
+          const row = idempotencyRecords.get(key) || null;
+          if (!row) return null;
+          const rlsOrg = getRlsOrgId();
+          if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return null;
+          return row;
+        }
+        return null;
+      },
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const key = `${data.organizationId}:${data.idempotencyKey}`;
+        const row = {
+          id,
+          ...data,
+          createdAt: data.createdAt || new Date(),
+        };
+        idempotencyRecords.set(key, row);
+        return row;
+      },
+      async deleteMany({ where = {} } = {}) {
+        let count = 0;
+        for (const [k, v] of idempotencyRecords.entries()) {
+          if (where.expiresAt?.lt && v.expiresAt < where.expiresAt.lt) {
+            idempotencyRecords.delete(k);
+            count++;
+          }
+        }
+        return { count };
+      },
+    },
+
+    webhookEndpoint: {
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const now = new Date();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          name: data.name,
+          url: data.url,
+          description: data.description ?? null,
+          eventTypes: data.eventTypes ?? [],
+          primarySecret: data.primarySecret,
+          secondarySecret: data.secondarySecret ?? null,
+          isActive: data.isActive !== undefined ? data.isActive : true,
+          disabledReason: data.disabledReason ?? null,
+          consecutiveFailures: data.consecutiveFailures ?? 0,
+          lastSuccessAt: data.lastSuccessAt ?? null,
+          lastFailureAt: data.lastFailureAt ?? null,
+          createdAt: now,
+          updatedAt: now,
+        };
+        webhookEndpoints.set(id, row);
+        return row;
+      },
+      async findMany({ where = {}, take } = {}) {
+        const rlsOrg = getRlsOrgId();
+        let rows = Array.from(webhookEndpoints.values())
+          .filter((row) => {
+            if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return false;
+            if (where.organizationId && row.organizationId !== where.organizationId) return false;
+            if (where.isActive !== undefined && row.isActive !== where.isActive) return false;
+            return true;
+          })
+          .sort((a, b) => b.createdAt - a.createdAt);
+        if (take) rows = rows.slice(0, take);
+        return rows;
+      },
+      async findFirst({ where = {} } = {}) {
+        const rows = await mockDb.webhookEndpoint.findMany({ where });
+        if (where.id) return rows.find((r) => r.id === where.id) || null;
+        return rows[0] || null;
+      },
+      async findUnique({ where }) {
+        const row = webhookEndpoints.get(where.id) || null;
+        if (!row) return null;
+        const rlsOrg = getRlsOrgId();
+        if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return null;
+        return row;
+      },
+      async update({ where, data }) {
+        const existing = webhookEndpoints.get(where.id);
+        if (!existing) throw new Error('WebhookEndpoint not found');
+        checkRlsWrite(existing.organizationId);
+        const updated = { ...existing, ...data, updatedAt: new Date() };
+        webhookEndpoints.set(where.id, updated);
+        return updated;
+      },
+      async delete({ where }) {
+        const existing = webhookEndpoints.get(where.id);
+        if (!existing) throw new Error('WebhookEndpoint not found');
+        checkRlsWrite(existing.organizationId);
+        webhookEndpoints.delete(where.id);
+        return existing;
+      },
+    },
+
+    webhookDelivery: {
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const now = new Date();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          endpointId: data.endpointId,
+          eventId: data.eventId,
+          eventType: data.eventType,
+          payload: data.payload,
+          status: data.status || 'PENDING',
+          attemptCount: data.attemptCount ?? 0,
+          nextRetryAt: data.nextRetryAt ?? null,
+          lastAttemptAt: data.lastAttemptAt ?? null,
+          responseStatus: data.responseStatus ?? null,
+          requestSummary: data.requestSummary ?? null,
+          responseSummary: data.responseSummary ?? null,
+          errorMessage: data.errorMessage ?? null,
+          createdAt: now,
+          updatedAt: now,
+        };
+        webhookDeliveries.set(id, row);
+        return row;
+      },
+      async findMany({ where = {}, take } = {}) {
+        const rlsOrg = getRlsOrgId();
+        let rows = Array.from(webhookDeliveries.values())
+          .filter((row) => {
+            if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return false;
+            if (where.organizationId && row.organizationId !== where.organizationId) return false;
+            if (where.endpointId && row.endpointId !== where.endpointId) return false;
+            if (where.status && row.status !== where.status) return false;
+            if (where.nextRetryAt?.lte && (!row.nextRetryAt || row.nextRetryAt > where.nextRetryAt.lte)) {
+              return false;
+            }
+            return true;
+          })
+          .sort((a, b) => b.createdAt - a.createdAt);
+        if (take) rows = rows.slice(0, take);
+        return rows;
+      },
+      async findFirst({ where = {} } = {}) {
+        const rows = await mockDb.webhookDelivery.findMany({ where });
+        if (where.id) return rows.find((r) => r.id === where.id) || null;
+        return rows[0] || null;
+      },
+      async findUnique({ where }) {
+        const row = webhookDeliveries.get(where.id) || null;
+        if (!row) return null;
+        const rlsOrg = getRlsOrgId();
+        if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return null;
+        return row;
+      },
+      async update({ where, data }) {
+        const existing = webhookDeliveries.get(where.id);
+        if (!existing) throw new Error('WebhookDelivery not found');
+        checkRlsWrite(existing.organizationId);
+        const updated = { ...existing, ...data, updatedAt: new Date() };
+        webhookDeliveries.set(where.id, updated);
+        return updated;
+      },
+    },
+
+    integration: {
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const now = new Date();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          provider: data.provider,
+          name: data.name ?? null,
+          status: data.status || 'CONNECTED',
+          config: data.config || {},
+          encryptedTokens: data.encryptedTokens ?? null,
+          lastEventAt: data.lastEventAt ?? null,
+          lastHealthCheckAt: data.lastHealthCheckAt ?? null,
+          healthStatus: data.healthStatus || 'UNKNOWN',
+          healthMessage: data.healthMessage ?? null,
+          createdAt: now,
+          updatedAt: now,
+        };
+        integrations.set(id, row);
+        return row;
+      },
+      async findMany({ where = {} } = {}) {
+        const rlsOrg = getRlsOrgId();
+        return Array.from(integrations.values())
+          .filter((row) => {
+            if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return false;
+            if (where.organizationId && row.organizationId !== where.organizationId) return false;
+            if (where.provider && row.provider !== where.provider) return false;
+            if (where.status && row.status !== where.status) return false;
+            return true;
+          })
+          .sort((a, b) => b.createdAt - a.createdAt);
+      },
+      async findFirst({ where = {} } = {}) {
+        const rows = await mockDb.integration.findMany({ where });
+        if (where.id) return rows.find((r) => r.id === where.id) || null;
+        return rows[0] || null;
+      },
+      async findUnique({ where }) {
+        const row = integrations.get(where.id) || null;
+        if (!row) return null;
+        const rlsOrg = getRlsOrgId();
+        if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return null;
+        return row;
+      },
+      async update({ where, data }) {
+        const existing = integrations.get(where.id);
+        if (!existing) throw new Error('Integration not found');
+        checkRlsWrite(existing.organizationId);
+        const updated = { ...existing, ...data, updatedAt: new Date() };
+        integrations.set(where.id, updated);
+        return updated;
+      },
+      async delete({ where }) {
+        const existing = integrations.get(where.id);
+        if (!existing) throw new Error('Integration not found');
+        checkRlsWrite(existing.organizationId);
+        integrations.delete(where.id);
+        return existing;
+      },
+    },
+
+    reportSchedule: {
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const now = new Date();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          name: data.name,
+          reportType: data.reportType,
+          frequency: data.frequency,
+          scopeType: data.scopeType || 'ORG',
+          scopeId: data.scopeId ?? null,
+          timezone: data.timezone || 'UTC',
+          recipients: data.recipients || [],
+          format: data.format || 'PDF',
+          retentionDays: data.retentionDays ?? 90,
+          isEnabled: data.isEnabled !== undefined ? data.isEnabled : true,
+          lastRunAt: data.lastRunAt ?? null,
+          nextRunAt: data.nextRunAt ?? null,
+          createdAt: now,
+          updatedAt: now,
+        };
+        reportSchedules.set(id, row);
+        return row;
+      },
+      async findMany({ where = {} } = {}) {
+        const rlsOrg = getRlsOrgId();
+        return Array.from(reportSchedules.values())
+          .filter((row) => {
+            if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return false;
+            if (where.organizationId && row.organizationId !== where.organizationId) return false;
+            if (where.isEnabled !== undefined && row.isEnabled !== where.isEnabled) return false;
+            if (where.nextRunAt?.lte && (!row.nextRunAt || row.nextRunAt > where.nextRunAt.lte)) {
+              return false;
+            }
+            return true;
+          })
+          .sort((a, b) => b.createdAt - a.createdAt);
+      },
+      async findFirst({ where = {} } = {}) {
+        const rows = await mockDb.reportSchedule.findMany({ where });
+        if (where.id) return rows.find((r) => r.id === where.id) || null;
+        return rows[0] || null;
+      },
+      async findUnique({ where }) {
+        const row = reportSchedules.get(where.id) || null;
+        if (!row) return null;
+        const rlsOrg = getRlsOrgId();
+        if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return null;
+        return row;
+      },
+      async update({ where, data }) {
+        const existing = reportSchedules.get(where.id);
+        if (!existing) throw new Error('ReportSchedule not found');
+        checkRlsWrite(existing.organizationId);
+        const updated = { ...existing, ...data, updatedAt: new Date() };
+        reportSchedules.set(where.id, updated);
+        return updated;
+      },
+      async delete({ where }) {
+        const existing = reportSchedules.get(where.id);
+        if (!existing) throw new Error('ReportSchedule not found');
+        checkRlsWrite(existing.organizationId);
+        reportSchedules.delete(where.id);
+        return existing;
+      },
+    },
+
+    reportRun: {
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const now = new Date();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          scheduleId: data.scheduleId ?? null,
+          reportType: data.reportType,
+          frequency: data.frequency,
+          scopeType: data.scopeType || 'ORG',
+          scopeId: data.scopeId ?? null,
+          periodStart: data.periodStart,
+          periodEnd: data.periodEnd,
+          format: data.format || 'JSON',
+          status: data.status || 'COMPLETED',
+          data: data.data,
+          htmlContent: data.htmlContent ?? null,
+          deliveredTo: data.deliveredTo ?? null,
+          expiresAt: data.expiresAt,
+          createdAt: now,
+        };
+        reportRuns.set(id, row);
+        return row;
+      },
+      async findMany({ where = {}, take } = {}) {
+        const rlsOrg = getRlsOrgId();
+        let rows = Array.from(reportRuns.values())
+          .filter((row) => {
+            if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return false;
+            if (where.organizationId && row.organizationId !== where.organizationId) return false;
+            if (where.scheduleId && row.scheduleId !== where.scheduleId) return false;
+            if (where.reportType && row.reportType !== where.reportType) return false;
+            return true;
+          })
+          .sort((a, b) => b.createdAt - a.createdAt);
+        if (take) rows = rows.slice(0, take);
+        return rows;
+      },
+      async findFirst({ where = {} } = {}) {
+        const rows = await mockDb.reportRun.findMany({ where });
+        if (where.id) return rows.find((r) => r.id === where.id) || null;
+        return rows[0] || null;
+      },
+      async findUnique({ where }) {
+        const row = reportRuns.get(where.id) || null;
+        if (!row) return null;
+        const rlsOrg = getRlsOrgId();
+        if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return null;
+        return row;
+      },
+      async deleteMany({ where = {} } = {}) {
+        let count = 0;
+        for (const [id, row] of reportRuns.entries()) {
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (where.expiresAt?.lt && row.expiresAt >= where.expiresAt.lt) continue;
+          reportRuns.delete(id);
+          count++;
+        }
+        return { count };
+      },
+    },
+
+    orgSecret: {
+      async findUnique({ where }) {
+        if (where.id) {
+          const row = orgSecrets.get(where.id) || null;
+          if (!row) return null;
+          const rlsOrg = getRlsOrgId();
+          if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return null;
+          return { ...row };
+        }
+        if (where.organizationId_name) {
+          const { organizationId, name } = where.organizationId_name;
+          const rlsOrg = getRlsOrgId();
+          if (enforceRls && rlsOrg && organizationId !== rlsOrg) return null;
+          for (const row of orgSecrets.values()) {
+            if (row.organizationId === organizationId && row.name === name) {
+              return { ...row };
+            }
+          }
+        }
+        return null;
+      },
+      async findMany({ where = {} } = {}) {
+        const rlsOrg = getRlsOrgId();
+        const rows = [];
+        for (const row of orgSecrets.values()) {
+          if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) continue;
+          if (enforceRls && !rlsOrg && !where.organizationId) continue;
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          rows.push({ ...row });
+        }
+        rows.sort((a, b) => a.name.localeCompare(b.name));
+        return rows;
+      },
+      async upsert({ where, create, update }) {
+        const existing = await mockDb.orgSecret.findUnique({ where });
+        if (existing) {
+          return mockDb.orgSecret.update({ where: { id: existing.id }, data: update });
+        }
+        return mockDb.orgSecret.create({ data: create });
+      },
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const now = new Date();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          name: data.name,
+          encryptedValue: data.encryptedValue,
+          description: data.description ?? null,
+          createdAt: now,
+          updatedAt: now,
+        };
+        orgSecrets.set(id, row);
+        return { ...row };
+      },
+      async update({ where, data }) {
+        const row = orgSecrets.get(where.id);
+        if (!row) throw new Error('OrgSecret not found');
+        checkRlsWrite(row.organizationId);
+        Object.assign(row, data, { updatedAt: new Date() });
+        return { ...row };
+      },
+      async delete({ where }) {
+        let row = where.id ? orgSecrets.get(where.id) : null;
+        if (!row && where.organizationId_name) {
+          row = await mockDb.orgSecret.findUnique({ where });
+        }
+        if (!row) throw new Error('OrgSecret not found');
+        checkRlsWrite(row.organizationId);
+        orgSecrets.delete(row.id);
+        return { ...row };
+      },
+    },
+
+    dashboard: {
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const now = new Date();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          name: data.name,
+          description: data.description ?? null,
+          ownerId: data.ownerId,
+          team: data.team ?? null,
+          visibility: data.visibility || 'PRIVATE',
+          layout: data.layout || [],
+          variables: data.variables || {},
+          timeRange: data.timeRange || '24h',
+          refreshInterval: data.refreshInterval ?? 0,
+          version: data.version ?? 1,
+          isDefault: Boolean(data.isDefault),
+          createdAt: now,
+          updatedAt: now,
+        };
+        dashboards.set(id, row);
+        return { ...row };
+      },
+      async findMany({ where = {}, orderBy } = {}) {
+        const rlsOrg = getRlsOrgId();
+        const rows = Array.from(dashboards.values())
+          .filter((row) => {
+            if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return false;
+            if (where.organizationId && row.organizationId !== where.organizationId) return false;
+            if (where.ownerId && row.ownerId !== where.ownerId) return false;
+            if (where.visibility && row.visibility !== where.visibility) return false;
+            return true;
+          })
+          .map((r) => ({ ...r }));
+        rows.sort((a, b) => b.updatedAt - a.updatedAt);
+        return rows;
+      },
+      async findUnique({ where }) {
+        const row = where.id ? dashboards.get(where.id) : null;
+        if (!row) return null;
+        const rlsOrg = getRlsOrgId();
+        if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return null;
+        return { ...row };
+      },
+      async findFirst({ where = {} } = {}) {
+        const rows = await mockDb.dashboard.findMany({ where });
+        if (where.id) return rows.find((r) => r.id === where.id) || null;
+        return rows[0] || null;
+      },
+      async update({ where, data }) {
+        const existing = dashboards.get(where.id);
+        if (!existing) throw new Error('Dashboard not found');
+        checkRlsWrite(existing.organizationId);
+        const updated = { ...existing, ...data, updatedAt: new Date() };
+        dashboards.set(where.id, updated);
+        return { ...updated };
+      },
+      async delete({ where }) {
+        const existing = dashboards.get(where.id);
+        if (!existing) throw new Error('Dashboard not found');
+        checkRlsWrite(existing.organizationId);
+        dashboards.delete(where.id);
+        return { ...existing };
+      },
+    },
+
+    dashboardVersion: {
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const row = {
+          id,
+          dashboardId: data.dashboardId,
+          organizationId: data.organizationId,
+          version: data.version,
+          name: data.name,
+          layout: data.layout,
+          variables: data.variables,
+          timeRange: data.timeRange,
+          createdById: data.createdById ?? null,
+          changeNote: data.changeNote ?? null,
+          createdAt: new Date(),
+        };
+        dashboardVersions.set(id, row);
+        return { ...row };
+      },
+      async findMany({ where = {} } = {}) {
+        const rlsOrg = getRlsOrgId();
+        return Array.from(dashboardVersions.values())
+          .filter((row) => {
+            if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return false;
+            if (where.organizationId && row.organizationId !== where.organizationId) return false;
+            if (where.dashboardId && row.dashboardId !== where.dashboardId) return false;
+            return true;
+          })
+          .sort((a, b) => b.version - a.version)
+          .map((r) => ({ ...r }));
+      },
+      async findFirst({ where = {} } = {}) {
+        const rows = await mockDb.dashboardVersion.findMany({ where });
+        if (where.id) return rows.find((r) => r.id === where.id) || null;
+        if (where.version !== undefined) return rows.find((r) => r.version === where.version) || null;
+        return rows[0] || null;
+      },
+    },
+
+    dashboardShareToken: {
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const row = {
+          id,
+          dashboardId: data.dashboardId,
+          organizationId: data.organizationId,
+          tokenHash: data.tokenHash,
+          tokenPrefix: data.tokenPrefix,
+          label: data.label ?? null,
+          createdById: data.createdById ?? null,
+          allowedScopes: data.allowedScopes || ['monitors:read', 'services:read', 'incidents:read', 'deployments:read'],
+          expiresAt: data.expiresAt ?? null,
+          isRevoked: Boolean(data.isRevoked),
+          lastAccessedAt: null,
+          createdAt: new Date(),
+        };
+        dashboardShareTokens.set(id, row);
+        return { ...row };
+      },
+      async findMany({ where = {} } = {}) {
+        const rlsOrg = getRlsOrgId();
+        return Array.from(dashboardShareTokens.values())
+          .filter((row) => {
+            if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return false;
+            if (where.organizationId && row.organizationId !== where.organizationId) return false;
+            if (where.dashboardId && row.dashboardId !== where.dashboardId) return false;
+            return true;
+          })
+          .sort((a, b) => b.createdAt - a.createdAt)
+          .map((r) => ({ ...r }));
+      },
+      async findUnique({ where, include } = {}) {
+        let row = null;
+        if (where.id) row = dashboardShareTokens.get(where.id) || null;
+        else if (where.tokenHash) {
+          for (const item of dashboardShareTokens.values()) {
+            if (item.tokenHash === where.tokenHash) {
+              row = item;
+              break;
+            }
+          }
+        }
+        if (!row) return null;
+        const rlsOrg = getRlsOrgId();
+        if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return null;
+        const result = { ...row };
+        if (include?.dashboard) {
+          result.dashboard = dashboards.get(row.dashboardId) || null;
+        }
+        return result;
+      },
+      async update({ where, data }) {
+        const existing = dashboardShareTokens.get(where.id);
+        if (!existing) throw new Error('DashboardShareToken not found');
+        checkRlsWrite(existing.organizationId);
+        const updated = { ...existing, ...data };
+        dashboardShareTokens.set(where.id, updated);
+        return { ...updated };
+      },
+      async delete({ where }) {
+        const existing = dashboardShareTokens.get(where.id);
+        if (!existing) throw new Error('DashboardShareToken not found');
+        checkRlsWrite(existing.organizationId);
+        dashboardShareTokens.delete(where.id);
+        return { ...existing };
+      },
+    },
+
+    notification: {
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          userId: data.userId ?? null,
+          type: data.type || 'SYSTEM',
+          severity: data.severity || 'INFO',
+          title: data.title,
+          message: data.message,
+          entityType: data.entityType ?? null,
+          entityId: data.entityId ?? null,
+          link: data.link ?? null,
+          isRead: Boolean(data.isRead),
+          readAt: data.readAt ?? null,
+          createdAt: data.createdAt ? new Date(data.createdAt) : new Date(),
+        };
+        notifications.set(id, row);
+        return { ...row };
+      },
+      async findMany({ where = {}, take } = {}) {
+        const rlsOrg = getRlsOrgId();
+        let rows = Array.from(notifications.values())
+          .filter((row) => {
+            if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return false;
+            if (where.organizationId && row.organizationId !== where.organizationId) return false;
+            if (where.userId !== undefined && row.userId !== null && row.userId !== where.userId) return false;
+            if (where.isRead !== undefined && row.isRead !== where.isRead) return false;
+            return true;
+          })
+          .sort((a, b) => b.createdAt - a.createdAt)
+          .map((r) => ({ ...r }));
+        if (take) rows = rows.slice(0, take);
+        return rows;
+      },
+      async update({ where, data }) {
+        const existing = notifications.get(where.id);
+        if (!existing) throw new Error('Notification not found');
+        checkRlsWrite(existing.organizationId);
+        const updated = { ...existing, ...data };
+        notifications.set(where.id, updated);
+        return { ...updated };
+      },
+      async updateMany({ where = {}, data }) {
+        let count = 0;
+        for (const [id, row] of notifications.entries()) {
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (where.isRead !== undefined && row.isRead !== where.isRead) continue;
+          notifications.set(id, { ...row, ...data });
+          count++;
+        }
+        return { count };
+      },
+    },
+
+    notificationMuteRule: {
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          userId: data.userId,
+          type: data.type ?? null,
+          serviceId: data.serviceId ?? null,
+          severity: data.severity ?? null,
+          mutedUntil: data.mutedUntil ?? null,
+          createdAt: new Date(),
+        };
+        notificationMuteRules.set(id, row);
+        return { ...row };
+      },
+      async findMany({ where = {} } = {}) {
+        const rlsOrg = getRlsOrgId();
+        return Array.from(notificationMuteRules.values())
+          .filter((row) => {
+            if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return false;
+            if (where.organizationId && row.organizationId !== where.organizationId) return false;
+            if (where.userId && row.userId !== where.userId) return false;
+            return true;
+          })
+          .map((r) => ({ ...r }));
+      },
+      async delete({ where }) {
+        const existing = notificationMuteRules.get(where.id);
+        if (!existing) throw new Error('NotificationMuteRule not found');
+        checkRlsWrite(existing.organizationId);
+        notificationMuteRules.delete(where.id);
+        return { ...existing };
+      },
+    },
+
+    userPreference: {
+      async findUnique({ where }) {
+        const row = where.userId ? userPreferences.get(where.userId) : null;
+        return row ? { ...row } : null;
+      },
+      async upsert({ where, create, update }) {
+        const existing = userPreferences.get(where.userId);
+        if (existing) {
+          const updated = { ...existing, ...update, updatedAt: new Date() };
+          userPreferences.set(where.userId, updated);
+          return { ...updated };
+        }
+        const row = {
+          id: crypto.randomUUID(),
+          userId: create.userId,
+          theme: create.theme || 'dark',
+          density: create.density || 'comfortable',
+          timezone: create.timezone || 'UTC',
+          defaultTimeRange: create.defaultTimeRange || '24h',
+          reducedMotion: create.reducedMotion || 'system',
+          updatedAt: new Date(),
+        };
+        userPreferences.set(create.userId, row);
+        return { ...row };
+      },
+    },
+
+    slackUserMapping: {
+      async findUnique({ where }) {
+        if (where.id) {
+          const row = slackUserMappings.get(where.id);
+          return row ? { ...row } : null;
+        }
+        if (where.slackTeamId_slackUserId) {
+          const { slackTeamId, slackUserId } = where.slackTeamId_slackUserId;
+          for (const row of slackUserMappings.values()) {
+            if (row.slackTeamId === slackTeamId && row.slackUserId === slackUserId) {
+              return { ...row };
+            }
+          }
+        }
+        return null;
+      },
+      async findFirst({ where = {} } = {}) {
+        for (const row of slackUserMappings.values()) {
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (where.slackTeamId && row.slackTeamId !== where.slackTeamId) continue;
+          if (where.slackUserId && row.slackUserId !== where.slackUserId) continue;
+          if (where.userId && row.userId !== where.userId) continue;
+          return { ...row };
+        }
+        return null;
+      },
+      async findMany({ where = {} } = {}) {
+        const out = [];
+        for (const row of slackUserMappings.values()) {
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (where.userId && row.userId !== where.userId) continue;
+          out.push({ ...row });
+        }
+        return out;
+      },
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          slackTeamId: data.slackTeamId,
+          slackUserId: data.slackUserId,
+          userId: data.userId,
+          email: data.email,
+          verifiedAt: data.verifiedAt || new Date(),
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+        slackUserMappings.set(id, row);
+        return { ...row };
+      },
+      async upsert({ where, create, update }) {
+        const existing = await mockDb.slackUserMapping.findUnique({ where });
+        if (existing) {
+          const updated = { ...existing, ...update, updatedAt: new Date() };
+          slackUserMappings.set(existing.id, updated);
+          return { ...updated };
+        }
+        return mockDb.slackUserMapping.create({ data: create });
+      },
+    },
+
+    incidentSlackThread: {
+      async findUnique({ where }) {
+        if (where.id) {
+          const row = incidentSlackThreads.get(where.id);
+          return row ? { ...row } : null;
+        }
+        if (where.incidentId) {
+          for (const row of incidentSlackThreads.values()) {
+            if (row.incidentId === where.incidentId) return { ...row };
+          }
+        }
+        return null;
+      },
+      async findFirst({ where = {} } = {}) {
+        for (const row of incidentSlackThreads.values()) {
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (where.incidentId && row.incidentId !== where.incidentId) continue;
+          if (where.channelId && row.channelId !== where.channelId) continue;
+          if (where.threadTs && row.threadTs !== where.threadTs) continue;
+          if (where.warRoomChannelId && row.warRoomChannelId !== where.warRoomChannelId) continue;
+          return { ...row };
+        }
+        return null;
+      },
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          incidentId: data.incidentId,
+          integrationId: data.integrationId || null,
+          channelId: data.channelId,
+          messageTs: data.messageTs,
+          threadTs: data.threadTs,
+          warRoomChannelId: data.warRoomChannelId || null,
+          warRoomArchived: Boolean(data.warRoomArchived),
+          lastSyncedAt: data.lastSyncedAt || new Date(),
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+        incidentSlackThreads.set(id, row);
+        return { ...row };
+      },
+      async update({ where, data }) {
+        const existing = await mockDb.incidentSlackThread.findUnique({ where });
+        if (!existing) throw new Error('IncidentSlackThread not found');
+        checkRlsWrite(existing.organizationId);
+        const updated = { ...existing, ...data, updatedAt: new Date() };
+        incidentSlackThreads.set(existing.id, updated);
+        return { ...updated };
+      },
+    },
+
+    postmortem: {
+      _hydrate(row, include) {
+        if (!row) return null;
+        const copy = { ...row };
+        if (include?.incidents) {
+          copy.incidents = Array.from(postmortemIncidents.values())
+            .filter((pi) => pi.postmortemId === row.id)
+            .map((pi) => ({ ...pi }));
+        }
+        if (include?.actionItems) {
+          copy.actionItems = Array.from(postmortemActionItems.values())
+            .filter((ai) => ai.postmortemId === row.id)
+            .map((ai) => ({ ...ai }));
+        }
+        if (include?.reviewers) {
+          copy.reviewers = Array.from(postmortemReviewers.values())
+            .filter((r) => r.postmortemId === row.id)
+            .map((r) => ({ ...r }));
+        }
+        if (include?.comments) {
+          copy.comments = Array.from(postmortemComments.values())
+            .filter((c) => c.postmortemId === row.id)
+            .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
+            .map((c) => ({ ...c }));
+        }
+        return copy;
+      },
+      async findUnique({ where, include } = {}) {
+        if (!where?.id) return null;
+        const row = postmortems.get(where.id);
+        if (!row) return null;
+        checkRlsRead(row.organizationId);
+        return mockDb.postmortem._hydrate(row, include);
+      },
+      async findFirst({ where = {}, include, orderBy } = {}) {
+        const rows = await mockDb.postmortem.findMany({ where, include, orderBy });
+        return rows[0] || null;
+      },
+      async findMany({ where = {}, include, orderBy, take, skip } = {}) {
+        let out = [];
+        for (const row of postmortems.values()) {
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (!checkRlsRead(row.organizationId)) continue;
+          if (where.status) {
+            if (where.status.in && !where.status.in.includes(row.status)) continue;
+            if (typeof where.status === 'string' && row.status !== where.status) continue;
+          }
+          if (where.serviceId && row.serviceId !== where.serviceId) continue;
+          if (where.statusPageId && row.statusPageId !== where.statusPageId) continue;
+          if (where.publicEnabled !== undefined && row.publicEnabled !== where.publicEnabled) continue;
+          if (where.publicApproved !== undefined && row.publicApproved !== where.publicApproved) continue;
+          out.push(mockDb.postmortem._hydrate(row, include));
+        }
+        if (orderBy?.createdAt === 'desc') {
+          out.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        } else if (orderBy?.updatedAt === 'desc') {
+          out.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+        }
+        if (skip) out = out.slice(skip);
+        if (take) out = out.slice(0, take);
+        return out;
+      },
+      async count({ where = {} } = {}) {
+        const rows = await mockDb.postmortem.findMany({ where });
+        return rows.length;
+      },
+      async create({ data, include }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const now = new Date();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          serviceId: data.serviceId || null,
+          title: data.title,
+          status: data.status || 'DRAFT',
+          severity: data.severity || null,
+          summary: data.summary ?? '',
+          impact: data.impact ?? '',
+          timeline: data.timeline ?? [],
+          rootCauseFiveWhys: data.rootCauseFiveWhys ?? [],
+          contributingFactors: data.contributingFactors ?? [],
+          detectionAnalysis: data.detectionAnalysis ?? '',
+          whatWentWell: data.whatWentWell ?? [],
+          whatWentPoorly: data.whatWentPoorly ?? [],
+          lessons: data.lessons ?? [],
+          aiDrafted: Boolean(data.aiDrafted),
+          aiDraftNotice: data.aiDraftNotice || null,
+          aiEvidenceRefs: data.aiEvidenceRefs ?? [],
+          publicEnabled: Boolean(data.publicEnabled),
+          publicApproved: Boolean(data.publicApproved),
+          publicApprovedBy: data.publicApprovedBy || null,
+          publicApprovedAt: data.publicApprovedAt || null,
+          statusPageId: data.statusPageId || null,
+          publicTitle: data.publicTitle || null,
+          publicSummary: data.publicSummary || null,
+          publicImpact: data.publicImpact || null,
+          publicTimeline: data.publicTimeline || null,
+          publicLessons: data.publicLessons || null,
+          publishedAt: data.publishedAt || null,
+          publishedBy: data.publishedBy || null,
+          createdBy: data.createdBy || null,
+          createdAt: data.createdAt || now,
+          updatedAt: now,
+        };
+        postmortems.set(id, row);
+        return mockDb.postmortem._hydrate(row, include);
+      },
+      async update({ where, data, include }) {
+        const existing = postmortems.get(where.id);
+        if (!existing) throw new Error('Postmortem not found');
+        checkRlsWrite(existing.organizationId);
+        const updated = { ...existing, ...data, updatedAt: new Date() };
+        postmortems.set(existing.id, updated);
+        return mockDb.postmortem._hydrate(updated, include);
+      },
+      async delete({ where }) {
+        const existing = postmortems.get(where.id);
+        if (!existing) throw new Error('Postmortem not found');
+        checkRlsWrite(existing.organizationId);
+        postmortems.delete(existing.id);
+        return { ...existing };
+      },
+    },
+
+    postmortemIncident: {
+      async findMany({ where = {} } = {}) {
+        const out = [];
+        for (const row of postmortemIncidents.values()) {
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (!checkRlsRead(row.organizationId)) continue;
+          if (where.postmortemId && row.postmortemId !== where.postmortemId) continue;
+          if (where.incidentId && row.incidentId !== where.incidentId) continue;
+          out.push({ ...row });
+        }
+        return out;
+      },
+      async findFirst({ where = {} } = {}) {
+        const rows = await mockDb.postmortemIncident.findMany({ where });
+        return rows[0] || null;
+      },
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          postmortemId: data.postmortemId,
+          incidentId: data.incidentId,
+          isPrimary: Boolean(data.isPrimary),
+          createdAt: new Date(),
+        };
+        postmortemIncidents.set(id, row);
+        return { ...row };
+      },
+      async deleteMany({ where = {} } = {}) {
+        let count = 0;
+        for (const [id, row] of postmortemIncidents.entries()) {
+          if (where.postmortemId && row.postmortemId !== where.postmortemId) continue;
+          if (where.incidentId && row.incidentId !== where.incidentId) continue;
+          postmortemIncidents.delete(id);
+          count++;
+        }
+        return { count };
+      },
+    },
+
+    postmortemActionItem: {
+      async findUnique({ where }) {
+        const row = postmortemActionItems.get(where.id);
+        if (!row) return null;
+        checkRlsRead(row.organizationId);
+        return { ...row };
+      },
+      async findMany({ where = {}, orderBy, take } = {}) {
+        let out = [];
+        for (const row of postmortemActionItems.values()) {
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (!checkRlsRead(row.organizationId)) continue;
+          if (where.postmortemId && row.postmortemId !== where.postmortemId) continue;
+          if (where.serviceId && row.serviceId !== where.serviceId) continue;
+          if (where.team && row.team !== where.team) continue;
+          if (where.ownerId && row.ownerId !== where.ownerId) continue;
+          if (where.status) {
+            if (where.status.in && !where.status.in.includes(row.status)) continue;
+            if (typeof where.status === 'string' && row.status !== where.status) continue;
+          }
+          if (where.priority) {
+            if (where.priority.in && !where.priority.in.includes(row.priority)) continue;
+            if (typeof where.priority === 'string' && row.priority !== where.priority) continue;
+          }
+          if (where.dueDate?.lt && (!row.dueDate || new Date(row.dueDate) >= new Date(where.dueDate.lt))) {
+            continue;
+          }
+          out.push({ ...row });
+        }
+        if (orderBy?.dueDate === 'asc') {
+          out.sort((a, b) => new Date(a.dueDate || '9999-12-31') - new Date(b.dueDate || '9999-12-31'));
+        } else if (orderBy?.createdAt === 'desc') {
+          out.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        }
+        if (take) out = out.slice(0, take);
+        return out;
+      },
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const now = new Date();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          postmortemId: data.postmortemId || null,
+          serviceId: data.serviceId || null,
+          title: data.title,
+          description: data.description ?? '',
+          ownerId: data.ownerId || null,
+          ownerName: data.ownerName || null,
+          ownerEmail: data.ownerEmail || null,
+          team: data.team || 'platform',
+          dueDate: data.dueDate ? new Date(data.dueDate) : null,
+          priority: data.priority || 'MEDIUM',
+          status: data.status || 'OPEN',
+          externalTicketLink: data.externalTicketLink || null,
+          notifiedAt: data.notifiedAt || null,
+          lastReminderAt: data.lastReminderAt || null,
+          completedAt: data.completedAt || null,
+          createdAt: now,
+          updatedAt: now,
+        };
+        postmortemActionItems.set(id, row);
+        return { ...row };
+      },
+      async update({ where, data }) {
+        const existing = postmortemActionItems.get(where.id);
+        if (!existing) throw new Error('ActionItem not found');
+        checkRlsWrite(existing.organizationId);
+        const updated = { ...existing, ...data, updatedAt: new Date() };
+        postmortemActionItems.set(existing.id, updated);
+        return { ...updated };
+      },
+      async delete({ where }) {
+        const existing = postmortemActionItems.get(where.id);
+        if (!existing) throw new Error('ActionItem not found');
+        checkRlsWrite(existing.organizationId);
+        postmortemActionItems.delete(existing.id);
+        return { ...existing };
+      },
+    },
+
+    postmortemReviewer: {
+      async findMany({ where = {} } = {}) {
+        const out = [];
+        for (const row of postmortemReviewers.values()) {
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (!checkRlsRead(row.organizationId)) continue;
+          if (where.postmortemId && row.postmortemId !== where.postmortemId) continue;
+          if (where.userId && row.userId !== where.userId) continue;
+          out.push({ ...row });
+        }
+        return out;
+      },
+      async findFirst({ where = {} } = {}) {
+        const rows = await mockDb.postmortemReviewer.findMany({ where });
+        return rows[0] || null;
+      },
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          postmortemId: data.postmortemId,
+          userId: data.userId,
+          userName: data.userName || null,
+          userEmail: data.userEmail || null,
+          status: data.status || 'PENDING',
+          decisionNote: data.decisionNote || null,
+          requestedAt: data.requestedAt || new Date(),
+          decidedAt: data.decidedAt || null,
+        };
+        postmortemReviewers.set(id, row);
+        return { ...row };
+      },
+      async update({ where, data }) {
+        const existing = postmortemReviewers.get(where.id);
+        if (!existing) throw new Error('Reviewer not found');
+        checkRlsWrite(existing.organizationId);
+        const updated = { ...existing, ...data };
+        postmortemReviewers.set(existing.id, updated);
+        return { ...updated };
+      },
+      async upsert({ where, create, update }) {
+        const key = where.postmortemId_userId;
+        const existing = key
+          ? await mockDb.postmortemReviewer.findFirst({
+              where: { postmortemId: key.postmortemId, userId: key.userId },
+            })
+          : null;
+        if (existing) {
+          return mockDb.postmortemReviewer.update({ where: { id: existing.id }, data: update });
+        }
+        return mockDb.postmortemReviewer.create({ data: create });
+      },
+      async delete({ where }) {
+        const existing = postmortemReviewers.get(where.id);
+        if (!existing) throw new Error('Reviewer not found');
+        checkRlsWrite(existing.organizationId);
+        postmortemReviewers.delete(existing.id);
+        return { ...existing };
+      },
+    },
+
+    postmortemComment: {
+      async findMany({ where = {}, orderBy } = {}) {
+        const out = [];
+        for (const row of postmortemComments.values()) {
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (!checkRlsRead(row.organizationId)) continue;
+          if (where.postmortemId && row.postmortemId !== where.postmortemId) continue;
+          out.push({ ...row });
+        }
+        if (orderBy?.createdAt === 'asc') {
+          out.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+        }
+        return out;
+      },
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const now = new Date();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          postmortemId: data.postmortemId,
+          authorId: data.authorId || null,
+          authorName: data.authorName || null,
+          section: data.section || 'general',
+          body: data.body,
+          resolved: Boolean(data.resolved),
+          createdAt: now,
+          updatedAt: now,
+        };
+        postmortemComments.set(id, row);
+        return { ...row };
+      },
+      async update({ where, data }) {
+        const existing = postmortemComments.get(where.id);
+        if (!existing) throw new Error('Comment not found');
+        checkRlsWrite(existing.organizationId);
+        const updated = { ...existing, ...data, updatedAt: new Date() };
+        postmortemComments.set(existing.id, updated);
+        return { ...updated };
+      },
+      async delete({ where }) {
+        const existing = postmortemComments.get(where.id);
+        if (!existing) throw new Error('Comment not found');
+        checkRlsWrite(existing.organizationId);
+        postmortemComments.delete(existing.id);
+        return { ...existing };
+      },
+    },
+
+    serviceReliabilitySnapshot: {
+      async findMany({ where = {}, orderBy, take } = {}) {
+        let out = [];
+        for (const row of serviceReliabilitySnapshots.values()) {
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (!checkRlsRead(row.organizationId)) continue;
+          if (where.serviceId && row.serviceId !== where.serviceId) continue;
+          if (where.computedAt?.gte && new Date(row.computedAt) < new Date(where.computedAt.gte)) continue;
+          out.push({ ...row });
+        }
+        if (orderBy?.computedAt === 'asc') {
+          out.sort((a, b) => new Date(a.computedAt) - new Date(b.computedAt));
+        } else if (orderBy?.computedAt === 'desc') {
+          out.sort((a, b) => new Date(b.computedAt) - new Date(a.computedAt));
+        }
+        if (take) out = out.slice(0, take);
+        return out;
+      },
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          serviceId: data.serviceId,
+          score: data.score,
+          grade: data.grade,
+          sloComplianceScore: data.sloComplianceScore,
+          incidentFrequencyScore: data.incidentFrequencyScore,
+          mttrScore: data.mttrScore,
+          errorBudgetBurnScore: data.errorBudgetBurnScore,
+          openCriticalActionsScore: data.openCriticalActionsScore,
+          factors: data.factors ?? {},
+          computedAt: data.computedAt ? new Date(data.computedAt) : new Date(),
+        };
+        serviceReliabilitySnapshots.set(id, row);
+        return { ...row };
+      },
+    },
+
+    weeklyDigestRun: {
+      async findMany({ where = {}, orderBy, take } = {}) {
+        let out = [];
+        for (const row of weeklyDigestRuns.values()) {
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (!checkRlsRead(row.organizationId)) continue;
+          out.push({ ...row });
+        }
+        if (orderBy?.createdAt === 'desc') {
+          out.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        }
+        if (take) out = out.slice(0, take);
+        return out;
+      },
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          periodStart: new Date(data.periodStart),
+          periodEnd: new Date(data.periodEnd),
+          improvements: data.improvements ?? [],
+          regressions: data.regressions ?? [],
+          focusAreas: data.focusAreas ?? [],
+          emailSentCount: data.emailSentCount ?? 0,
+          slackSentCount: data.slackSentCount ?? 0,
+          payload: data.payload ?? {},
+          createdAt: new Date(),
+        };
+        weeklyDigestRuns.set(id, row);
+        return { ...row };
+      },
+    },
+
+    plan: {
+      async findUnique({ where }) {
+        if (where.code) return plans.get(where.code.toUpperCase()) || null;
+        if (where.id) {
+          for (const p of plans.values()) {
+            if (p.id === where.id) return p;
+          }
+        }
+        return null;
+      },
+      async findMany({ where = {} } = {}) {
+        const out = [];
+        for (const p of plans.values()) {
+          if (where.isActive !== undefined && p.isActive !== where.isActive) continue;
+          out.push({ ...p });
+        }
+        return out;
+      },
+      async upsert({ where, create, update }) {
+        const code = (where.code || create.code).toUpperCase();
+        const existing = plans.get(code);
+        if (existing) {
+          const next = { ...existing, ...update, updatedAt: new Date() };
+          plans.set(code, next);
+          return { ...next };
+        }
+        const created = {
+          id: create.id || `plan-${code.toLowerCase()}`,
+          ...create,
+          code,
+          ingestBytesPerMonth: BigInt(create.ingestBytesPerMonth ?? 1073741824),
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+        plans.set(code, created);
+        return { ...created };
+      },
+      async update({ where, data }) {
+        const code = (where.code || '').toUpperCase();
+        let existing = code ? plans.get(code) : null;
+        if (!existing && where.id) {
+          for (const p of plans.values()) {
+            if (p.id === where.id) {
+              existing = p;
+              break;
+            }
+          }
+        }
+        if (!existing) throw new Error(`Plan not found`);
+        const next = {
+          ...existing,
+          ...data,
+          ...(data.ingestBytesPerMonth !== undefined
+            ? { ingestBytesPerMonth: BigInt(data.ingestBytesPerMonth) }
+            : {}),
+          updatedAt: new Date(),
+        };
+        plans.set(existing.code, next);
+        return { ...next };
+      },
+    },
+
+    orgEntitlementOverride: {
+      async findMany({ where = {} } = {}) {
+        const out = [];
+        for (const row of orgEntitlementOverrides.values()) {
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (!checkRlsRead(row.organizationId)) continue;
+          out.push({ ...row });
+        }
+        return out;
+      },
+      async upsert({ where, create, update }) {
+        const orgId = where.organizationId_entitlementKey?.organizationId || create.organizationId;
+        const key = where.organizationId_entitlementKey?.entitlementKey || create.entitlementKey;
+        checkRlsWrite(orgId);
+        let existing = null;
+        for (const row of orgEntitlementOverrides.values()) {
+          if (row.organizationId === orgId && row.entitlementKey === key) {
+            existing = row;
+            break;
+          }
+        }
+        if (existing) {
+          const next = { ...existing, ...update, updatedAt: new Date() };
+          orgEntitlementOverrides.set(existing.id, next);
+          return { ...next };
+        }
+        const id = create.id || crypto.randomUUID();
+        const created = {
+          id,
+          organizationId: orgId,
+          entitlementKey: key,
+          value: create.value,
+          reason: create.reason || null,
+          createdBy: create.createdBy || null,
+          expiresAt: create.expiresAt ? new Date(create.expiresAt) : null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+        orgEntitlementOverrides.set(id, created);
+        return { ...created };
+      },
+      async delete({ where }) {
+        if (where.id) {
+          const existing = orgEntitlementOverrides.get(where.id);
+          if (!existing) throw new Error('Override not found');
+          orgEntitlementOverrides.delete(where.id);
+          return existing;
+        }
+        if (where.organizationId_entitlementKey) {
+          const { organizationId, entitlementKey } = where.organizationId_entitlementKey;
+          for (const [id, row] of orgEntitlementOverrides.entries()) {
+            if (row.organizationId === organizationId && row.entitlementKey === entitlementKey) {
+              orgEntitlementOverrides.delete(id);
+              return row;
+            }
+          }
+        }
+        throw new Error('Override not found');
+      },
+    },
+
+    usageDaily: {
+      async findUnique({ where }) {
+        if (where.organizationId_date) {
+          const key = `${where.organizationId_date.organizationId}:${where.organizationId_date.date}`;
+          return usageDaily.get(key) || null;
+        }
+        if (where.id) {
+          for (const row of usageDaily.values()) {
+            if (row.id === where.id) return row;
+          }
+        }
+        return null;
+      },
+      async findMany({ where = {}, orderBy } = {}) {
+        const out = [];
+        for (const row of usageDaily.values()) {
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (where.date?.gte && row.date < where.date.gte) continue;
+          if (where.date?.lte && row.date > where.date.lte) continue;
+          if (where.date?.startsWith && !row.date.startsWith(where.date.startsWith)) continue;
+          if (!checkRlsRead(row.organizationId)) continue;
+          out.push({ ...row });
+        }
+        if (orderBy?.date === 'asc') {
+          out.sort((a, b) => a.date.localeCompare(b.date));
+        } else if (orderBy?.date === 'desc') {
+          out.sort((a, b) => b.date.localeCompare(a.date));
+        }
+        return out;
+      },
+      async upsert({ where, create, update }) {
+        const orgId = where.organizationId_date?.organizationId || create.organizationId;
+        const date = where.organizationId_date?.date || create.date;
+        checkRlsWrite(orgId);
+        const key = `${orgId}:${date}`;
+        const existing = usageDaily.get(key);
+        const fields = [
+          'checksExecuted',
+          'notificationsSent',
+          'ingestBytes',
+          'aiTokens',
+          'apiCalls',
+          'reportGenerations',
+        ];
+        if (existing) {
+          const next = { ...existing, updatedAt: new Date() };
+          for (const f of fields) {
+            const uVal = update?.[f];
+            if (uVal && typeof uVal === 'object' && 'increment' in uVal) {
+              next[f] = BigInt(existing[f] || 0) + BigInt(uVal.increment);
+            } else if (uVal !== undefined) {
+              next[f] = BigInt(uVal);
+            }
+          }
+          usageDaily.set(key, next);
+          return { ...next };
+        }
+        const created = {
+          id: create.id || crypto.randomUUID(),
+          organizationId: orgId,
+          date,
+          checksExecuted: BigInt(create.checksExecuted ?? 0),
+          notificationsSent: BigInt(create.notificationsSent ?? 0),
+          ingestBytes: BigInt(create.ingestBytes ?? 0),
+          aiTokens: BigInt(create.aiTokens ?? 0),
+          apiCalls: BigInt(create.apiCalls ?? 0),
+          reportGenerations: BigInt(create.reportGenerations ?? 0),
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+        usageDaily.set(key, created);
+        return { ...created };
+      },
+    },
+
+    usageFlushLedger: {
+      async findUnique({ where }) {
+        if (where.flushKey) return usageFlushLedgers.get(where.flushKey) || null;
+        return null;
+      },
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        if (usageFlushLedgers.has(data.flushKey)) {
+          const err = new Error('Unique constraint failed on flushKey');
+          err.code = 'P2002';
+          throw err;
+        }
+        const row = {
+          id: data.id || crypto.randomUUID(),
+          flushKey: data.flushKey,
+          organizationId: data.organizationId,
+          date: data.date,
+          deltas: data.deltas ?? {},
+          flushedAt: new Date(),
+        };
+        usageFlushLedgers.set(data.flushKey, row);
+        return { ...row };
+      },
+      async findMany({ where = {} } = {}) {
+        const out = [];
+        for (const row of usageFlushLedgers.values()) {
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (where.date && row.date !== where.date) continue;
+          out.push({ ...row });
+        }
+        return out;
+      },
+    },
+
+    featureFlag: {
+      async findUnique({ where }) {
+        let flag = null;
+        if (where.key) flag = featureFlags.get(where.key) || null;
+        else if (where.id) {
+          for (const f of featureFlags.values()) {
+            if (f.id === where.id) {
+              flag = f;
+              break;
+            }
+          }
+        }
+        if (!flag) return null;
+        const overrides = [];
+        for (const ov of featureFlagOverrides.values()) {
+          if (ov.flagId === flag.id) overrides.push({ ...ov });
+        }
+        return { ...flag, overrides };
+      },
+      async findMany() {
+        const out = [];
+        for (const flag of featureFlags.values()) {
+          const overrides = [];
+          for (const ov of featureFlagOverrides.values()) {
+            if (ov.flagId === flag.id) overrides.push({ ...ov });
+          }
+          out.push({ ...flag, overrides });
+        }
+        return out;
+      },
+      async upsert({ where, create, update }) {
+        const key = where.key || create.key;
+        const existing = featureFlags.get(key);
+        if (existing) {
+          const next = { ...existing, ...update, updatedAt: new Date() };
+          featureFlags.set(key, next);
+          return { ...next };
+        }
+        const created = {
+          id: create.id || crypto.randomUUID(),
+          key,
+          name: create.name || key,
+          description: create.description || null,
+          enabled: Boolean(create.enabled),
+          rolloutPercentage: create.rolloutPercentage ?? 0,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+        featureFlags.set(key, created);
+        return { ...created };
+      },
+      async update({ where, data }) {
+        let existing = where.key ? featureFlags.get(where.key) : null;
+        if (!existing && where.id) {
+          for (const f of featureFlags.values()) {
+            if (f.id === where.id) {
+              existing = f;
+              break;
+            }
+          }
+        }
+        if (!existing) throw new Error('FeatureFlag not found');
+        const next = { ...existing, ...data, updatedAt: new Date() };
+        featureFlags.set(existing.key, next);
+        return { ...next };
+      },
+    },
+
+    featureFlagOverride: {
+      async findUnique({ where }) {
+        if (where.flagId_organizationId) {
+          const key = `${where.flagId_organizationId.flagId}:${where.flagId_organizationId.organizationId}`;
+          return featureFlagOverrides.get(key) || null;
+        }
+        return null;
+      },
+      async findMany({ where = {} } = {}) {
+        const out = [];
+        for (const row of featureFlagOverrides.values()) {
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (where.flagId && row.flagId !== where.flagId) continue;
+          out.push({ ...row });
+        }
+        return out;
+      },
+      async upsert({ where, create, update }) {
+        const flagId = where.flagId_organizationId?.flagId || create.flagId;
+        const organizationId = where.flagId_organizationId?.organizationId || create.organizationId;
+        const key = `${flagId}:${organizationId}`;
+        const existing = featureFlagOverrides.get(key);
+        if (existing) {
+          const next = { ...existing, ...update, updatedAt: new Date() };
+          featureFlagOverrides.set(key, next);
+          return { ...next };
+        }
+        const created = {
+          id: create.id || crypto.randomUUID(),
+          flagId,
+          organizationId,
+          enabled: Boolean(create.enabled),
+          reason: create.reason || null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+        featureFlagOverrides.set(key, created);
+        return { ...created };
+      },
+      async delete({ where }) {
+        if (where.flagId_organizationId) {
+          const key = `${where.flagId_organizationId.flagId}:${where.flagId_organizationId.organizationId}`;
+          const existing = featureFlagOverrides.get(key);
+          if (!existing) throw new Error('FeatureFlagOverride not found');
+          featureFlagOverrides.delete(key);
+          return existing;
+        }
+        throw new Error('FeatureFlagOverride not found');
+      },
+    },
+
+    orgExportJob: {
+      async findUnique({ where }) {
+        if (where.id) return orgExportJobs.get(where.id) || null;
+        if (where.downloadToken) {
+          for (const j of orgExportJobs.values()) {
+            if (j.downloadToken === where.downloadToken) return j;
+          }
+        }
+        return null;
+      },
+      async findMany({ where = {}, orderBy, take } = {}) {
+        let out = [];
+        for (const j of orgExportJobs.values()) {
+          if (where.organizationId && j.organizationId !== where.organizationId) continue;
+          if (where.status && j.status !== where.status) continue;
+          out.push({ ...j });
+        }
+        if (orderBy?.createdAt === 'desc') out.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        if (take) out = out.slice(0, take);
+        return out;
+      },
+      async create({ data }) {
+        const id = data.id || crypto.randomUUID();
+        const job = {
+          id,
+          organizationId: data.organizationId,
+          requestedById: data.requestedById || null,
+          status: data.status || 'PENDING',
+          format: data.format || 'zip',
+          fileName: data.fileName || null,
+          sizeBytes: data.sizeBytes ?? null,
+          downloadToken: data.downloadToken || null,
+          expiresAt: data.expiresAt ? new Date(data.expiresAt) : null,
+          downloadedAt: data.downloadedAt ? new Date(data.downloadedAt) : null,
+          error: data.error || null,
+          metadata: data.metadata || null,
+          createdAt: new Date(),
+          completedAt: data.completedAt ? new Date(data.completedAt) : null,
+        };
+        orgExportJobs.set(id, job);
+        return { ...job };
+      },
+      async update({ where, data }) {
+        const existing = orgExportJobs.get(where.id);
+        if (!existing) throw new Error(`OrgExportJob not found: ${where.id}`);
+        const next = { ...existing, ...data };
+        orgExportJobs.set(where.id, next);
+        return { ...next };
+      },
+      async count({ where = {} } = {}) {
+        return (await mockDb.orgExportJob.findMany({ where })).length;
+      },
+      async deleteMany({ where = {} } = {}) {
+        let count = 0;
+        for (const [id, j] of orgExportJobs.entries()) {
+          if (where.organizationId && j.organizationId !== where.organizationId) continue;
+          orgExportJobs.delete(id);
+          count++;
+        }
+        return { count };
+      },
+    },
+
+    orgDeletionRequest: {
+      async findUnique({ where }) {
+        if (where.id) return orgDeletionRequests.get(where.id) || null;
+        return null;
+      },
+      async findFirst({ where = {}, orderBy } = {}) {
+        const list = await mockDb.orgDeletionRequest.findMany({ where, orderBy });
+        return list[0] || null;
+      },
+      async findMany({ where = {}, orderBy } = {}) {
+        const out = [];
+        for (const r of orgDeletionRequests.values()) {
+          if (where.organizationId && r.organizationId !== where.organizationId) continue;
+          if (where.status) {
+            if (typeof where.status === 'string' && r.status !== where.status) continue;
+            if (where.status.in && !where.status.in.includes(r.status)) continue;
+          }
+          if (where.graceEndsAt?.lte && (!r.graceEndsAt || new Date(r.graceEndsAt) > new Date(where.graceEndsAt.lte))) continue;
+          out.push({ ...r });
+        }
+        if (orderBy?.createdAt === 'desc') out.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        return out;
+      },
+      async create({ data }) {
+        const id = data.id || crypto.randomUUID();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          requestedById: data.requestedById || null,
+          status: data.status || 'PENDING_CONFIRMATION',
+          confirmationTokenHash: data.confirmationTokenHash || null,
+          confirmedAt: data.confirmedAt ? new Date(data.confirmedAt) : null,
+          graceEndsAt: data.graceEndsAt ? new Date(data.graceEndsAt) : null,
+          cancelledAt: data.cancelledAt ? new Date(data.cancelledAt) : null,
+          purgedAt: data.purgedAt ? new Date(data.purgedAt) : null,
+          noticesSent: data.noticesSent ?? [],
+          verificationReport: data.verificationReport ?? null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+        orgDeletionRequests.set(id, row);
+        return { ...row };
+      },
+      async update({ where, data }) {
+        const existing = orgDeletionRequests.get(where.id);
+        if (!existing) throw new Error(`OrgDeletionRequest not found: ${where.id}`);
+        const next = { ...existing, ...data, updatedAt: new Date() };
+        orgDeletionRequests.set(where.id, next);
+        return { ...next };
+      },
+      async count({ where = {} } = {}) {
+        return (await mockDb.orgDeletionRequest.findMany({ where })).length;
+      },
+      async deleteMany({ where = {} } = {}) {
+        let count = 0;
+        for (const [id, r] of orgDeletionRequests.entries()) {
+          if (where.organizationId && r.organizationId !== where.organizationId) continue;
+          orgDeletionRequests.delete(id);
+          count++;
+        }
+        return { count };
+      },
+    },
+
+    retentionPolicy: {
+      async findUnique({ where }) {
+        if (where.organizationId) return retentionPolicies.get(where.organizationId) || null;
+        if (where.id) {
+          for (const p of retentionPolicies.values()) {
+            if (p.id === where.id) return p;
+          }
+        }
+        return null;
+      },
+      async upsert({ where, create, update }) {
+        const orgId = where.organizationId || create.organizationId;
+        const existing = retentionPolicies.get(orgId);
+        if (existing) {
+          const next = { ...existing, ...update, updatedAt: new Date() };
+          retentionPolicies.set(orgId, next);
+          return { ...next };
+        }
+        const created = {
+          id: create.id || crypto.randomUUID(),
+          organizationId: orgId,
+          checkResultsDays: create.checkResultsDays ?? 7,
+          logsDays: create.logsDays ?? 7,
+          spansDays: create.spansDays ?? 3,
+          notificationsDays: create.notificationsDays ?? 14,
+          auditDays: create.auditDays ?? 30,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+        retentionPolicies.set(orgId, created);
+        return { ...created };
+      },
+      async count({ where = {} } = {}) {
+        if (where.organizationId) return retentionPolicies.has(where.organizationId) ? 1 : 0;
+        return retentionPolicies.size;
+      },
+      async deleteMany({ where = {} } = {}) {
+        let count = 0;
+        for (const [k, p] of retentionPolicies.entries()) {
+          if (where.organizationId && p.organizationId !== where.organizationId) continue;
+          retentionPolicies.delete(k);
+          count++;
+        }
+        return { count };
+      },
+    },
+
+    retentionRun: {
+      async findMany({ where = {}, orderBy, take } = {}) {
+        let out = [];
+        for (const r of retentionRuns.values()) {
+          if (where.organizationId && r.organizationId !== where.organizationId) continue;
+          if (where.status && r.status !== where.status) continue;
+          out.push({ ...r });
+        }
+        if (orderBy?.startedAt === 'desc') out.sort((a, b) => new Date(b.startedAt) - new Date(a.startedAt));
+        if (take) out = out.slice(0, take);
+        return out;
+      },
+      async create({ data }) {
+        const id = data.id || crypto.randomUUID();
+        const row = {
+          id,
+          organizationId: data.organizationId,
+          status: data.status || 'COMPLETED',
+          deletedCounts: data.deletedCounts ?? {},
+          totalDeleted: data.totalDeleted ?? 0,
+          durationMs: data.durationMs ?? 0,
+          error: data.error || null,
+          startedAt: data.startedAt ? new Date(data.startedAt) : new Date(),
+          completedAt: data.completedAt ? new Date(data.completedAt) : new Date(),
+        };
+        retentionRuns.set(id, row);
+        return { ...row };
+      },
+      async count({ where = {} } = {}) {
+        return (await mockDb.retentionRun.findMany({ where })).length;
+      },
+      async deleteMany({ where = {} } = {}) {
+        let count = 0;
+        for (const [id, r] of retentionRuns.entries()) {
+          if (where.organizationId && r.organizationId !== where.organizationId) continue;
+          retentionRuns.delete(id);
+          count++;
+        }
+        return { count };
+      },
+    },
+  };
+
+  // Generic tenant store registry for complete org purge & zero-row verification in mockDb
+  mockDb._tenantStores = {
+    memberships,
+    customRoles,
+    invitations,
+    apiKeys,
+    monitors,
+    serviceGroups,
+    services,
+    checkResults,
+    incidents,
+    incidentEvents,
+    incidentComments,
+    incidentLinks,
+    auditLogs,
+    organizationKeys,
+    alertChannels,
+    alertRules,
+    escalationPolicies,
+    escalationSteps,
+    onCallSchedules,
+    onCallOverrides,
+    maintenanceWindows,
+    notificationDeliveries,
+    metricAggregates,
+    probes,
+    domainVerifications,
+    securityEvents,
+    workflows,
+    workflowRuns,
+    stepResults,
+    studioCollections,
+    studioRequests,
+    studioEnvironments,
+    studioHistory,
+    slos,
+    sloBurnAlerts,
+    slaReports,
+    anomalyEvents,
+    anomalySettings,
+    statusPages,
+    statusPageComponentGroups,
+    statusPageComponents,
+    statusPageAnnouncements,
+    statusPageAnnouncementUpdates,
+    statusPageSubscribers,
+    uptimeDaily,
+    serviceDependencies,
+    deployments,
+    deploymentMappings,
+    deliveryKeys,
+    deploymentFreezes,
+    serviceStatusHistory,
+    ingestApiKeys,
+    telemetryQuotaUsage,
+    domainOutboxEvents,
+    automations,
+    automationVersions,
+    automationExecutions,
+    actionLogs,
+    automationApprovals,
+    automationSettings,
+    logs,
+    spans,
+    savedTelemetrySearches,
+    scrubbingRules,
+    aiUsageLogs,
+    aiCacheEntries,
+    aiToolAuditLogs,
+    aiActionApprovals,
+    idempotencyRecords,
+    webhookEndpoints,
+    webhookDeliveries,
+    integrations,
+    reportSchedules,
+    reportRuns,
+    dashboards,
+    dashboardVersions,
+    dashboardShareTokens,
+    notifications,
+    notificationMuteRules,
+    incidentSlackThreads,
+    orgSecrets,
+    postmortems,
+    postmortemIncidents,
+    postmortemActionItems,
+    postmortemReviewers,
+    postmortemComments,
+    serviceReliabilitySnapshots,
+    weeklyDigestRuns,
+    orgEntitlementOverrides,
+    usageDaily,
+    usageFlushLedgers,
+    featureFlagOverrides,
+    orgExportJobs,
+    retentionPolicies,
+    retentionRuns,
   };
 
   return mockDb;

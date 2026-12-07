@@ -1,4 +1,5 @@
 import { createEvidenceRecord } from '@apiwatch/evidence';
+import { findSuspectedDeployments } from '@apiwatch/shared';
 import { logger } from '../logger.js';
 
 /**
@@ -286,6 +287,29 @@ export class AnomalyDetector {
       algorithm: 'ROBUST_Z_SCORE_AND_EWMA',
       explanation: `${metricName} deviated by +${regression.deviationPercentage}% (Z-Score ${zScore}) over ${sustainedCount} sustained period(s).`,
     };
+
+    if (this.db?.deployment && targetOrgId && targetServiceId) {
+      const suspected = await findSuspectedDeployments({
+        db: this.db,
+        organizationId: targetOrgId,
+        serviceId: targetServiceId,
+        atTime,
+      }).catch(() => []);
+
+      if (suspected.length > 0) {
+        evidence.suspectedChanges = suspected.slice(0, 3).map((c) => ({
+          deploymentId: c.deployment.id,
+          version: c.deployment.version,
+          environment: c.deployment.environment,
+          source: c.deployment.source,
+          score: c.score,
+          deltaMinutes: c.deltaMinutes,
+          deltaLabel: c.deltaLabel,
+          label: 'suspected change',
+          note: c.description,
+        }));
+      }
+    }
 
     let event = null;
     if (this.db?.anomalyEvent && targetOrgId) {

@@ -195,33 +195,62 @@ export async function deliverChannelNotification({
         if (!webhookUrl) throw new Error('Teams webhookUrl is missing in channel config');
 
         const isRecovery = eventType === 'incident.resolved';
-        const themeColor = isRecovery ? '0078D7' : 'D83B01';
+        const baseUrl = (process.env.APP_URL || process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '');
+        const incidentUrl = incident?.id ? `${baseUrl}/incidents/${incident.id}` : baseUrl;
+
+        const actions = [];
+        if (ackUrl && !isRecovery) {
+          actions.push({
+            type: 'Action.OpenUrl',
+            title: 'Acknowledge Incident',
+            url: ackUrl,
+          });
+        }
+        actions.push({
+          type: 'Action.OpenUrl',
+          title: 'Open in APIWatch',
+          url: incidentUrl,
+        });
 
         const payload = {
-          '@type': 'MessageCard',
-          '@context': 'http://schema.org/extensions',
-          themeColor,
-          summary: incident?.title || 'APIWatch Alert',
-          title: isRecovery ? `Resolved: ${incident?.title}` : `Alert: ${incident?.title}`,
-          sections: [
+          type: 'message',
+          attachments: [
             {
-              activityTitle: customMessage || incident?.summary || 'Alert details',
-              facts: [
-                { name: 'Service', value: service?.name || incident?.serviceId || 'N/A' },
-                { name: 'Severity', value: incident?.severity || 'SEV2' },
-                { name: 'Status', value: incident?.status || 'DETECTED' },
-              ],
+              contentType: 'application/vnd.microsoft.card.adaptive',
+              contentUrl: null,
+              content: {
+                $schema: 'http://adaptivecards.io/schemas/adaptive-card.json',
+                type: 'AdaptiveCard',
+                version: '1.4',
+                body: [
+                  {
+                    type: 'TextBlock',
+                    size: 'Large',
+                    weight: 'Bolder',
+                    color: isRecovery ? 'Good' : 'Attention',
+                    text: isRecovery
+                      ? `✅ Resolved: ${incident?.title || 'Service Recovered'}`
+                      : `🚨 [${incident?.severity || 'SEV2'}] ${incident?.title || 'Incident Detected'}`,
+                    wrap: true,
+                  },
+                  {
+                    type: 'TextBlock',
+                    text: customMessage || incident?.summary || 'Service reliability threshold breach.',
+                    wrap: true,
+                  },
+                  {
+                    type: 'FactSet',
+                    facts: [
+                      { title: 'Service', value: service?.name || incident?.serviceId || 'N/A' },
+                      { title: 'Severity', value: incident?.severity || 'SEV2' },
+                      { title: 'Status', value: incident?.status || 'DETECTED' },
+                    ],
+                  },
+                ],
+                actions,
+              },
             },
           ],
-          potentialAction: ackUrl && !isRecovery
-            ? [
-                {
-                  '@type': 'OpenUri',
-                  name: 'Acknowledge Incident',
-                  targets: [{ os: 'default', uri: ackUrl }],
-                },
-              ]
-            : [],
         };
 
         if (process.env.NODE_ENV === 'test' && (webhookUrl.includes('example.com') || webhookUrl.includes('test.local'))) {

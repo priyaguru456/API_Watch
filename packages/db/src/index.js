@@ -40,4 +40,6 @@ export async function checkDatabaseHealth(client = prisma) {
 
 export { createMockPrisma } from './mock-db.js';
 export { withTenantTransaction, tenantRlsExtension } from './extension.js';
+export { recordDomainEvent } from './outbox.js';
+export { DEFAULT_PLANS, DEFAULT_FEATURE_FLAGS, seedPlansAndFlags } from './seed-plans.js';
 export * from '@prisma/client';

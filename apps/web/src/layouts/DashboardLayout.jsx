@@ -9,6 +9,9 @@ import {
   BarChart3,
   Bell,
   Code,
+  FileText,
+  GitBranch,
+  GitCommit,
   Layers,
   LayoutDashboard,
   LogOut,
@@ -16,33 +19,55 @@ import {
   Radio,
   Server,
   Settings,
+  Sparkles,
   Sun,
   Target,
+  Terminal,
   Users,
   Zap,
 } from 'lucide-react';
+import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ROUTES } from '../constants/routes.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { useTheme } from '../context/ThemeContext.jsx';
 import { OrgSwitcher } from '../components/navigation/OrgSwitcher.jsx';
+import { CommandPalette } from '../components/navigation/CommandPalette.jsx';
+import { ShortcutsHelpModal } from '../components/navigation/ShortcutsHelpModal.jsx';
+import { NotificationCenter } from '../components/navigation/NotificationCenter.jsx';
+import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts.js';
 import { useEventStream } from '../hooks/useEventStream.js';
 import { useIncidents } from '../hooks/useIncidents.js';
+import { useFeatureFlag } from '../hooks/useFeatureFlags.js';
+import { Keyboard, Search, Shield } from 'lucide-react';
 
 export function DashboardLayout() {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { isConnected } = useEventStream();
   const location = useLocation();
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+
+  useKeyboardShortcuts({
+    onOpenPalette: () => setPaletteOpen(true),
+    onToggleShortcuts: () => setShortcutsOpen((v) => !v),
+  });
 
   // Fetch active incidents count for badge
   const { data: incidentData } = useIncidents({ status: 'OPEN' });
   const openIncidentsCount = incidentData?.incidents?.length || incidentData?.total || 0;
+  const { enabled: billingPortalEnabled } = useFeatureFlag('billing_portal_v2', false);
 
   const navItems = [
     { label: 'Command Center', path: ROUTES.DASHBOARD, icon: LayoutDashboard },
     { label: 'Services', path: ROUTES.SERVICES, icon: Server },
+    { label: 'Deployments', path: ROUTES.DEPLOYMENTS, icon: GitCommit },
+    { label: 'Dependency Map', path: ROUTES.DEPENDENCIES, icon: GitBranch },
+    { label: 'Logs Explorer', path: ROUTES.LOGS, icon: Terminal },
+    { label: 'Traces', path: ROUTES.TRACES, icon: Activity },
     { label: 'Workflows', path: ROUTES.WORKFLOWS, icon: Layers },
+    { label: 'Automations', path: ROUTES.AUTOMATIONS, icon: Zap },
     { label: 'Studio', path: ROUTES.STUDIO, icon: Code },
     { label: 'SLOs & Budgets', path: ROUTES.SLOS, icon: Target },
     { label: 'Anomalies', path: ROUTES.ANOMALIES, icon: Zap },
@@ -53,7 +78,15 @@ export function DashboardLayout() {
       icon: AlertTriangle,
       badge: openIncidentsCount > 0 ? openIncidentsCount : null,
     },
+    { label: 'Postmortems', path: ROUTES.POSTMORTEMS, icon: FileText },
+    { label: 'Reliability Insights', path: ROUTES.INSIGHTS, icon: BarChart3 },
     { label: 'Alerting', path: ROUTES.ALERTING, icon: Bell },
+    { label: 'AI Copilot & Usage', path: ROUTES.AI_USAGE, icon: Sparkles },
+    { label: 'Plan & Usage', path: ROUTES.USAGE, icon: BarChart3 },
+    ...(billingPortalEnabled ? [{ label: 'Billing Portal V2', path: ROUTES.USAGE, icon: Users }] : []),
+    ...(user?.isPlatformAdmin
+      ? [{ label: 'Platform Admin', path: ROUTES.PLATFORM_ADMIN, icon: Shield }]
+      : []),
     { label: 'Settings & Team', path: ROUTES.SETTINGS, icon: Settings },
   ];
 
@@ -92,6 +125,22 @@ export function DashboardLayout() {
 
           {/* Org Switcher */}
           <OrgSwitcher />
+
+          {/* Command Palette Trigger */}
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            aria-label="Open command palette"
+            className="mt-2.5 w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-500 hover:border-indigo-400 transition-colors"
+          >
+            <span className="flex items-center gap-1.5">
+              <Search className="w-3.5 h-3.5" />
+              <span>Search or jump...</span>
+            </span>
+            <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+              ⌘K
+            </kbd>
+          </button>
         </div>
 
         {/* Navigation Menu */}
@@ -129,6 +178,20 @@ export function DashboardLayout() {
 
         {/* Footer: Theme Toggle & User Info */}
         <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+          {/* Quick Actions: Notifications & Shortcuts */}
+          <div className="flex items-center justify-between px-1">
+            <NotificationCenter />
+            <button
+              type="button"
+              onClick={() => setShortcutsOpen(true)}
+              aria-label="Keyboard shortcuts help"
+              title="Keyboard shortcuts (?)"
+              className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              <Keyboard className="w-3.5 h-3.5" />
+              <span>Shortcuts (?)</span>
+            </button>
+          </div>
           {/* Theme toggle bar */}
           <div className="flex items-center justify-between p-2 rounded-xl bg-slate-100 dark:bg-slate-800/50 text-xs">
             <span className="text-slate-500 dark:text-slate-400 flex items-center font-medium">
@@ -176,6 +239,13 @@ export function DashboardLayout() {
           <Outlet />
         </div>
       </main>
+
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
+      />
+      <ShortcutsHelpModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </div>
   );
 }

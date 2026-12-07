@@ -407,6 +407,7 @@ Search API,https://example.com/search,POST,test,60,20,200,search,LOW`;
       const res = await request(app)
         .post(`/api/v1/orgs/${orgA.id}/services/bulk-import`)
         .set('Authorization', `Bearer ${tokenA}`)
+        .set('x-plan', 'pro')
         .send({ csv });
 
       expect(res.status).toBe(201);

@@ -12,6 +12,7 @@ import {
   PlanLimitError,
   NotFoundError,
   BadRequestError,
+  correlateIncidentWithDeployments,
 } from '@apiwatch/shared';
 import { createAuditService } from '../services/audit.service.js';
 import {
@@ -20,9 +21,12 @@ import {
   requirePermission,
 } from '../middleware/auth.js';
 import { eventBus } from '../services/event-bus.service.js';
+import { applyQuotaHeaders } from '../middleware/entitlements.js';
 
 /**
  * Resolves active plan limits for an organization request.
+ * Uses DB-backed entitlements (`req.entitlementsContext`) by default so DB plan changes
+ * take effect immediately, while preserving test header overrides.
  */
 export function resolvePlanLimits(req, customLimits = null) {
   if (customLimits) return customLimits;
@@ -42,10 +46,20 @@ export function resolvePlanLimits(req, customLimits = null) {
     };
   }
 
-  // Default platform tier
+  // DB-backed entitlements resolved by createResolveOrgMiddleware
+  if (req.entitlementsContext?.entitlements) {
+    return {
+      minInterval: req.entitlementsContext.entitlements.minIntervalSeconds,
+      maxServices: req.entitlementsContext.entitlements.maxServices,
+      maxRegions: req.entitlementsContext.entitlements.maxRegions,
+      isInGracePeriod: req.entitlementsContext.isInGracePeriod,
+    };
+  }
+
+  // Default fallback
   return {
-    minInterval: 10,
-    maxServices: 200,
+    minInterval: 60,
+    maxServices: 10,
   };
 }
 
@@ -233,16 +247,41 @@ export function createServiceRouter({
       // 1. SSRF Validation
       await validateUrl(data.url);
 
-      // 2. Plan Limits Enforcement
+      // 2. Plan Limits Enforcement & Graceful Degradation
       const limits = resolvePlanLimits(req, planLimits);
+      if (limits.isInGracePeriod) {
+        throw new PlanLimitError(
+          'Organization is in a grace period: existing checks remain active, but creating new services is paused.',
+          { resource: 'services', gracePeriodActive: true },
+          'GRACE_PERIOD_RESTRICTED'
+        );
+      }
+
       if (data.interval < limits.minInterval) {
         throw new PlanLimitError(
           `Plan limit exceeded: Minimum check interval is ${limits.minInterval} seconds (requested: ${data.interval}s)`
         );
       }
 
+      if (limits.maxRegions && Array.isArray(data.regions) && data.regions.length > limits.maxRegions) {
+        throw new PlanLimitError(
+          `Plan limit exceeded: Maximum regions per service is ${limits.maxRegions} (requested: ${data.regions.length})`
+        );
+      }
+
       const currentServiceCount = await db.service.count({
         where: { organizationId },
+      });
+
+      const pct = limits.maxServices > 0 ? Math.round((currentServiceCount / limits.maxServices) * 1000) / 10 : 100;
+      applyQuotaHeaders(res, {
+        resource: 'services',
+        limit: limits.maxServices,
+        current: currentServiceCount,
+        remaining: Math.max(0, limits.maxServices - currentServiceCount),
+        percentUsed: pct,
+        warningLevel: pct >= 100 ? '100%' : pct >= 80 ? '80%' : null,
+        gracePeriodActive: Boolean(limits.isInGracePeriod),
       });
 
       if (currentServiceCount >= limits.maxServices) {
@@ -865,6 +904,8 @@ export function createServiceRouter({
             actorId: req.user?.id || null,
           },
         });
+
+        await correlateIncidentWithDeployments({ db, incident }).catch(() => []);
 
         await eventBus.broadcastEvent(organizationId, 'incident:created', {
           incidentId: incident.id,

@@ -1,4 +1,4 @@
-import { Queue } from 'bullmq';
+import { Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { env } from '@apiwatch/shared';
 import { prisma } from '@apiwatch/db';
@@ -10,6 +10,8 @@ import { processServiceCheck } from './service-processor.js';
 import { processMonitorCheck } from './processor.js';
 import { DeadLetterQueueManager, DLQ_QUEUE_NAME } from './dlq.js';
 import { WorkerHeartbeat } from './heartbeat.js';
+import { OutboxRelay, AUTOMATIONS_QUEUE } from './automations/outbox-relay.js';
+import { AutomationEngine } from './automations/automation-engine.js';
 import {
   ALERT_NOTIFICATIONS_QUEUE,
   processAlertNotification,
@@ -21,12 +23,17 @@ import { EscalationEngine } from './alerting/escalation-engine.js';
 import { resolveOnCallUser } from './alerting/on-call.js';
 import { PartitionManager } from './rollups/partition-manager.js';
 import { RollupEngine, calculatePercentile } from './rollups/rollup-engine.js';
+import { DriftDetector } from './sync/drift-detector.js';
+import { runOverdueActionItemRemindersJob } from './postmortems/postmortem-jobs.js';
 
 export const MONITOR_QUEUE_NAME = 'monitor-checks';
 export {
   SERVICE_CHECKS_QUEUE,
+  AUTOMATIONS_QUEUE,
   DLQ_QUEUE_NAME,
   ALERT_NOTIFICATIONS_QUEUE,
+  OutboxRelay,
+  AutomationEngine,
   LeaderElector,
   ServiceScheduler,
   createCheckWorker,
@@ -45,12 +52,17 @@ export {
   PartitionManager,
   RollupEngine,
   calculatePercentile,
+  DriftDetector,
+  runOverdueActionItemRemindersJob,
 };
 
 let workerInstance = null;
 let schedulerInstance = null;
 let leaderElector = null;
 let redisConnection = null;
+let outboxRelay = null;
+let automationsWorker = null;
+let driftDetector = null;
 
 export async function startWorkerService(options = {}) {
   const redisUrl = options.redisUrl || env.REDIS_URL || 'redis://localhost:6379';
@@ -87,10 +99,43 @@ export async function startWorkerService(options = {}) {
     connection: redisConnection,
   });
 
+  // 4. Transactional Outbox Relay & Automation Worker
+  const db = options.db || prisma;
+  const automationsQueue = new Queue(AUTOMATIONS_QUEUE, { connection: redisConnection });
+  const automationEngine = new AutomationEngine({ db });
+  outboxRelay = new OutboxRelay({
+    db,
+    queue: automationsQueue,
+    pollIntervalMs: options.outboxPollIntervalMs || 2000,
+  });
+  outboxRelay.start();
+
+  automationsWorker = new Worker(
+    AUTOMATIONS_QUEUE,
+    async (job) => {
+      if (job.name === 'domain-event' && job.data) {
+        return automationEngine.processEvent(job.data);
+      }
+      return null;
+    },
+    { connection: redisConnection, concurrency: 5 }
+  );
+
+  // 5. GitOps Drift Detector (checks CODE-managed resources against syncHash)
+  driftDetector = new DriftDetector({
+    db,
+    leaderElector,
+    intervalMs: options.driftIntervalMs || 60000,
+  });
+  driftDetector.start();
+
   return {
     worker: workerInstance.worker,
     scheduler: schedulerInstance,
     leaderElector,
+    outboxRelay,
+    automationsWorker,
+    driftDetector,
     connection: redisConnection,
   };
 }
@@ -99,6 +144,15 @@ export async function startWorkerService(options = {}) {
 export async function handleShutdown(signal = 'SIGTERM') {
   logger.info(`Received ${signal}. Shutting down worker and scheduler gracefully...`);
   try {
+    if (outboxRelay) {
+      outboxRelay.stop();
+    }
+    if (driftDetector) {
+      driftDetector.stop();
+    }
+    if (automationsWorker) {
+      await automationsWorker.close();
+    }
     if (schedulerInstance) {
       schedulerInstance.stop();
     }

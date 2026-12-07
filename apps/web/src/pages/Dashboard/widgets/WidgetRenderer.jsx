@@ -1,0 +1,499 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ExternalLink,
+  GitCommit,
+  Server,
+} from 'lucide-react';
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { VirtualList } from '../../../components/ui/VirtualList.jsx';
+import { ContextMenu } from '../../../components/ui/ContextMenu.jsx';
+
+function StatusDot({ status }) {
+  const s = (status || '').toUpperCase();
+  const color =
+    s === 'OPERATIONAL' || s === 'ACTIVE' || s === 'SUCCEEDED' || s === 'RESOLVED' || s === 'HEALTHY'
+      ? 'bg-emerald-500'
+      : s === 'DEGRADED' || s === 'ACKNOWLEDGED' || s === 'STARTED'
+        ? 'bg-amber-500'
+        : s === 'DOWN' || s === 'FAILED' || s === 'CRITICAL' || s === 'OPEN' || s === 'DETECTED' || s === 'BREACHED'
+          ? 'bg-red-500'
+          : 'bg-slate-400';
+  return <span className={`inline-block w-2 h-2 rounded-full ${color} shrink-0`} />;
+}
+
+function renderSimpleMarkdown(text = '') {
+  return text.split('\n').map((line, i) => {
+    if (line.startsWith('### ')) {
+      return (
+        <h4 key={i} className="text-xs font-bold text-slate-900 dark:text-slate-100 mt-2 mb-1">
+          {line.slice(4)}
+        </h4>
+      );
+    }
+    if (line.startsWith('## ')) {
+      return (
+        <h3 key={i} className="text-sm font-bold text-slate-900 dark:text-slate-100 mt-1 mb-1">
+          {line.slice(3)}
+        </h3>
+      );
+    }
+    if (line.startsWith('- ')) {
+      return (
+        <li key={i} className="text-xs text-slate-600 dark:text-slate-300 ml-4 list-disc">
+          {line.slice(2)}
+        </li>
+      );
+    }
+    return (
+      <p key={i} className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+        {line}
+      </p>
+    );
+  });
+}
+
+export function WidgetRenderer({ widget, queryResult, isLoading, onAcknowledgeIncident }) {
+  const navigate = useNavigate();
+  const [ctxMenu, setCtxMenu] = useState({ open: false, x: 0, y: 0, items: [] });
+
+  const openMenu = (e, items) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setCtxMenu({ open: true, x: e.clientX, y: e.clientY, items });
+  };
+
+  if (isLoading && !queryResult) {
+    return (
+      <div className="h-full flex items-center justify-center">
+        <div className="w-full space-y-2 animate-pulse px-2">
+          <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded w-1/2" />
+          <div className="h-8 bg-slate-200 dark:bg-slate-800 rounded w-full" />
+        </div>
+      </div>
+    );
+  }
+
+  // Per-widget API error isolation
+  if (queryResult && queryResult.ok === false) {
+    return (
+      <div
+        role="alert"
+        data-testid={`widget-api-error-${widget.i}`}
+        className="h-full flex flex-col items-center justify-center p-3 text-center rounded-lg bg-red-50/70 dark:bg-red-950/20 border border-red-200 dark:border-red-900/40"
+      >
+        <AlertTriangle className="w-4 h-4 text-red-500 mb-1" />
+        <p className="text-xs font-semibold text-red-700 dark:text-red-300">Widget unavailable</p>
+        <p className="text-[11px] text-red-600/80 dark:text-red-400/80 mt-0.5 line-clamp-2">
+          {queryResult.error || 'Failed to load widget data'}
+        </p>
+      </div>
+    );
+  }
+
+  const data = queryResult?.data || {};
+  const cfg = widget.config || {};
+
+  switch (widget.widgetType) {
+    case 'kpi': {
+      const sparkData = (data.sparkline || []).map((pt, idx) => ({ idx, v: pt.v }));
+      return (
+        <div className="h-full flex flex-col justify-between">
+          <div>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                {data.value ?? '—'}
+              </span>
+              {data.unit && (
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{data.unit}</span>
+              )}
+            </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{data.label || cfg.metric}</p>
+          </div>
+          {sparkData.length > 1 && (
+            <div className="h-10 w-full mt-1">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={sparkData}>
+                  <Area type="monotone" dataKey="v" stroke="#6366f1" fill="#6366f1" fillOpacity={0.18} strokeWidth={1.5} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    case 'time_series': {
+      const series = (data.series || []).map((p) => ({
+        time: new Date(p.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        value: p.value,
+      }));
+      if (series.length === 0) {
+        return <p className="text-xs text-slate-400 text-center py-6">No time-series aggregate data in range.</p>;
+      }
+      const ChartComp = data.chartStyle === 'line' ? LineChart : AreaChart;
+      return (
+        <div className="h-full w-full min-h-[120px]">
+          <ResponsiveContainer width="100%" height="100%">
+            <ChartComp data={series}>
+              <XAxis dataKey="time" tick={{ fontSize: 10 }} stroke="#94a3b8" />
+              <YAxis tick={{ fontSize: 10 }} stroke="#94a3b8" width={36} />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: '#0f172a',
+                  border: '1px solid #334155',
+                  borderRadius: '8px',
+                  fontSize: '11px',
+                  color: '#f8fafc',
+                }}
+              />
+              {data.chartStyle === 'line' ? (
+                <Line type="monotone" dataKey="value" stroke="#6366f1" strokeWidth={2} dot={false} />
+              ) : (
+                <Area type="monotone" dataKey="value" stroke="#6366f1" fill="#6366f1" fillOpacity={0.2} strokeWidth={2} />
+              )}
+            </ChartComp>
+          </ResponsiveContainer>
+        </div>
+      );
+    }
+
+    case 'bar_chart': {
+      const bars = data.bars || [];
+      if (bars.length === 0) {
+        return <p className="text-xs text-slate-400 text-center py-6">No categorical data available.</p>;
+      }
+      return (
+        <div className="h-full w-full min-h-[120px]">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={bars}>
+              <XAxis dataKey="name" tick={{ fontSize: 10 }} stroke="#94a3b8" />
+              <YAxis tick={{ fontSize: 10 }} stroke="#94a3b8" width={32} />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: '#0f172a',
+                  border: '1px solid #334155',
+                  borderRadius: '8px',
+                  fontSize: '11px',
+                  color: '#f8fafc',
+                }}
+              />
+              <Bar dataKey="value" fill="#6366f1" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      );
+    }
+
+    case 'table': {
+      const rows = data.rows || [];
+      const cols = data.columns || ['name', 'status'];
+      return (
+        <>
+          <div className="h-full flex flex-col">
+            <div className="grid gap-2 px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200 dark:border-slate-800"
+                 style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}>
+              {cols.map((c) => (
+                <span key={c} className="truncate">{c}</span>
+              ))}
+            </div>
+            <div className="flex-1 min-h-0">
+              <VirtualList
+                items={rows}
+                estimateSize={36}
+                emptyState={<p className="text-xs text-slate-400 text-center py-6">No rows found.</p>}
+                renderItem={(row) => (
+                  <div
+                    tabIndex={0}
+                    onContextMenu={(e) =>
+                      openMenu(e, [
+                        {
+                          label: 'Open Details',
+                          icon: ExternalLink,
+                          onClick: () => {
+                            if (data.dataset === 'services') navigate(`/services/${row.id}`);
+                            else if (data.dataset === 'incidents') navigate(`/incidents/${row.id}`);
+                            else if (data.dataset === 'deployments') navigate(`/deployments/${row.id}`);
+                          },
+                        },
+                      ])
+                    }
+                    className="grid gap-2 px-2 py-2 text-xs border-b border-slate-100 dark:border-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer"
+                    style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}
+                  >
+                    {cols.map((c) => (
+                      <span key={c} className="truncate flex items-center gap-1.5 text-slate-700 dark:text-slate-200">
+                        {c === 'status' && <StatusDot status={row[c]} />}
+                        <span className="truncate">{String(row[c] ?? '—')}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              />
+            </div>
+          </div>
+          <ContextMenu {...ctxMenu} onClose={() => setCtxMenu((m) => ({ ...m, open: false }))} />
+        </>
+      );
+    }
+
+    case 'incident_list': {
+      const items = data.items || [];
+      return (
+        <>
+          <VirtualList
+            items={items}
+            estimateSize={52}
+            emptyState={
+              <div className="h-full flex flex-col items-center justify-center text-slate-400 py-4">
+                <CheckCircle2 className="w-5 h-5 text-emerald-500 mb-1" />
+                <p className="text-xs">No matching incidents</p>
+              </div>
+            }
+            renderItem={(inc) => (
+              <div
+                tabIndex={0}
+                onContextMenu={(e) =>
+                  openMenu(e, [
+                    { label: 'View Incident', icon: ExternalLink, onClick: () => navigate(`/incidents/${inc.id}`) },
+                    ...(inc.status !== 'ACKNOWLEDGED' && inc.status !== 'RESOLVED' && onAcknowledgeIncident
+                      ? [{ label: 'Acknowledge Incident', icon: CheckCircle2, onClick: () => onAcknowledgeIncident(inc.id) }]
+                      : []),
+                  ])
+                }
+                onClick={() => navigate(`/incidents/${inc.id}`)}
+                className="flex items-center justify-between gap-2 px-2.5 py-2 border-b border-slate-100 dark:border-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer rounded-lg"
+              >
+                <div className="min-w-0 flex items-center gap-2">
+                  <StatusDot status={inc.status} />
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-slate-800 dark:text-slate-100 truncate">{inc.title}</p>
+                    <p className="text-[10px] text-slate-400 truncate">
+                      {inc.severity} • {inc.serviceName || 'Platform'}
+                    </p>
+                  </div>
+                </div>
+                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
+                  {inc.status}
+                </span>
+              </div>
+            )}
+          />
+          <ContextMenu {...ctxMenu} onClose={() => setCtxMenu((m) => ({ ...m, open: false }))} />
+        </>
+      );
+    }
+
+    case 'service_health_grid': {
+      const items = data.items || [];
+      const cols = Math.min(Math.max(Number(data.columns || cfg.columns || 3), 1), 6);
+      if (items.length === 0) {
+        return <p className="text-xs text-slate-400 text-center py-6">No services match current filters.</p>;
+      }
+      return (
+        <>
+          <div
+            className="grid gap-2 overflow-y-auto h-full pr-1"
+            style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+          >
+            {items.map((svc) => (
+              <button
+                key={svc.id}
+                type="button"
+                onClick={() => navigate(`/services/${svc.id}`)}
+                onContextMenu={(e) =>
+                  openMenu(e, [
+                    { label: 'Inspect Service', icon: Server, onClick: () => navigate(`/services/${svc.id}`) },
+                  ])
+                }
+                className="flex flex-col justify-between p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 hover:border-indigo-500/60 text-left transition-colors"
+              >
+                <div className="flex items-center justify-between gap-1.5 w-full">
+                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">{svc.name}</span>
+                  <StatusDot status={svc.status} />
+                </div>
+                <span className="text-[10px] text-slate-400 mt-1">{svc.environment}</span>
+              </button>
+            ))}
+          </div>
+          <ContextMenu {...ctxMenu} onClose={() => setCtxMenu((m) => ({ ...m, open: false }))} />
+        </>
+      );
+    }
+
+    case 'slo_gauge': {
+      const budget = Math.max(0, Math.min(100, Number(data.errorBudgetRemainingPct ?? 95)));
+      const color = budget > 50 ? 'text-emerald-500' : budget > 20 ? 'text-amber-500' : 'text-red-500';
+      return (
+        <div className="h-full flex flex-col items-center justify-center text-center">
+          <div className={`text-3xl font-bold ${color}`}>{budget.toFixed(1)}%</div>
+          <p className="text-[11px] font-medium text-slate-700 dark:text-slate-200 mt-1 truncate max-w-full">
+            {data.name || 'Error Budget Remaining'}
+          </p>
+          <p className="text-[10px] text-slate-400 mt-0.5">
+            SLI {data.currentSli ?? 99.95}% / Target {data.target ?? 99.9}% • {data.burnRate ?? 0.4}x burn
+          </p>
+        </div>
+      );
+    }
+
+    case 'availability_heatmap': {
+      const days = data.days || [];
+      return (
+        <div className="h-full flex flex-col justify-center">
+          <div className="flex flex-wrap gap-1">
+            {days.map((d) => {
+              const bg =
+                d.uptimePct >= 99.9
+                  ? 'bg-emerald-500'
+                  : d.uptimePct >= 99.0
+                    ? 'bg-emerald-400/70'
+                    : d.uptimePct >= 95.0
+                      ? 'bg-amber-500'
+                      : 'bg-red-500';
+              return (
+                <div
+                  key={d.date}
+                  title={`${d.date}: ${d.uptimePct}%`}
+                  className={`w-3.5 h-3.5 rounded-xs ${bg}`}
+                />
+              );
+            })}
+          </div>
+          <p className="text-[10px] text-slate-400 mt-2">{days.length}-day availability history</p>
+        </div>
+      );
+    }
+
+    case 'deployment_list': {
+      const items = data.items || [];
+      return (
+        <VirtualList
+          items={items}
+          estimateSize={46}
+          emptyState={<p className="text-xs text-slate-400 text-center py-6">No deployments in range.</p>}
+          renderItem={(dep) => (
+            <div
+              onClick={() => navigate(`/deployments/${dep.id}`)}
+              className="flex items-center justify-between gap-2 px-2 py-2 border-b border-slate-100 dark:border-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer rounded-lg"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <GitCommit className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-slate-800 dark:text-slate-100 truncate">
+                    {dep.version || dep.id.slice(0, 8)}
+                  </p>
+                  <p className="text-[10px] text-slate-400 truncate">
+                    {dep.serviceName || 'Service'} • {dep.environment || 'prod'}
+                  </p>
+                </div>
+              </div>
+              <StatusDot status={dep.status} />
+            </div>
+          )}
+        />
+      );
+    }
+
+    case 'top_n': {
+      const items = data.items || [];
+      if (items.length === 0) {
+        return <p className="text-xs text-slate-400 text-center py-6">No ranking data available.</p>;
+      }
+      const max = Math.max(...items.map((i) => i.value || 0), 1);
+      return (
+        <div className="space-y-2 overflow-y-auto h-full pr-1">
+          {items.map((item, idx) => (
+            <div key={item.id || idx} className="space-y-1">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-slate-700 dark:text-slate-200 truncate">
+                  {idx + 1}. {item.name}
+                </span>
+                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
+                  {item.value} {item.unit}
+                </span>
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div
+                  className="h-full bg-indigo-500 rounded-full"
+                  style={{ width: `${Math.min(100, ((item.value || 0) / max) * 100)}%` }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    case 'markdown_note': {
+      const tone = data.tone || cfg.tone || 'neutral';
+      const toneCls =
+        tone === 'info'
+          ? 'bg-indigo-50/70 dark:bg-indigo-950/20 border-indigo-200 dark:border-indigo-900/40'
+          : tone === 'warning'
+            ? 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/40'
+            : 'bg-slate-50/70 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800';
+      return (
+        <div className={`h-full overflow-y-auto rounded-lg border p-3 ${toneCls}`}>
+          {renderSimpleMarkdown(data.content ?? cfg.content ?? '')}
+        </div>
+      );
+    }
+
+    case 'open_action_items': {
+      const items = data.actionItems || [];
+      if (items.length === 0) {
+        return <p className="text-xs text-slate-400">No open action items.</p>;
+      }
+      return (
+        <div className="h-full overflow-y-auto space-y-2 pr-1">
+          {items.map((item) => (
+            <div
+              key={item.id}
+              onClick={() => item.postmortemId && navigate(`/postmortems/${item.postmortemId}`)}
+              className="flex items-center justify-between gap-2 p-2 rounded-lg border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 cursor-pointer hover:border-indigo-400"
+            >
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">
+                  {item.title}
+                </p>
+                <p className="text-[10px] text-slate-500">
+                  {item.ownerName || 'Unassigned'} • {item.team}
+                  {item.dueDate ? ` • Due ${new Date(item.dueDate).toLocaleDateString()}` : ''}
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {item.isOverdue && (
+                  <span className="px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-bold">
+                    OVERDUE
+                  </span>
+                )}
+                <span className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-[10px] font-semibold">
+                  {item.priority}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    default:
+      return <p className="text-xs text-slate-400">Unsupported widget type: {widget.widgetType}</p>;
+  }
+}
+
+export default WidgetRenderer;

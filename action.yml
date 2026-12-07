@@ -1,0 +1,193 @@
+name: 'APIWatch GitOps Sync'
+description: 'Validate, plan, and apply apiwatch.yml monitoring configuration with PR plan comments and optional deploy markers.'
+author: 'APIWatch Team'
+
+inputs:
+  api-key:
+    description: 'APIWatch API key (with sync:read, sync:write, deployments:write scopes)'
+    required: true
+  api-url:
+    description: 'APIWatch /v1 base URL'
+    required: false
+    default: 'https://api.apiwatch.dev/v1'
+  config-file:
+    description: 'Path to apiwatch.yml configuration file'
+    required: false
+    default: 'apiwatch.yml'
+  mode:
+    description: 'Sync mode: auto (plan on PR, apply on main), validate, plan, or apply'
+    required: false
+    default: 'auto'
+  prune:
+    description: 'Prune code-managed resources removed from apiwatch.yml during apply'
+    required: false
+    default: 'false'
+  deploy-marker:
+    description: 'Post a deployment marker after successful apply'
+    required: false
+    default: 'false'
+  service:
+    description: 'Service key or ID for the deployment marker'
+    required: false
+    default: ''
+  version:
+    description: 'Deployment version tag/SHA for the deployment marker'
+    required: false
+    default: ''
+  environment:
+    description: 'Deployment environment for the deployment marker'
+    required: false
+    default: 'prod'
+  github-token:
+    description: 'GitHub token for posting plan comments on pull requests'
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  plan-summary:
+    description: 'JSON summary of planned or applied changes'
+    value: ${{ steps.sync.outputs.summary }}
+  has-changes:
+    description: 'Whether the plan detected changes (true/false)'
+    value: ${{ steps.sync.outputs.has_changes }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+
+    - name: Install apiwatch CLI
+      shell: bash
+      run: |
+        if [ -f "${{ github.action_path }}/packages/cli/bin/apiwatch.js" ]; then
+          npm install --prefix "${{ github.action_path }}" --ignore-scripts --no-audit --no-fund || true
+        else
+          npm install -g apiwatch
+        fi
+
+    - name: Run APIWatch Validate & Plan/Apply
+      id: sync
+      shell: bash
+      env:
+        APIWATCH_API_KEY: ${{ inputs.api-key }}
+        APIWATCH_URL: ${{ inputs.api-url }}
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_CONFIG_FILE: ${{ inputs.config-file }}
+        INPUT_PRUNE: ${{ inputs.prune }}
+        GITHUB_EVENT_NAME: ${{ github.event_name }}
+        GITHUB_REF_NAME: ${{ github.ref_name }}
+        GITHUB_REPOSITORY: ${{ github.repository }}
+        GITHUB_SERVER_URL: ${{ github.server_url }}
+      run: |
+        CLI_BIN="apiwatch"
+        if [ -f "${{ github.action_path }}/packages/cli/bin/apiwatch.js" ]; then
+          CLI_BIN="node ${{ github.action_path }}/packages/cli/bin/apiwatch.js"
+        fi
+
+        echo "Validating $INPUT_CONFIG_FILE..."
+        $CLI_BIN validate "$INPUT_CONFIG_FILE" --no-color
+
+        EFFECTIVE_MODE="$INPUT_MODE"
+        if [ "$EFFECTIVE_MODE" = "auto" ]; then
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] || [ "$GITHUB_EVENT_NAME" = "pull_request_target" ]; then
+            EFFECTIVE_MODE="plan"
+          elif [ "$GITHUB_REF_NAME" = "main" ] || [ "$GITHUB_REF_NAME" = "master" ]; then
+            EFFECTIVE_MODE="apply"
+          else
+            EFFECTIVE_MODE="plan"
+          fi
+        fi
+
+        PRUNE_FLAG=""
+        if [ "$INPUT_PRUNE" = "true" ]; then
+          PRUNE_FLAG="--prune"
+        fi
+
+        if [ "$EFFECTIVE_MODE" = "validate" ]; then
+          echo "has_changes=false" >> "$GITHUB_OUTPUT"
+          echo "summary={}" >> "$GITHUB_OUTPUT"
+        elif [ "$EFFECTIVE_MODE" = "plan" ]; then
+          PLAN_TEXT=$($CLI_BIN plan "$INPUT_CONFIG_FILE" $PRUNE_FLAG --no-color)
+          PLAN_JSON=$($CLI_BIN plan "$INPUT_CONFIG_FILE" $PRUNE_FLAG --json)
+          echo "$PLAN_TEXT"
+          HAS_CHANGES=$(node -e "const d=JSON.parse(process.argv[1]); console.log(Boolean(d.hasChanges));" "$PLAN_JSON")
+          SUMMARY=$(node -e "const d=JSON.parse(process.argv[1]); console.log(JSON.stringify(d.summary));" "$PLAN_JSON")
+          echo "has_changes=$HAS_CHANGES" >> "$GITHUB_OUTPUT"
+          echo "summary=$SUMMARY" >> "$GITHUB_OUTPUT"
+          {
+            echo "PLAN_BODY<<EOF_APIWATCH_PLAN"
+            echo "### APIWatch Monitoring Plan"
+            echo '```diff'
+            echo "$PLAN_TEXT"
+            echo '```'
+            echo "EOF_APIWATCH_PLAN"
+          } >> "$GITHUB_ENV"
+        elif [ "$EFFECTIVE_MODE" = "apply" ]; then
+          SOURCE_REPO="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+          APPLY_JSON=$($CLI_BIN apply "$INPUT_CONFIG_FILE" $PRUNE_FLAG --auto-approve --source-repo "$SOURCE_REPO" --json)
+          SUMMARY=$(node -e "const d=JSON.parse(process.argv[1]); console.log(JSON.stringify(d.summary));" "$APPLY_JSON")
+          echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          echo "summary=$SUMMARY" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Post Plan Comment on Pull Request
+      if: ${{ github.event_name == 'pull_request' && env.PLAN_BODY != '' && inputs.github-token != '' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        GITHUB_REPOSITORY: ${{ github.repository }}
+      run: |
+        node -e '
+          const body = process.env.PLAN_BODY;
+          const repo = process.env.GITHUB_REPOSITORY;
+          const pr = process.env.PR_NUMBER;
+          const token = process.env.GH_TOKEN;
+          const marker = "<!-- apiwatch-plan-comment -->";
+          const fullBody = marker + "\n" + body;
+          const headers = {
+            "Authorization": "Bearer " + token,
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "apiwatch-action",
+            "Content-Type": "application/json"
+          };
+          (async () => {
+            const listRes = await fetch(`https://api.github.com/repos/${repo}/issues/${pr}/comments`, { headers });
+            const comments = listRes.ok ? await listRes.json() : [];
+            const existing = Array.isArray(comments) ? comments.find(c => c.body && c.body.includes(marker)) : null;
+            if (existing) {
+              await fetch(`https://api.github.com/repos/${repo}/issues/comments/${existing.id}`, {
+                method: "PATCH",
+                headers,
+                body: JSON.stringify({ body: fullBody })
+              });
+            } else {
+              await fetch(`https://api.github.com/repos/${repo}/issues/${pr}/comments`, {
+                method: "POST",
+                headers,
+                body: JSON.stringify({ body: fullBody })
+              });
+            }
+          })();
+        '
+
+    - name: Record Deployment Marker
+      if: ${{ inputs.deploy-marker == 'true' && (inputs.mode == 'apply' || (inputs.mode == 'auto' && github.event_name != 'pull_request' && (github.ref_name == 'main' || github.ref_name == 'master'))) }}
+      shell: bash
+      env:
+        APIWATCH_API_KEY: ${{ inputs.api-key }}
+        APIWATCH_URL: ${{ inputs.api-url }}
+      run: |
+        CLI_BIN="apiwatch"
+        if [ -f "${{ github.action_path }}/packages/cli/bin/apiwatch.js" ]; then
+          CLI_BIN="node ${{ github.action_path }}/packages/cli/bin/apiwatch.js"
+        fi
+        VERSION="${{ inputs.version || github.sha }}"
+        SERVICE_ARG=""
+        if [ -n "${{ inputs.service }}" ]; then
+          SERVICE_ARG="--service ${{ inputs.service }}"
+        fi
+        $CLI_BIN deploy-marker $SERVICE_ARG --version "$VERSION" --env "${{ inputs.environment }}" --commit "${{ github.sha }}" --no-color

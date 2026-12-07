@@ -397,8 +397,9 @@ export function ServicesPage() {
 
                           <button
                             onClick={() => handleDelete(service.id)}
-                            className="p-1 rounded text-slate-400 hover:text-red-600"
-                            title="Delete service"
+                            disabled={service.managedBy === 'CODE'}
+                            className="p-1 rounded text-slate-400 hover:text-red-600 disabled:opacity-40 disabled:cursor-not-allowed"
+                            title={service.managedBy === 'CODE' ? 'Managed by Code (read-only in UI)' : 'Delete service'}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>

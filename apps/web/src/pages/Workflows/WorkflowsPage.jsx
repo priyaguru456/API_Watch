@@ -160,8 +160,9 @@ export function WorkflowsPage() {
                     </button>
                     <button
                       onClick={() => handleDelete(wf.id)}
-                      className="p-1.5 hover:bg-rose-50 text-rose-600 rounded-lg transition"
-                      title="Delete workflow"
+                      disabled={wf.managedBy === 'CODE'}
+                      className="p-1.5 hover:bg-rose-50 text-rose-600 rounded-lg transition disabled:opacity-40 disabled:cursor-not-allowed"
+                      title={wf.managedBy === 'CODE' ? 'Managed by Code (read-only in UI)' : 'Delete workflow'}
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>

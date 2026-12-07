@@ -33,15 +33,20 @@ import { Badge } from '../../components/ui/Badge.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import { useService, useServiceChecks } from '../../hooks/useServices.js';
+import { useDeployments } from '../../hooks/useDeployments.js';
+import { DeploymentMarkerBar, renderDeploymentReferenceLines } from '../../components/charts/DeploymentMarkers.jsx';
 import { servicesApi } from '../../services/services.api.js';
 import { ROUTES } from '../../constants/routes.js';
 import { ServiceFormModal } from './components/ServiceFormModal.jsx';
+import { ManagedByCodeBanner } from '../../components/ManagedByCodeBanner.jsx';
 
 export function ServiceDetailsPage() {
   const { serviceId } = useParams();
   const navigate = useNavigate();
   const { data: serviceData, isLoading: serviceLoading, refetch: refetchService } = useService(serviceId);
   const { data: checksData, isLoading: checksLoading, refetch: refetchChecks } = useServiceChecks(serviceId);
+  const { data: deploymentsResp } = useDeployments({ serviceId, limit: 10 });
+  const serviceDeployments = deploymentsResp?.data || [];
 
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
@@ -173,16 +178,30 @@ export function ServiceDetailsPage() {
               {isDown ? 'Recover to UP' : 'Simulate Outage'}
             </Button>
 
-            <Button variant="outline" size="sm" onClick={() => setIsEditOpen(true)}>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={service.managedBy === 'CODE'}
+              title={service.managedBy === 'CODE' ? 'Managed by Code (read-only in UI)' : 'Edit service'}
+              onClick={() => setIsEditOpen(true)}
+            >
               Edit
             </Button>
 
-            <Button variant="danger" size="sm" onClick={handleDelete}>
+            <Button
+              variant="danger"
+              size="sm"
+              disabled={service.managedBy === 'CODE'}
+              title={service.managedBy === 'CODE' ? 'Managed by Code (read-only in UI)' : 'Delete service'}
+              onClick={handleDelete}
+            >
               <Trash2 className="w-3.5 h-3.5" />
             </Button>
           </div>
         </div>
       </div>
+
+      <ManagedByCodeBanner resource={service} resourceLabel="service" />
 
       {/* Live Probe Result Box */}
       {testResult && (
@@ -274,10 +293,16 @@ export function ServiceDetailsPage() {
                   fillOpacity={1}
                   fill="url(#serviceLatencyGrad)"
                 />
+                {renderDeploymentReferenceLines({
+                  deployments: serviceDeployments,
+                  chartData,
+                  xKey: 'time',
+                })}
               </AreaChart>
             </ResponsiveContainer>
           )}
         </div>
+        <DeploymentMarkerBar deployments={serviceDeployments} />
       </div>
 
       {/* Check History & Assertion Failures */}

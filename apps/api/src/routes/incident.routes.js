@@ -10,8 +10,15 @@ import {
   incidentQuerySchema,
   NotFoundError,
   BadRequestError,
+  correlateIncidentWithDeployments,
+  correlateTelemetryWithIncident,
 } from '@apiwatch/shared';
 import { createAuditService } from '../services/audit.service.js';
+import { computeIncidentImpactAndOrigin } from '../services/dependency.service.js';
+import {
+  syncIncidentStatusToSlack,
+  syncWebCommentToSlack,
+} from '../services/slack-sync.service.js';
 import {
   createRequireAuthMiddleware,
   createResolveOrgMiddleware,
@@ -146,6 +153,15 @@ export function createIncidentRouter({
       const { organizationId } = req;
       const data = createIncidentSchema.parse(req.body);
 
+      let impactData = {};
+      if (data.serviceId) {
+        impactData = await computeIncidentImpactAndOrigin({
+          db,
+          organizationId,
+          serviceId: data.serviceId,
+        });
+      }
+
       const incident = await db.incident.create({
         data: {
           organizationId,
@@ -159,6 +175,10 @@ export function createIncidentRouter({
           detectedAt: new Date(),
           startedAt: new Date(),
           metadata: data.metadata || undefined,
+          impactedServices: impactData.impactedServices || undefined,
+          impactCount: impactData.impactCount ?? 0,
+          probableOriginId: impactData.probableOriginId || null,
+          probableOriginReason: impactData.probableOriginReason || undefined,
         },
       });
 
@@ -174,6 +194,11 @@ export function createIncidentRouter({
         },
       });
 
+      const suspectedLinks = await correlateIncidentWithDeployments({
+        db,
+        incident,
+      }).catch(() => []);
+
       await auditService.record({
         organizationId,
         actor: req.user,
@@ -184,7 +209,10 @@ export function createIncidentRouter({
 
       res.status(201).json({
         success: true,
-        incident,
+        incident: {
+          ...incident,
+          links: suspectedLinks,
+        },
       });
     } catch (err) {
       next(err);
@@ -280,6 +308,14 @@ export function createIncidentRouter({
         details: { fromStatus: existing.status, toStatus: updated.status },
       });
 
+      syncIncidentStatusToSlack({
+        db,
+        organizationId,
+        incident: updated,
+        previousStatus: existing.status,
+        actorName: req.user?.name || req.user?.email || 'Web Responder',
+      }).catch(() => {});
+
       res.status(200).json({
         success: true,
         incident: updated,
@@ -317,6 +353,14 @@ export function createIncidentRouter({
           actorId: req.user?.id || null,
         },
       });
+
+      syncIncidentStatusToSlack({
+        db,
+        organizationId,
+        incident: updated,
+        actorName: req.user?.name || req.user?.email || 'Web Responder',
+        summaryNote: `Assigned to ${assignedTo}`,
+      }).catch(() => {});
 
       res.status(200).json({
         success: true,
@@ -410,8 +454,17 @@ export function createIncidentRouter({
           incidentId: existing.id,
           userId: req.user?.id || null,
           content,
+          source: 'WEB',
         },
       });
+
+      syncWebCommentToSlack({
+        db,
+        organizationId,
+        incidentId: existing.id,
+        comment,
+        authorName: req.user?.name || req.user?.email || 'Web Responder',
+      }).catch(() => {});
 
       res.status(201).json({
         success: true,
@@ -574,6 +627,44 @@ export function createIncidentRouter({
     }
   }
 
+  async function getIncidentTelemetryHandler(req, res, next) {
+    try {
+      const { organizationId } = req;
+      const { id } = req.params;
+      const incident = await db.incident.findUnique({
+        where: { id },
+        include: { service: true },
+      });
+      if (!incident || incident.organizationId !== organizationId) {
+        throw new NotFoundError('Incident not found');
+      }
+
+      const [logs, spans] = await Promise.all([
+        db.logEntry?.findMany
+          ? db.logEntry.findMany({ where: { organizationId }, orderBy: { ts: 'desc' }, take: 500 })
+          : Promise.resolve([]),
+        db.traceSpan?.findMany
+          ? db.traceSpan.findMany({ where: { organizationId }, orderBy: { startTs: 'desc' }, take: 500 })
+          : Promise.resolve([]),
+      ]);
+
+      const correlation = correlateTelemetryWithIncident({
+        incident,
+        serviceName: incident.service?.name || null,
+        logs,
+        spans,
+      });
+
+      res.status(200).json({
+        success: true,
+        incidentId: id,
+        ...correlation,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
   // Route definitions
   router.get('/ack/:token', acknowledgeFromLinkHandler);
   router.post('/ack/:token', acknowledgeFromLinkHandler);
@@ -588,6 +679,7 @@ export function createIncidentRouter({
   router.post('/:id/comments', requireAuth, resolveOrg, addCommentHandler);
   router.post('/:id/links', requireAuth, resolveOrg, addLinkHandler);
   router.get('/:id/timeline', requireAuth, resolveOrg, getTimelineHandler);
+  router.get('/:id/telemetry', requireAuth, resolveOrg, getIncidentTelemetryHandler);
 
   return router;
 }

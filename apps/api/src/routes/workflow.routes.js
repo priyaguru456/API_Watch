@@ -8,6 +8,7 @@ import {
 import { prisma } from '@apiwatch/db';
 import { executeWorkflow } from '../../../worker/src/workflows/workflow-engine.js';
 import { createRequireAuthMiddleware, createResolveOrgMiddleware } from '../middleware/auth.js';
+import { requireEntitlement } from '../middleware/entitlements.js';
 
 export function createWorkflowRouter({ db = prisma } = {}) {
   const router = Router({ mergeParams: true });
@@ -44,7 +45,7 @@ export function createWorkflowRouter({ db = prisma } = {}) {
    * POST /api/v1/workflows
    * Creates a new multi-step workflow.
    */
-  router.post('/', async (req, res, next) => {
+  router.post('/', requireEntitlement('workflows', { db }), async (req, res, next) => {
     try {
       const organizationId = req.organizationId || req.activeTenantOrgId || req.org?.id;
       const validated = createWorkflowSchema.parse(req.body);

@@ -397,6 +397,24 @@ CREATE POLICY tenant_isolation_policy ON "status_page_subscribers"
   USING ("organizationId" = current_tenant_org_id())
   WITH CHECK ("organizationId" = current_tenant_org_id());
 
+-- Service Dependencies
+ALTER TABLE "service_dependencies" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "service_dependencies" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "service_dependencies";
+CREATE POLICY tenant_isolation_policy ON "service_dependencies"
+  FOR ALL
+  USING ("organizationId" = current_tenant_org_id())
+  WITH CHECK ("organizationId" = current_tenant_org_id());
+
+-- Service Status History
+ALTER TABLE "service_status_history" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "service_status_history" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "service_status_history";
+CREATE POLICY tenant_isolation_policy ON "service_status_history"
+  FOR ALL
+  USING ("organizationId" = current_tenant_org_id())
+  WITH CHECK ("organizationId" = current_tenant_org_id());
+
 -- Indexes for performance & reliability
 -- 1. GIN index on Service tags array
 CREATE INDEX IF NOT EXISTS idx_services_tags_gin ON "services" USING GIN ("tags");
@@ -410,3 +428,94 @@ CREATE INDEX IF NOT EXISTS idx_check_results_failures ON "check_results" ("servi
 -- 4. Rollup & analytics indexes on metric aggregates
 CREATE INDEX IF NOT EXISTS idx_metric_aggregates_query ON "metric_aggregates" ("organizationId", "serviceId", "bucketResolution", "bucketStart" DESC);
 CREATE INDEX IF NOT EXISTS idx_metric_aggregates_resolution ON "metric_aggregates" ("organizationId", "bucketResolution", "bucketStart" DESC);
+
+
+-- Telemetry Tables Row-Level Security
+ALTER TABLE "ingest_api_keys" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "ingest_api_keys" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "ingest_api_keys";
+CREATE POLICY tenant_isolation_policy ON "ingest_api_keys"
+  FOR ALL
+  USING ("organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId"::text = current_tenant_org_id());
+
+ALTER TABLE "telemetry_quota_usage" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "telemetry_quota_usage" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "telemetry_quota_usage";
+CREATE POLICY tenant_isolation_policy ON "telemetry_quota_usage"
+  FOR ALL
+  USING ("organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId"::text = current_tenant_org_id());
+
+ALTER TABLE "saved_telemetry_searches" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "saved_telemetry_searches" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "saved_telemetry_searches";
+CREATE POLICY tenant_isolation_policy ON "saved_telemetry_searches"
+  FOR ALL
+  USING ("organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId"::text = current_tenant_org_id());
+
+ALTER TABLE "scrubbing_rules" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "scrubbing_rules" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "scrubbing_rules";
+CREATE POLICY tenant_isolation_policy ON "scrubbing_rules"
+  FOR ALL
+  USING ("organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId"::text = current_tenant_org_id());
+
+-- Postmortems, Action Items & Reliability Insights RLS
+ALTER TABLE "postmortems" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "postmortems" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "postmortems";
+CREATE POLICY tenant_isolation_policy ON "postmortems"
+  FOR ALL
+  USING ("organizationId" = current_tenant_org_id())
+  WITH CHECK ("organizationId" = current_tenant_org_id());
+
+ALTER TABLE "postmortem_incidents" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "postmortem_incidents" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "postmortem_incidents";
+CREATE POLICY tenant_isolation_policy ON "postmortem_incidents"
+  FOR ALL
+  USING ("organizationId" = current_tenant_org_id())
+  WITH CHECK ("organizationId" = current_tenant_org_id());
+
+ALTER TABLE "postmortem_action_items" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "postmortem_action_items" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "postmortem_action_items";
+CREATE POLICY tenant_isolation_policy ON "postmortem_action_items"
+  FOR ALL
+  USING ("organizationId" = current_tenant_org_id())
+  WITH CHECK ("organizationId" = current_tenant_org_id());
+
+ALTER TABLE "postmortem_reviewers" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "postmortem_reviewers" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "postmortem_reviewers";
+CREATE POLICY tenant_isolation_policy ON "postmortem_reviewers"
+  FOR ALL
+  USING ("organizationId" = current_tenant_org_id())
+  WITH CHECK ("organizationId" = current_tenant_org_id());
+
+ALTER TABLE "postmortem_comments" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "postmortem_comments" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "postmortem_comments";
+CREATE POLICY tenant_isolation_policy ON "postmortem_comments"
+  FOR ALL
+  USING ("organizationId" = current_tenant_org_id())
+  WITH CHECK ("organizationId" = current_tenant_org_id());
+
+ALTER TABLE "service_reliability_snapshots" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "service_reliability_snapshots" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "service_reliability_snapshots";
+CREATE POLICY tenant_isolation_policy ON "service_reliability_snapshots"
+  FOR ALL
+  USING ("organizationId" = current_tenant_org_id())
+  WITH CHECK ("organizationId" = current_tenant_org_id());
+
+ALTER TABLE "weekly_digest_runs" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "weekly_digest_runs" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "weekly_digest_runs";
+CREATE POLICY tenant_isolation_policy ON "weekly_digest_runs"
+  FOR ALL
+  USING ("organizationId" = current_tenant_org_id())
+  WITH CHECK ("organizationId" = current_tenant_org_id());

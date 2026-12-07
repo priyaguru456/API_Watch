@@ -1,0 +1,10 @@
+{
+  "name": "@apiwatch/otel-demo",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "OpenTelemetry-instrumented sample app emitting normal and failing traces & logs to APIWatch",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  }
+}

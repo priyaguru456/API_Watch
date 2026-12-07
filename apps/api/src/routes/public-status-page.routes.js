@@ -461,5 +461,49 @@ export function createPublicStatusRouter({
   router.post('/:slug/subscribers/unsubscribe', handleUnsubscribe);
   router.get('/:slug/subscribers/unsubscribe', handleUnsubscribe);
 
+  // ==========================================
+  // 7. PUBLIC SANITIZED POSTMORTEMS
+  // ==========================================
+  router.get('/:slug/postmortems', limiter.middleware(), async (req, res, next) => {
+    try {
+      const rawPage = await db.statusPage.findUnique({ where: { slug: req.params.slug } });
+      if (!rawPage) {
+        throw new NotFoundError('Status page not found');
+      }
+
+      const canAccess = await checkPageAccess(req, res, rawPage, db);
+      if (!canAccess) return;
+
+      const postmortems = db.postmortem
+        ? await db.postmortem.findMany({
+            where: {
+              organizationId: rawPage.organizationId,
+              statusPageId: rawPage.id,
+              status: 'PUBLISHED',
+              publicEnabled: true,
+              publicApproved: true,
+            },
+            orderBy: { publishedAt: 'desc' },
+          })
+        : [];
+
+      res.json({
+        success: true,
+        postmortems: postmortems.map((pm) => ({
+          id: pm.id,
+          title: pm.publicTitle || pm.title,
+          summary: pm.publicSummary || '',
+          impact: pm.publicImpact || '',
+          timeline: pm.publicTimeline || [],
+          lessons: pm.publicLessons || [],
+          publishedAt: pm.publishedAt,
+          publicApprovedAt: pm.publicApprovedAt,
+        })),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   return router;
 }

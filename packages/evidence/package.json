@@ -9,5 +9,8 @@
   "scripts": {
     "test": "vitest run"
   },
-  "dependencies": {}
+  "dependencies": {
+    "@apiwatch/shared": "*",
+    "zod": "^3.24.2"
+  }
 }

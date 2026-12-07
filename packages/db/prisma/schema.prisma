@@ -124,13 +124,67 @@ enum ServiceStatus {
   DOWN
 }
 
+enum DeploymentStatus {
+  STARTED
+  SUCCEEDED
+  FAILED
+  ROLLED_BACK
+}
+
+enum DeploymentSource {
+  GITHUB
+  GITLAB
+  JENKINS
+  VERCEL
+  MANUAL
+  API
+}
+
+enum DependencyType {
+  SYNC
+  ASYNC
+  DATABASE
+  EXTERNAL
+}
+
+enum DependencyStrength {
+  HARD
+  SOFT
+}
+
+enum DependencySource {
+  MANUAL
+  IMPORT
+  TRACE
+}
+
 // Multi-tenant Organization Model
 model Organization {
   id        String   @id @default(uuid())
   name      String
   slug      String   @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  aiOptIn              Boolean   @default(false)
+  aiMonthlyTokenBudget Int       @default(500000)
+  plan                 String    @default("free")
+  planCode             String    @default("FREE")
+  trialPlanCode        String?
+  trialEndsAt          DateTime?
+  gracePeriodEndsAt    DateTime?
+  suspendedAt          DateTime?
+  suspendedReason      String?
+  legalHold            Boolean   @default(false)
+  legalHoldReason      String?
+  legalHoldSetAt       DateTime?
+  legalHoldSetBy       String?
+  require2FA           Boolean   @default(false)
+  ipAllowlist          Json?     // JSONB array of allowed IPv4/IPv6/CIDR strings
+  enforceIpAllowlistForWeb     Boolean @default(true)
+  enforceIpAllowlistForApiKeys Boolean @default(true)
+  passwordMinLength    Int       @default(12)
+  apiKeyMaxAgeDays     Int?
+  apiKeyRotationReminderDays Int @default(14)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
   memberships  Membership[]
   customRoles  CustomRole[]
@@ -173,6 +227,55 @@ model Organization {
   statusPageAnnouncements        StatusPageAnnouncement[]
   statusPageAnnouncementUpdates  StatusPageAnnouncementUpdate[]
   statusPageSubscribers          StatusPageSubscriber[]
+  serviceDependencies            ServiceDependency[]
+  serviceStatusHistory           ServiceStatusHistory[]
+  deployments                    Deployment[]
+  deploymentMappings             DeploymentMapping[]
+  deliveryKeys                   DeliveryKey[]
+  deploymentFreezes              DeploymentFreeze[]
+  aiUsageLogs                    AiUsageLog[]
+  aiCacheEntries                 AiCacheEntry[]
+  aiToolAuditLogs                AiToolAuditLog[]
+  ingestApiKeys                  IngestApiKey[]
+  telemetryQuotaUsage            TelemetryQuotaUsage[]
+  logs                           LogEntry[]
+  spans                          TraceSpan[]
+  savedTelemetrySearches         SavedTelemetrySearch[]
+  scrubbingRules                 ScrubbingRule[]
+  aiActionApprovals              AiActionApproval[]
+  domainOutboxEvents             DomainOutboxEvent[]
+  automations                    Automation[]
+  automationVersions             AutomationVersion[]
+  automationExecutions           AutomationExecution[]
+  actionLogs                     ActionLog[]
+  automationApprovals            AutomationApproval[]
+  idempotencyRecords             IdempotencyRecord[]
+  webhookEndpoints               WebhookEndpoint[]
+  webhookDeliveries              WebhookDelivery[]
+  integrations                   Integration[]
+  reportSchedules                ReportSchedule[]
+  reportRuns                     ReportRun[]
+  orgSecrets                     OrgSecret[]
+  dashboards                     Dashboard[]
+  dashboardVersions              DashboardVersion[]
+  dashboardShareTokens           DashboardShareToken[]
+  notifications                  Notification[]
+  notificationMuteRules          NotificationMuteRule[]
+  postmortems                    Postmortem[]
+  postmortemIncidents            PostmortemIncident[]
+  postmortemActionItems          PostmortemActionItem[]
+  postmortemReviewers            PostmortemReviewer[]
+  postmortemComments             PostmortemComment[]
+  serviceReliabilitySnapshots    ServiceReliabilitySnapshot[]
+  weeklyDigestRuns               WeeklyDigestRun[]
+  entitlementOverrides           OrgEntitlementOverride[]
+  usageDaily                     UsageDaily[]
+  usageFlushLedgers              UsageFlushLedger[]
+  featureFlagOverrides           FeatureFlagOverride[]
+  exportJobs                     OrgExportJob[]
+  deletionRequests               OrgDeletionRequest[]
+  retentionPolicy                RetentionPolicy?
+  retentionRuns                  RetentionRun[]
 
   @@map("organizations")
 }
@@ -190,6 +293,10 @@ model User {
   passwordResetExpiresAt DateTime?
   totpSecret             String?   // AES-256-GCM encrypted via packages/vault
   totpEnabled            Boolean   @default(false)
+  isPlatformAdmin        Boolean   @default(false)
+  isDeleted              Boolean   @default(false)
+  deletedAt              DateTime?
+  pseudonymousId         String?   @unique
   createdAt              DateTime  @default(now())
   updatedAt              DateTime  @updatedAt
 
@@ -199,6 +306,10 @@ model User {
   apiKeys            ApiKey[]
   auditLogs          AuditLog[]
   incidentComments   IncidentComment[]
+  dashboards         Dashboard[]
+  notifications      Notification[]
+  notificationMuteRules NotificationMuteRule[]
+  preference         UserPreference?
 
   @@map("users")
 }
@@ -248,6 +359,9 @@ model RefreshToken {
   userId    String
   tokenHash String   @unique
   family    String   // UUID token family for rotation & replay detection
+  ipAddress String?
+  userAgent String?
+  lastUsedAt DateTime?
   isRevoked Boolean  @default(false)
   expiresAt DateTime
   createdAt DateTime @default(now())
@@ -335,16 +449,22 @@ model Monitor {
 
 // Service Group for organizing related services
 model ServiceGroup {
-  id             String   @id @default(uuid())
+  id             String    @id @default(uuid())
   organizationId String
   name           String
   description    String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  managedBy      ManagedBy @default(UI)
+  syncKey        String?
+  sourceRepo     String?
+  lastSyncedAt   DateTime?
+  syncHash       String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  services     Service[]
-  workflows    Workflow[]
+  services           Service[]
+  workflows          Workflow[]
+  deploymentMappings DeploymentMapping[]
 
   @@unique([organizationId, name])
   @@index([organizationId])
@@ -375,12 +495,20 @@ model Service {
   environment          Environment   @default(prod)
   regions              String[]      @default(["us-east-1"])
   status               ServiceStatus @default(OPERATIONAL)
+  effectiveStatus      ServiceStatus @default(OPERATIONAL)
+  propagationReason    Json?         // JSONB: propagation reason chain from dependencies
   consecutiveFailures  Int           @default(0)
   consecutiveSuccesses Int           @default(0)
   failureThreshold     Int           @default(3) // Hysteresis: N failures to open incident
   successThreshold     Int           @default(2) // Hysteresis: M successes to resolve incident
   quorumCount          Int           @default(1) // Multi-region quorum minimum
   assertions           Json?         // JSONB array of configured assertion rules
+  managedBy            ManagedBy     @default(UI)
+  syncKey              String?
+  sourceRepo           String?
+  lastSyncedAt         DateTime?
+  syncHash             String?
+  secretRefs           Json?         // JSONB map of secret reference metadata (never plaintext)
   lastCheckedAt        DateTime?
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
@@ -394,6 +522,12 @@ model Service {
   slos                Slo[]
   anomalyEvents       AnomalyEvent[]
   statusPageComponents StatusPageComponent[]
+  dependenciesFrom    ServiceDependency[] @relation("ServiceDependenciesFrom")
+  dependenciesTo      ServiceDependency[] @relation("ServiceDependenciesTo")
+  statusHistory       ServiceStatusHistory[]
+  deployments         Deployment[]
+  deploymentMappings  DeploymentMapping[]
+  deploymentFreezes   DeploymentFreeze[]
 
   @@index([organizationId])
   @@index([organizationId, environment])
@@ -443,7 +577,12 @@ model Incident {
   assignedTo     String?          // User ID or team
   mergedIntoId   String?
   metadata       Json?            // JSONB: failedAssertions, affectedRegions, quorumDetails
+  impactedServices     Json?        // JSONB: [{ serviceId, name, criticality, depth, strength, path }]
+  impactCount          Int          @default(0)
+  probableOriginId     String?
+  probableOriginReason Json?        // JSONB: origin ranking score & supporting reasoning
   escalationPolicyId    String?
+  incidentNumber        Int?
   currentEscalationStep Int                  @default(0)
   lastEscalatedAt       DateTime?
   ackToken              String?              @unique
@@ -504,6 +643,8 @@ model IncidentComment {
   incidentId     String
   userId         String?
   content        String
+  source         String   @default("WEB") // WEB | SLACK | API
+  externalId     String?  @unique
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -522,9 +663,11 @@ model IncidentLink {
   organizationId   String
   incidentId       String
   targetIncidentId String?
+  deploymentId     String?
   url              String?
   title            String
-  type             String   @default("RELATED") // RELATED | DUPLICATE | DEPENDENCY | RUNBOOK | EXTERNAL
+  type             String   @default("RELATED") // RELATED | DUPLICATE | DEPENDENCY | RUNBOOK | EXTERNAL | SUSPECTED_CHANGE
+  metadata         Json?
   createdAt        DateTime @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -548,6 +691,9 @@ model AuditLog {
   before         Json?    // JSONB: redacted state before action
   after          Json?    // JSONB: redacted state after action
   details        Json?    // JSONB: contextual audit event details
+  sequence       Int      @default(0)
+  prevHash       String?
+  hash           String?
   createdAt      DateTime @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -612,6 +758,12 @@ model AlertRule {
   channelIds         String[]           @default([]) // channels to notify immediately
   escalationPolicyId String?
   quietHours         Json?              // JSONB: { enabled, timezone, start, end, days, bypassSeverities }
+  warRoomEnabled     Boolean            @default(false)
+  managedBy          ManagedBy          @default(UI)
+  syncKey            String?
+  sourceRepo         String?
+  lastSyncedAt       DateTime?
+  syncHash           String?
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
 
@@ -630,6 +782,11 @@ model EscalationPolicy {
   name           String
   description    String?
   repeatCount    Int              @default(0)
+  managedBy      ManagedBy        @default(UI)
+  syncKey        String?
+  sourceRepo     String?
+  lastSyncedAt   DateTime?
+  syncHash       String?
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 
@@ -882,6 +1039,12 @@ model Workflow {
   successThreshold    Int           @default(2)
   consecutiveFailures  Int           @default(0)
   consecutiveSuccesses Int           @default(0)
+  managedBy            ManagedBy     @default(UI)
+  syncKey              String?
+  sourceRepo           String?
+  lastSyncedAt         DateTime?
+  syncHash             String?
+  secretRefs           Json?
   lastRunAt           DateTime?
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
@@ -1050,6 +1213,11 @@ model Slo {
   latencyThresholdMs Int?          // Max latency threshold in ms if sliType is "latency"
   windowType         String        @default("rolling") // "rolling" | "calendar"
   windowDays         Int           @default(30) // Rolling window length in days
+  managedBy          ManagedBy     @default(UI)
+  syncKey            String?
+  sourceRepo         String?
+  lastSyncedAt       DateTime?
+  syncHash           String?
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
 
@@ -1231,6 +1399,11 @@ model StatusPageComponent {
   isManual       Boolean                   @default(false)
   showUptime     Boolean                   @default(true)
   order          Int                       @default(0)
+  managedBy      ManagedBy                 @default(UI)
+  syncKey        String?
+  sourceRepo     String?
+  lastSyncedAt   DateTime?
+  syncHash       String?
   createdAt      DateTime                  @default(now())
   updatedAt      DateTime                  @updatedAt
 
@@ -1334,4 +1507,1250 @@ model UptimeDaily {
   @@index([workflowId, date])
   @@index([serviceGroupId, date])
   @@map("uptime_daily")
+}
+
+// Directed Service Dependency Edge (fromService depends on toService)
+model ServiceDependency {
+  id             String             @id @default(uuid())
+  organizationId String
+  fromServiceId  String
+  toServiceId    String
+  type           DependencyType     @default(SYNC)
+  strength       DependencyStrength @default(HARD)
+  source         DependencySource   @default(MANUAL)
+  confidence     Float              @default(1.0)
+  lastSeenAt     DateTime           @default(now())
+  metadata       Json?              // Optional edge metadata (protocol, port, notes)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  fromService  Service      @relation("ServiceDependenciesFrom", fields: [fromServiceId], references: [id], onDelete: Cascade)
+  toService    Service      @relation("ServiceDependenciesTo", fields: [toServiceId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, fromServiceId, toServiceId])
+  @@index([organizationId])
+  @@index([fromServiceId])
+  @@index([toServiceId])
+  @@map("service_dependencies")
+}
+
+// Effective & Own Status History for Time-Travel Graph Replay
+model ServiceStatusHistory {
+  id                String        @id @default(uuid())
+  organizationId    String
+  serviceId         String
+  ownStatus         ServiceStatus
+  effectiveStatus   ServiceStatus
+  propagationReason Json?
+  incidentId        String?
+  recordedAt        DateTime      @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  service      Service      @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, recordedAt])
+  @@index([serviceId, recordedAt])
+  @@map("service_status_history")
+}
+
+// CI/CD Deployment Event
+model Deployment {
+  id              String           @id @default(uuid())
+  organizationId  String
+  serviceId       String?
+  environment     Environment      @default(prod)
+  version         String
+  commitSha       String?
+  branch          String?
+  author          String?
+  status          DeploymentStatus @default(STARTED)
+  startedAt       DateTime         @default(now())
+  finishedAt      DateTime?
+  commitTimestamp DateTime?
+  source          DeploymentSource @default(API)
+  url             String?
+  project         String?          // Source project or repo identifier (e.g. "acme/payments")
+  deliveryId      String?          // Webhook delivery ID for idempotency
+  isRollback      Boolean          @default(false)
+  rollbackReason  String?
+  metadata        Json?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  service      Service?     @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, source, deliveryId])
+  @@index([organizationId])
+  @@index([organizationId, environment])
+  @@index([organizationId, startedAt])
+  @@index([serviceId])
+  @@map("deployments")
+}
+
+// Mapping between CI/CD source project/repo patterns and APIWatch services, groups, or tags
+model DeploymentMapping {
+  id             String            @id @default(uuid())
+  organizationId String
+  source         DeploymentSource?
+  pattern        String            // Source project or repo pattern (exact or glob with *)
+  serviceId      String?
+  serviceGroupId String?
+  tags           String[]          @default([])
+  environment    Environment?
+  priority       Int               @default(100)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  service      Service?      @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  serviceGroup ServiceGroup? @relation(fields: [serviceGroupId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([serviceId])
+  @@index([serviceGroupId])
+  @@map("deployment_mappings")
+}
+
+// Webhook Secret Keys per source for CI/CD receivers
+model DeliveryKey {
+  id              String           @id @default(uuid())
+  organizationId  String
+  name            String
+  source          DeploymentSource
+  encryptedSecret String           // AES-256-GCM encrypted webhook secret via @apiwatch/vault
+  secretPrefix    String?
+  isActive        Boolean          @default(true)
+  lastUsedAt      DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([organizationId, source])
+  @@map("delivery_keys")
+}
+
+// Deployment Freeze Flag (readable/writable by SLO policy, automation, and manual controls)
+model DeploymentFreeze {
+  id             String       @id @default(uuid())
+  organizationId String
+  environment    Environment?
+  serviceId      String?
+  isFrozen       Boolean      @default(true)
+  reason         String
+  source         String       @default("MANUAL") // MANUAL | SLO_POLICY | AUTOMATION | API
+  createdBy      String?
+  expiresAt      DateTime?
+  releasedAt     DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  service      Service?     @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([organizationId, isFrozen])
+  @@map("deployment_freezes")
+}
+
+// Scoped Ingest API Key for OTLP Telemetry (hashed at rest with SHA-256)
+model IngestApiKey {
+  id             String      @id @default(uuid())
+  organizationId String
+  name           String
+  keyHash        String      @unique
+  keyPrefix      String
+  environment    Environment @default(prod)
+  scopes         Json        @default("[\"logs:write\", \"traces:write\"]")
+  lastUsedAt     DateTime?
+  expiresAt      DateTime?
+  isRevoked      Boolean     @default(false)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([keyHash])
+  @@map("ingest_api_keys")
+}
+
+// Per-Org Daily Telemetry Quota Usage Counters
+model TelemetryQuotaUsage {
+  id             String   @id @default(uuid())
+  organizationId String
+  date           String   // YYYY-MM-DD UTC
+  eventsCount    Int      @default(0)
+  bytesCount     BigInt   @default(0)
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, date])
+  @@index([organizationId, date])
+  @@map("telemetry_quota_usage")
+}
+
+// OpenTelemetry Logs (partitioned by ts in Postgres migration)
+model LogEntry {
+  id             String   @id @default(uuid())
+  organizationId String
+  ts             DateTime @default(now())
+  serviceName    String
+  environment    String   @default("prod")
+  level          String   @default("INFO")
+  message        String
+  attributes     Json     @default("{}")
+  traceId        String?
+  spanId         String?
+  patternHash    String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, serviceName, ts(sort: Desc)])
+  @@index([traceId])
+  @@index([organizationId, ts(sort: Desc)])
+  @@map("logs")
+}
+
+// OpenTelemetry Trace Spans (partitioned by startTs in Postgres migration)
+model TraceSpan {
+  id             String   @id @default(uuid())
+  organizationId String
+  traceId        String
+  spanId         String
+  parentSpanId   String?
+  name           String
+  kind           String   @default("INTERNAL")
+  serviceName    String
+  environment    String   @default("prod")
+  startTs        DateTime
+  durationNs     BigInt
+  statusCode     String   @default("UNSET")
+  statusMessage  String?
+  attributes     Json     @default("{}")
+  events         Json     @default("[]")
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, serviceName, startTs(sort: Desc)])
+  @@index([traceId])
+  @@index([organizationId, durationNs(sort: Desc)])
+  @@map("spans")
+}
+
+// Saved Telemetry Searches (Logs & Traces)
+model SavedTelemetrySearch {
+  id             String   @id @default(uuid())
+  organizationId String
+  userId         String?
+  name           String
+  type           String   @default("logs") // logs | traces
+  query          String
+  filters        Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, type])
+  @@map("saved_telemetry_searches")
+}
+
+// Configurable Sensitive Data Scrubbing Rules per Organization
+model ScrubbingRule {
+  id             String   @id @default(uuid())
+  organizationId String
+  name           String
+  pattern        String
+  replacement    String   @default("[REDACTED]")
+  target         String   @default("all") // all | headers | message | attributes
+  enabled        Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, enabled])
+  @@map("scrubbing_rules")
+}
+
+// ==========================================
+// AI INVESTIGATION & COPILOT MODELS
+// ==========================================
+
+model AiUsageLog {
+  id              String   @id @default(uuid())
+  organizationId  String
+  userId          String?
+  incidentId      String?
+  feature         String   // explain | what_changed | postmortem | chat | nl_analytics
+  model           String
+  inputTokens     Int      @default(0)
+  outputTokens    Int      @default(0)
+  totalTokens     Int      @default(0)
+  estimatedCostUsd Float   @default(0)
+  cached          Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@map("ai_usage_logs")
+}
+
+model AiCacheEntry {
+  id             String   @id @default(uuid())
+  organizationId String
+  incidentId     String?
+  feature        String
+  evidenceHash   String
+  responseJson   Json
+  model          String
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, evidenceHash, feature])
+  @@index([organizationId])
+  @@map("ai_cache_entries")
+}
+
+model AiToolAuditLog {
+  id             String   @id @default(uuid())
+  organizationId String
+  userId         String
+  incidentId     String?
+  toolName       String
+  argsSummary    Json?
+  status         String   @default("SUCCESS") // SUCCESS | DENIED | ERROR
+  durationMs     Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@map("ai_tool_audit_logs")
+}
+
+model AiActionApproval {
+  id             String    @id @default(uuid())
+  organizationId String
+  incidentId     String
+  actionType     String    // rollback | restart | scale
+  actionText     String
+  rationale      String?
+  risk           String    @default("HIGH")
+  status         String    @default("PENDING_APPROVAL") // PENDING_APPROVAL | APPROVED | REJECTED
+  requestedBy    String
+  approvedBy     String?
+  approvedAt     DateTime?
+  executed       Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, incidentId])
+  @@map("ai_action_approvals")
+}
+
+// ==========================================
+// EVENT BACKBONE (TRANSACTIONAL OUTBOX) & AUTOMATIONS
+// ==========================================
+
+model DomainOutboxEvent {
+  id             String    @id @default(uuid())
+  organizationId String
+  eventType      String
+  aggregateType  String
+  aggregateId    String
+  payload        Json
+  causeChainId   String?
+  causeDepth     Int       @default(0)
+  status         String    @default("PENDING") // PENDING | PUBLISHED | FAILED
+  attempts       Int       @default(0)
+  lastError      String?
+  publishedAt    DateTime?
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([organizationId, eventType, createdAt])
+  @@map("domain_outbox_events")
+}
+
+model Automation {
+  id             String   @id @default(uuid())
+  organizationId String
+  name           String
+  description    String?
+  trigger        Json     // { type, config }
+  conditions     Json?    // Safe JSONB AST: { op: 'and'|'or'|'not', rules: [...] } or leaf rule
+  actions        Json     // Ordered array of action nodes
+  enabled        Boolean  @default(true)
+  version        Int      @default(1)
+  dryRun         Boolean  @default(false)
+  ownerId        String
+  recipeId       String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  versions     AutomationVersion[]
+  executions   AutomationExecution[]
+
+  @@index([organizationId, enabled])
+  @@map("automations")
+}
+
+model AutomationVersion {
+  id             String   @id @default(uuid())
+  automationId   String
+  organizationId String
+  version        Int
+  name           String
+  trigger        Json
+  conditions     Json?
+  actions        Json
+  dryRun         Boolean  @default(false)
+  changedBy      String
+  changeNote     String?
+  createdAt      DateTime @default(now())
+
+  automation   Automation   @relation(fields: [automationId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([automationId, version])
+  @@index([organizationId, automationId])
+  @@map("automation_versions")
+}
+
+model AutomationExecution {
+  id                String    @id @default(uuid())
+  organizationId    String
+  automationId      String
+  automationVersion Int       @default(1)
+  eventId           String
+  eventType         String
+  eventPayload      Json?
+  status            String    @default("PENDING") // PENDING | RUNNING | WAITING_APPROVAL | WAITING_DELAY | SUCCEEDED | FAILED | SKIPPED | BLOCKED_LOOP | BLOCKED_KILL_SWITCH | BLOCKED_RATE_LIMIT | DRY_RUN
+  isDryRun          Boolean   @default(false)
+  causeChainId      String?
+  causeDepth        Int       @default(0)
+  parentExecutionId String?
+  error             String?
+  startedAt         DateTime  @default(now())
+  finishedAt        DateTime?
+  createdAt         DateTime  @default(now())
+
+  automation   Automation           @relation(fields: [automationId], references: [id], onDelete: Cascade)
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actionLogs   ActionLog[]
+  approvals    AutomationApproval[]
+
+  @@unique([automationId, eventId])
+  @@index([organizationId, status, createdAt])
+  @@index([automationId, createdAt])
+  @@map("automation_executions")
+}
+
+model ActionLog {
+  id             String    @id @default(uuid())
+  organizationId String
+  executionId    String
+  actionIndex    Int
+  actionId       String
+  actionType     String
+  status         String    @default("PENDING") // PENDING | RUNNING | SUCCEEDED | FAILED | SKIPPED | WAITING_APPROVAL | TIMED_OUT | DRY_RUN
+  attempt        Int       @default(1)
+  input          Json?     // Redacted input
+  output         Json?     // Redacted output
+  error          String?
+  explanation    String?
+  startedAt      DateTime  @default(now())
+  finishedAt     DateTime?
+
+  execution    AutomationExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([executionId, actionIndex])
+  @@index([organizationId, startedAt])
+  @@map("action_logs")
+}
+
+model AutomationApproval {
+  id             String    @id @default(uuid())
+  organizationId String
+  executionId    String
+  actionLogId    String?
+  actionId       String
+  status         String    @default("PENDING") // PENDING | APPROVED | REJECTED | TIMED_OUT
+  prompt         String
+  fallbackAction Json?
+  expiresAt      DateTime
+  decidedBy      String?
+  decidedAt      DateTime?
+  decisionNote   String?
+  createdAt      DateTime  @default(now())
+
+  execution    AutomationExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status, expiresAt])
+  @@index([executionId])
+  @@map("automation_approvals")
+}
+
+model AutomationSetting {
+  key       String   @id
+  value     Json
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+
+  @@map("automation_settings")
+}
+
+// Public API Idempotency-Key Records
+model IdempotencyRecord {
+  id              String   @id @default(uuid())
+  organizationId  String
+  idempotencyKey  String
+  method          String
+  path            String
+  requestHash     String
+  statusCode      Int
+  responseHeaders Json?
+  responseBody    Json
+  expiresAt       DateTime
+  createdAt       DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([expiresAt])
+  @@map("idempotency_records")
+}
+
+// Outgoing Webhook Registry with Two-Secret Rotation
+model WebhookEndpoint {
+  id                  String    @id @default(uuid())
+  organizationId      String
+  name                String
+  url                 String
+  description         String?
+  eventTypes          Json      // JSONB array of subscribed event types
+  primarySecret       String    // Encrypted or active HMAC-SHA256 signing secret
+  secondarySecret     String?   // Secondary active secret during rotation
+  isActive            Boolean   @default(true)
+  disabledReason      String?
+  consecutiveFailures Int       @default(0)
+  lastSuccessAt       DateTime?
+  lastFailureAt       DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deliveries   WebhookDelivery[]
+
+  @@index([organizationId, isActive])
+  @@map("webhook_endpoints")
+}
+
+// Outgoing Webhook Delivery Log & Retry Queue
+model WebhookDelivery {
+  id              String    @id @default(uuid())
+  organizationId  String
+  endpointId      String
+  eventId         String
+  eventType       String
+  payload         Json
+  status          String    @default("PENDING") // PENDING | DELIVERED | FAILED | DEAD
+  attemptCount    Int       @default(0)
+  nextRetryAt     DateTime?
+  lastAttemptAt   DateTime?
+  responseStatus  Int?
+  requestSummary  Json?
+  responseSummary Json?
+  errorMessage    String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  endpoint     WebhookEndpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, endpointId, createdAt])
+  @@index([status, nextRetryAt])
+  @@map("webhook_deliveries")
+}
+
+// Integrations Hub (Slack OAuth, PagerDuty, GitHub, Jira, Linear)
+model Integration {
+  id                String    @id @default(uuid())
+  organizationId    String
+  provider          String    // SLACK | PAGERDUTY | GITHUB | JIRA | LINEAR
+  name              String?
+  status            String    @default("CONNECTED") // CONNECTED | DISCONNECTED | ERROR
+  config            Json      @default("{}") // Non-secret metadata (workspace, repo, projectKey)
+  encryptedTokens   String?   // Envelope-encrypted OAuth/API tokens via @apiwatch/vault
+  lastEventAt       DateTime?
+  lastHealthCheckAt DateTime?
+  healthStatus      String    @default("UNKNOWN") // HEALTHY | UNHEALTHY | UNKNOWN
+  healthMessage     String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, provider])
+  @@map("integrations")
+}
+
+// Scheduled Reports Configuration
+model ReportSchedule {
+  id            String    @id @default(uuid())
+  organizationId String
+  name          String
+  reportType    String    // RELIABILITY | SLA | SLO | INCIDENT | PERFORMANCE | SECURITY
+  frequency     String    // DAILY | WEEKLY | MONTHLY
+  scopeType     String    @default("ORG") // ORG | TEAM | SERVICE_GROUP
+  scopeId       String?
+  timezone      String    @default("UTC")
+  recipients    Json      // JSONB array of email addresses
+  format        String    @default("PDF") // PDF | HTML | CSV | JSON
+  retentionDays Int       @default(90)
+  isEnabled     Boolean   @default(true)
+  lastRunAt     DateTime?
+  nextRunAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  runs         ReportRun[]
+
+  @@index([organizationId, isEnabled])
+  @@index([isEnabled, nextRunAt])
+  @@map("report_schedules")
+}
+
+// Generated Report History & Retention
+model ReportRun {
+  id             String    @id @default(uuid())
+  organizationId String
+  scheduleId     String?
+  reportType     String
+  frequency      String
+  scopeType      String
+  scopeId        String?
+  periodStart    DateTime
+  periodEnd      DateTime
+  format         String    @default("JSON")
+  status         String    @default("COMPLETED") // COMPLETED | FAILED
+  data           Json      // Structured report snapshot from aggregates
+  htmlContent    String?
+  deliveredTo    Json?
+  expiresAt      DateTime
+  createdAt      DateTime  @default(now())
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  schedule     ReportSchedule? @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([expiresAt])
+  @@map("report_runs")
+}
+
+enum ManagedBy {
+  UI
+  CODE
+}
+
+// Organization Secret Store (values encrypted via @apiwatch/vault, never exported)
+model OrgSecret {
+  id             String   @id @default(uuid())
+  organizationId String
+  name           String
+  encryptedValue String
+  description    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@map("org_secrets")
+}
+
+enum DashboardVisibility {
+  PRIVATE
+  TEAM
+  ORG
+}
+
+// Custom User-Built Dashboards
+model Dashboard {
+  id              String              @id @default(uuid())
+  organizationId  String
+  name            String
+  description     String?
+  ownerId         String
+  team            String?
+  visibility      DashboardVisibility @default(PRIVATE)
+  layout          Json                @default("[]") // JSONB: validated by Zod dashboardLayoutSchema
+  variables       Json                @default("{}") // JSONB: { environment, group, tag, service }
+  timeRange       String              @default("24h")
+  refreshInterval Int                 @default(0) // seconds; 0 = off
+  version         Int                 @default(1)
+  isDefault       Boolean             @default(false)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  owner        User                  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  versions     DashboardVersion[]
+  shareTokens  DashboardShareToken[]
+
+  @@index([organizationId, visibility])
+  @@index([organizationId, ownerId])
+  @@map("dashboards")
+}
+
+// Dashboard Version History with Restore
+model DashboardVersion {
+  id             String   @id @default(uuid())
+  dashboardId    String
+  organizationId String
+  version        Int
+  name           String
+  layout         Json
+  variables      Json
+  timeRange      String
+  createdById    String?
+  changeNote     String?
+  createdAt      DateTime @default(now())
+
+  dashboard    Dashboard    @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([dashboardId, version])
+  @@index([organizationId, dashboardId])
+  @@map("dashboard_versions")
+}
+
+// Expiring Read-Only Dashboard Share Link Tokens
+model DashboardShareToken {
+  id             String    @id @default(uuid())
+  dashboardId    String
+  organizationId String
+  tokenHash      String    @unique
+  tokenPrefix    String
+  label          String?
+  createdById    String?
+  allowedScopes  Json      @default("[\"monitors:read\",\"services:read\",\"incidents:read\",\"deployments:read\"]")
+  expiresAt      DateTime?
+  isRevoked      Boolean   @default(false)
+  lastAccessedAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  dashboard    Dashboard    @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, dashboardId])
+  @@index([tokenHash])
+  @@map("dashboard_share_tokens")
+}
+
+// In-App Notification Center
+model Notification {
+  id             String    @id @default(uuid())
+  organizationId String
+  userId         String?   // null means org-wide broadcast
+  type           String    @default("SYSTEM") // INCIDENT | SLO | DEPLOYMENT | SYSTEM | DASHBOARD
+  severity       String    @default("INFO") // INFO | WARNING | CRITICAL
+  title          String
+  message        String
+  entityType     String?
+  entityId       String?
+  link           String?
+  isRead         Boolean   @default(false)
+  readAt         DateTime?
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, userId, isRead])
+  @@index([organizationId, createdAt])
+  @@map("notifications")
+}
+
+// Notification Mute Rules
+model NotificationMuteRule {
+  id             String    @id @default(uuid())
+  organizationId String
+  userId         String
+  type           String?   // optional type filter
+  serviceId      String?   // optional service filter
+  severity       String?   // optional severity filter
+  mutedUntil     DateTime? // null means indefinitely muted
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, userId])
+  @@map("notification_mute_rules")
+}
+
+// User Preferences (Theme, Density, Timezone, Default Time Range, Reduced Motion)
+model UserPreference {
+  id               String   @id @default(uuid())
+  userId           String   @unique
+  theme            String   @default("dark") // dark | light | system
+  density          String   @default("comfortable") // comfortable | compact
+  timezone         String   @default("UTC")
+  defaultTimeRange String   @default("24h")
+  reducedMotion    String   @default("system") // system | reduce | no-preference
+  updatedAt        DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_preferences")
+}
+
+// Slack User <-> APIWatch User Verified Email Mapping
+model SlackUserMapping {
+  id             String   @id @default(uuid())
+  organizationId String
+  slackTeamId    String
+  slackUserId    String
+  userId         String
+  email          String
+  verifiedAt     DateTime @default(now())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([slackTeamId, slackUserId])
+  @@index([organizationId, userId])
+  @@map("slack_user_mappings")
+}
+
+// One-to-One Incident <-> Slack Thread & War-Room Mapping
+model IncidentSlackThread {
+  id               String   @id @default(uuid())
+  organizationId   String
+  incidentId       String   @unique
+  integrationId    String?
+  channelId        String
+  messageTs        String
+  threadTs         String
+  warRoomChannelId String?
+  warRoomArchived  Boolean  @default(false)
+  lastSyncedAt     DateTime @default(now())
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([organizationId])
+  @@index([channelId, threadTs])
+  @@map("incident_slack_threads")
+}
+
+// ==========================================
+// POSTMORTEMS, ACTION ITEMS & RELIABILITY INSIGHTS
+// ==========================================
+
+enum PostmortemStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+}
+
+enum ActionItemPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ActionItemStatus {
+  OPEN
+  IN_PROGRESS
+  DONE
+  WONT_DO
+}
+
+enum ReviewerStatus {
+  PENDING
+  APPROVED
+  CHANGES_REQUESTED
+}
+
+model Postmortem {
+  id                  String           @id @default(uuid())
+  organizationId      String
+  serviceId           String?
+  title               String
+  status              PostmortemStatus @default(DRAFT)
+  severity            String?          // e.g. SEV1, SEV2, SEV3, SEV4
+  summary             String           @default("")
+  impact              String           @default("")
+  timeline            Json             @default("[]") // Editable array of timeline events
+  rootCauseFiveWhys   Json             @default("[]") // 5 Whys array
+  contributingFactors Json             @default("[]") // Array of strings
+  detectionAnalysis   String           @default("")
+  whatWentWell        Json             @default("[]") // Array of strings
+  whatWentPoorly      Json             @default("[]") // Array of strings
+  lessons             Json             @default("[]") // Array of strings
+  aiDrafted           Boolean          @default(false)
+  aiDraftNotice       String?
+  aiEvidenceRefs      Json             @default("[]")
+  publicEnabled       Boolean          @default(false)
+  publicApproved      Boolean          @default(false)
+  publicApprovedBy    String?
+  publicApprovedAt    DateTime?
+  statusPageId        String?
+  publicTitle         String?
+  publicSummary       String?
+  publicImpact        String?
+  publicTimeline      Json?
+  publicLessons       Json?
+  publishedAt         DateTime?
+  publishedBy         String?
+  createdBy           String?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  incidents    PostmortemIncident[]
+  actionItems  PostmortemActionItem[]
+  reviewers    PostmortemReviewer[]
+  comments     PostmortemComment[]
+
+  @@index([organizationId, status])
+  @@index([organizationId, serviceId])
+  @@map("postmortems")
+}
+
+model PostmortemIncident {
+  id             String   @id @default(uuid())
+  organizationId String
+  postmortemId   String
+  incidentId     String
+  isPrimary      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  postmortem   Postmortem   @relation(fields: [postmortemId], references: [id], onDelete: Cascade)
+
+  @@unique([postmortemId, incidentId])
+  @@index([organizationId, incidentId])
+  @@map("postmortem_incidents")
+}
+
+model PostmortemActionItem {
+  id                 String             @id @default(uuid())
+  organizationId     String
+  postmortemId       String?
+  serviceId          String?
+  title              String
+  description        String             @default("")
+  ownerId            String?
+  ownerName          String?
+  ownerEmail         String?
+  team               String             @default("platform")
+  dueDate            DateTime?
+  priority           ActionItemPriority @default(MEDIUM)
+  status             ActionItemStatus   @default(OPEN)
+  externalTicketLink String?
+  notifiedAt         DateTime?
+  lastReminderAt     DateTime?
+  completedAt        DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  postmortem   Postmortem?  @relation(fields: [postmortemId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status])
+  @@index([organizationId, team])
+  @@index([organizationId, dueDate])
+  @@map("postmortem_action_items")
+}
+
+model PostmortemReviewer {
+  id             String         @id @default(uuid())
+  organizationId String
+  postmortemId   String
+  userId         String
+  userName       String?
+  userEmail      String?
+  status         ReviewerStatus @default(PENDING)
+  decisionNote   String?
+  requestedAt    DateTime       @default(now())
+  decidedAt      DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  postmortem   Postmortem   @relation(fields: [postmortemId], references: [id], onDelete: Cascade)
+
+  @@unique([postmortemId, userId])
+  @@index([organizationId, postmortemId])
+  @@map("postmortem_reviewers")
+}
+
+model PostmortemComment {
+  id             String   @id @default(uuid())
+  organizationId String
+  postmortemId   String
+  authorId       String?
+  authorName     String?
+  section        String   @default("general")
+  body           String
+  resolved       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  postmortem   Postmortem   @relation(fields: [postmortemId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, postmortemId])
+  @@map("postmortem_comments")
+}
+
+model ServiceReliabilitySnapshot {
+  id                       String   @id @default(uuid())
+  organizationId           String
+  serviceId                String
+  score                    Float
+  grade                    String
+  sloComplianceScore       Float
+  incidentFrequencyScore   Float
+  mttrScore                Float
+  errorBudgetBurnScore     Float
+  openCriticalActionsScore Float
+  factors                  Json     @default("{}")
+  computedAt               DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, serviceId, computedAt])
+  @@map("service_reliability_snapshots")
+}
+
+model WeeklyDigestRun {
+  id             String   @id @default(uuid())
+  organizationId String
+  periodStart    DateTime
+  periodEnd      DateTime
+  improvements   Json     @default("[]")
+  regressions    Json     @default("[]")
+  focusAreas     Json     @default("[]")
+  emailSentCount Int      @default(0)
+  slackSentCount Int      @default(0)
+  payload        Json     @default("{}")
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@map("weekly_digest_runs")
+}
+
+// ============================================================================
+// MULTI-TENANT PLANS, ENTITLEMENTS, USAGE METERING & FEATURE FLAGS
+// ============================================================================
+
+model Plan {
+  id                  String   @id @default(uuid())
+  code                String   @unique // FREE, PRO, TEAM, ENTERPRISE
+  name                String
+  description         String?
+  isActive            Boolean  @default(true)
+  maxServices         Int      @default(10)
+  minIntervalSeconds  Int      @default(60)
+  maxRegions          Int      @default(2)
+  maxWorkflows        Int      @default(2)
+  maxStatusPages      Int      @default(1)
+  maxMembers          Int      @default(3)
+  retentionDays       Json     @default("{\"checks\":7,\"logs\":7,\"traces\":7,\"metrics\":30,\"audit\":30}")
+  ingestBytesPerMonth BigInt   @default(1073741824) // 1 GB
+  aiTokensPerMonth    Int      @default(100000)
+  apiRateLimitPerMin  Int      @default(60)
+  customDomains       Boolean  @default(false)
+  maxCustomDomains    Int      @default(0)
+  ssoEnabled          Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@map("plans")
+}
+
+model OrgEntitlementOverride {
+  id             String    @id @default(uuid())
+  organizationId String
+  entitlementKey String
+  value          Json
+  reason         String?
+  createdBy      String?
+  expiresAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, entitlementKey])
+  @@index([organizationId])
+  @@map("org_entitlement_overrides")
+}
+
+model UsageDaily {
+  id                String   @id @default(uuid())
+  organizationId    String
+  date              String   // YYYY-MM-DD (UTC)
+  checksExecuted    BigInt   @default(0)
+  notificationsSent BigInt   @default(0)
+  ingestBytes       BigInt   @default(0)
+  aiTokens          BigInt   @default(0)
+  apiCalls          BigInt   @default(0)
+  reportGenerations BigInt   @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, date])
+  @@index([organizationId, date])
+  @@map("usage_daily")
+}
+
+model UsageFlushLedger {
+  id             String   @id @default(uuid())
+  flushKey       String   @unique
+  organizationId String
+  date           String
+  deltas         Json     @default("{}")
+  flushedAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, date])
+  @@map("usage_flush_ledger")
+}
+
+model FeatureFlag {
+  id                String   @id @default(uuid())
+  key               String   @unique
+  name              String
+  description       String?
+  enabled           Boolean  @default(false)
+  rolloutPercentage Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  overrides FeatureFlagOverride[]
+
+  @@map("feature_flags")
+}
+
+model FeatureFlagOverride {
+  id             String   @id @default(uuid())
+  flagId         String
+  organizationId String
+  enabled        Boolean
+  reason         String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  flag         FeatureFlag  @relation(fields: [flagId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([flagId, organizationId])
+  @@index([organizationId])
+  @@map("feature_flag_overrides")
+}
+
+// Asynchronous Organization Data Export Job
+model OrgExportJob {
+  id             String    @id @default(uuid())
+  organizationId String
+  requestedById  String?
+  status         String    @default("PENDING") // PENDING | PROCESSING | COMPLETED | FAILED
+  format         String    @default("zip")
+  fileName       String?
+  sizeBytes      Int?
+  downloadToken  String?   @unique
+  expiresAt      DateTime?
+  downloadedAt   DateTime?
+  error          String?
+  metadata       Json?
+  createdAt      DateTime  @default(now())
+  completedAt    DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@map("org_export_jobs")
+}
+
+// Organization Deletion & 14-Day Grace Period Request
+model OrgDeletionRequest {
+  id                    String    @id @default(uuid())
+  organizationId        String
+  requestedById         String?
+  status                String    @default("PENDING_CONFIRMATION") // PENDING_CONFIRMATION | GRACE_PERIOD | CANCELLED | PURGING | PURGED
+  confirmationTokenHash String?
+  confirmedAt           DateTime?
+  graceEndsAt           DateTime?
+  cancelledAt           DateTime?
+  purgedAt              DateTime?
+  noticesSent           Json      @default("[]")
+  verificationReport    Json?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status])
+  @@map("org_deletion_requests")
+}
+
+// Per-Organization Data Retention Policy
+model RetentionPolicy {
+  id                String   @id @default(uuid())
+  organizationId    String   @unique
+  checkResultsDays  Int      @default(7)
+  logsDays          Int      @default(7)
+  spansDays         Int      @default(3)
+  notificationsDays Int      @default(14)
+  auditDays         Int      @default(30)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("retention_policies")
+}
+
+// Metered Retention Job Execution Record
+model RetentionRun {
+  id             String    @id @default(uuid())
+  organizationId String
+  status         String    @default("COMPLETED") // COMPLETED | SKIPPED_LEGAL_HOLD | FAILED
+  deletedCounts  Json      @default("{}")
+  totalDeleted   Int       @default(0)
+  durationMs     Int       @default(0)
+  error          String?
+  startedAt      DateTime  @default(now())
+  completedAt    DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, startedAt])
+  @@map("retention_runs")
 }

@@ -11,6 +11,8 @@
   "dependencies": {
     "@apiwatch/db": "*",
     "@apiwatch/shared": "*",
-    "express": "^4.21.2"
+    "express": "^4.21.2",
+    "ioredis": "^5.5.0",
+    "zod": "^3.24.2"
   }
 }

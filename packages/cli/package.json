@@ -1,0 +1,16 @@
+{
+  "name": "apiwatch",
+  "version": "1.0.0",
+  "description": "APIWatch CLI for GitOps monitoring configuration, plan, apply, export, and local check execution",
+  "type": "module",
+  "bin": {
+    "apiwatch": "./bin/apiwatch.js"
+  },
+  "main": "./src/cli.js",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@apiwatch/shared": "*"
+  }
+}

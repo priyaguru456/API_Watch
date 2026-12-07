@@ -65,7 +65,27 @@ export function createAuditRouter(options = {}) {
     }
   }
 
+  async function verifyAuditChainHandler(req, res, next) {
+    try {
+      const { organizationId } = req;
+      const verification = await auditService.verifyChain(organizationId);
+      res.status(200).json({
+        success: true,
+        verification,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
   // Mount handlers with authentication and tenant resolution
+  router.post(
+    '/verify',
+    requireAuth,
+    resolveOrg,
+    requireRole('OWNER', 'ADMIN'),
+    verifyAuditChainHandler
+  );
   router.get(
     '/export',
     requireAuth,

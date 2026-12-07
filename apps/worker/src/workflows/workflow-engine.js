@@ -1,5 +1,14 @@
 import { safeRequest } from '@apiwatch/ssrf-guard';
-import { evaluateAllAssertions, resolveJsonPath, interpolateVariables } from '@apiwatch/shared';
+import {
+  evaluateAllAssertions,
+  resolveJsonPath,
+  interpolateVariables,
+  isDeploymentFrozen,
+  setDeploymentFreeze,
+  releaseDeploymentFreeze,
+} from '@apiwatch/shared';
+
+export { isDeploymentFrozen, setDeploymentFreeze, releaseDeploymentFreeze };
 import { logger } from '../logger.js';
 import { calculateIncidentSeverity } from '../incidents/incident-engine.js';
 

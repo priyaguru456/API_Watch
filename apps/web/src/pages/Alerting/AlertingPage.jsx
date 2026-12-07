@@ -254,6 +254,21 @@ export function AlertingPage() {
                     <div className="flex items-center space-x-2">
                       <span className="font-bold text-slate-900 dark:text-slate-100">{rule.name}</span>
                       <Badge variant="success">Enabled</Badge>
+                      {rule.managedBy === 'CODE' && (
+                        <Badge variant="outline">
+                          Managed by Code
+                          {rule.sourceRepo && (
+                            <a
+                              href={rule.sourceRepo}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="ml-1 underline"
+                            >
+                              (Repo)
+                            </a>
+                          )}
+                        </Badge>
+                      )}
                     </div>
                     <p className="text-[11px] text-slate-500">
                       Severity: {(rule.severities || ['SEV1', 'SEV2']).join(', ')} • Target:{' '}
@@ -263,7 +278,9 @@ export function AlertingPage() {
 
                   <button
                     onClick={() => handleDeleteRule(rule.id)}
-                    className="p-1.5 text-slate-400 hover:text-red-600"
+                    disabled={rule.managedBy === 'CODE'}
+                    title={rule.managedBy === 'CODE' ? 'Managed by Code (read-only in UI)' : 'Delete rule'}
+                    className="p-1.5 text-slate-400 hover:text-red-600 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>

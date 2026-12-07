@@ -1,0 +1,99 @@
+import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { preferencesApi } from '../services/preferences.api.js';
+import { useTheme } from './ThemeContext.jsx';
+
+const PreferencesContext = createContext(null);
+
+const STORAGE_KEY = 'apiwatch_preferences';
+
+const DEFAULT_PREFS = {
+  theme: 'dark',
+  density: 'comfortable',
+  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+  defaultTimeRange: '24h',
+  reducedMotion: 'system',
+};
+
+export function PreferencesProvider({ children }) {
+  const { setTheme } = useTheme();
+  const [preferences, setPreferences] = useState(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      return saved ? { ...DEFAULT_PREFS, ...JSON.parse(saved) } : DEFAULT_PREFS;
+    } catch {
+      return DEFAULT_PREFS;
+    }
+  });
+
+  // Apply density & reducedMotion classes on <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    if (preferences.density === 'compact') {
+      root.classList.add('compact');
+    } else {
+      root.classList.remove('compact');
+    }
+
+    if (preferences.reducedMotion === 'reduce') {
+      root.classList.add('reduce-motion');
+    } else {
+      root.classList.remove('reduce-motion');
+    }
+
+    if (preferences.theme === 'dark' || preferences.theme === 'light') {
+      setTheme(preferences.theme);
+    } else if (preferences.theme === 'system') {
+      const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)')?.matches;
+      setTheme(prefersDark ? 'dark' : 'light');
+    }
+
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [preferences, setTheme]);
+
+  // Hydrate from API when authenticated
+  useEffect(() => {
+    const token = localStorage.getItem('apiwatch_access_token');
+    if (!token) return;
+    preferencesApi
+      .get()
+      .then((res) => {
+        if (res?.data?.preferences) {
+          setPreferences((prev) => ({ ...prev, ...res.data.preferences }));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const updatePreferences = useCallback(async (patch) => {
+    setPreferences((prev) => ({ ...prev, ...patch }));
+    const token = localStorage.getItem('apiwatch_access_token');
+    if (token) {
+      try {
+        const res = await preferencesApi.update(patch);
+        if (res?.data?.preferences) {
+          setPreferences((prev) => ({ ...prev, ...res.data.preferences }));
+        }
+      } catch {
+        // Keep local optimistic update
+      }
+    }
+  }, []);
+
+  return (
+    <PreferencesContext.Provider value={{ preferences, updatePreferences }}>
+      {children}
+    </PreferencesContext.Provider>
+  );
+}
+
+export function usePreferences() {
+  const ctx = useContext(PreferencesContext);
+  if (!ctx) throw new Error('usePreferences must be used within PreferencesProvider');
+  return ctx;
+}
+
+export default PreferencesProvider;

@@ -5,3 +5,16 @@ export * from './schemas.js';
 export * from './redact.js';
 export * from './assertions.js';
 export * from './interpolate.js';
+export * from './deployments.js';
+export * from './dependency-graph.js';
+
+export * from './telemetry/otlp-protobuf.js';
+export * from './telemetry/scrubber.js';
+export * from './telemetry/query-parser.js';
+export * from './telemetry/log-clustering.js';
+export * from './telemetry/trace-analysis.js';
+export * from './telemetry/incident-correlation.js';
+export * from './automations.js';
+export * from './dashboards.js';
+export * from './postmortems.js';
+export * from './sync/index.js';

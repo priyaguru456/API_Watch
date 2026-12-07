@@ -3,7 +3,8 @@
  * Team & Member management (invite members, role assignment, revoke),
  * API keys creation and audit logs viewer.
  */
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Building2,
@@ -11,6 +12,7 @@ import {
   Key,
   Plus,
   Shield,
+  Sliders,
   Trash2,
   UserCheck,
   UserPlus,
@@ -24,10 +26,17 @@ import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import { EmptyState } from '../../components/ui/EmptyState.jsx';
 import { apiClient } from '../../services/api.js';
 import { useOrg } from '../../context/OrgContext.jsx';
+import { usePreferences } from '../../context/PreferencesContext.jsx';
 
 export function SettingsPage() {
   const { currentOrg } = useOrg();
-  const [activeTab, setActiveTab] = useState('team'); // team | apikeys | audit
+  const { preferences, updatePreferences } = usePreferences();
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'team'); // team | preferences
+  useEffect(() => {
+    const t = searchParams.get('tab');
+    if (t) setActiveTab(t);
+  }, [searchParams]);
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState('ENGINEER');
@@ -108,7 +117,94 @@ export function SettingsPage() {
           <Users className="w-3.5 h-3.5" />
           <span>Team Members ({members.length || 1})</span>
         </button>
+        <button
+          onClick={() => setActiveTab('preferences')}
+          className={`px-4 py-2 font-medium border-b-2 transition-all flex items-center space-x-1.5 ${
+            activeTab === 'preferences'
+              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+              : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
+          }`}
+        >
+          <Sliders className="w-3.5 h-3.5" />
+          <span>Preferences</span>
+        </button>
       </div>
+
+      {/* PREFERENCES TAB */}
+      {activeTab === 'preferences' && (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5 max-w-2xl">
+          <div>
+            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">User Preferences</h2>
+            <p className="text-xs text-slate-500 mt-0.5">Customize theme, density, timezone, default time range, and motion.</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div>
+              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Theme</label>
+              <select
+                aria-label="Theme preference"
+                value={preferences.theme}
+                onChange={(e) => updatePreferences({ theme: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+              >
+                <option value="dark">Dark</option>
+                <option value="light">Light</option>
+                <option value="system">System</option>
+              </select>
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Density</label>
+              <select
+                aria-label="Density preference"
+                value={preferences.density}
+                onChange={(e) => updatePreferences({ density: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+              >
+                <option value="comfortable">Comfortable</option>
+                <option value="compact">Compact</option>
+              </select>
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Timezone</label>
+              <select
+                aria-label="Timezone preference"
+                value={preferences.timezone}
+                onChange={(e) => updatePreferences({ timezone: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+              >
+                {['UTC', 'America/New_York', 'America/Los_Angeles', 'Europe/London', 'Europe/Berlin', 'Asia/Tokyo', 'Asia/Kolkata'].map((tz) => (
+                  <option key={tz} value={tz}>{tz}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Default Time Range</label>
+              <select
+                aria-label="Default time range"
+                value={preferences.defaultTimeRange}
+                onChange={(e) => updatePreferences({ defaultTimeRange: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+              >
+                {['1h', '6h', '24h', '7d', '30d', '90d'].map((r) => (
+                  <option key={r} value={r}>Last {r}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Reduced Motion</label>
+              <select
+                aria-label="Reduced motion preference"
+                value={preferences.reducedMotion}
+                onChange={(e) => updatePreferences({ reducedMotion: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+              >
+                <option value="system">System</option>
+                <option value="reduce">Reduce Motion</option>
+                <option value="no-preference">Full Motion</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* TEAM TAB */}
       {activeTab === 'team' && (

@@ -420,6 +420,7 @@ export const createAlertRuleSchema = z.object({
     })
     .optional()
     .nullable(),
+  warRoomEnabled: z.boolean().optional().default(false),
 });
 
 export const updateAlertRuleSchema = createAlertRuleSchema.partial();
@@ -919,4 +920,134 @@ export const statusPageSubscribeSchema = z.object({
 
 export const verifyCustomDomainSchema = z.object({
   customDomain: z.string().min(3).max(255),
+});
+
+// Service Dependency Schemas
+export const dependencyTypeSchema = z.enum(['SYNC', 'ASYNC', 'DATABASE', 'EXTERNAL']);
+export const dependencyStrengthSchema = z.enum(['HARD', 'SOFT']);
+export const dependencySourceSchema = z.enum(['MANUAL', 'IMPORT', 'TRACE']);
+
+export const createServiceDependencySchema = z
+  .object({
+    fromServiceId: z.string().uuid('Valid fromServiceId UUID is required'),
+    toServiceId: z.string().uuid('Valid toServiceId UUID is required'),
+    type: dependencyTypeSchema.default('SYNC'),
+    strength: dependencyStrengthSchema.default('HARD'),
+    source: dependencySourceSchema.default('MANUAL'),
+    confidence: z.number().min(0).max(1).default(1.0),
+    lastSeenAt: z.string().datetime({ offset: true }).optional(),
+    metadata: z.record(z.any()).optional().nullable(),
+  })
+  .refine((data) => data.fromServiceId !== data.toServiceId, {
+    message: 'A service cannot depend on itself',
+    path: ['toServiceId'],
+  });
+
+export const updateServiceDependencySchema = z.object({
+  type: dependencyTypeSchema.optional(),
+  strength: dependencyStrengthSchema.optional(),
+  source: dependencySourceSchema.optional(),
+  confidence: z.number().min(0).max(1).optional(),
+  lastSeenAt: z.string().datetime({ offset: true }).optional(),
+  metadata: z.record(z.any()).optional().nullable(),
+});
+
+export const dependencyGraphQuerySchema = z.object({
+  environment: z.enum(['dev', 'test', 'staging', 'prod', 'preview']).optional(),
+  serviceGroupId: z.string().uuid().optional(),
+  at: z.string().datetime({ offset: true }).optional(),
+});
+
+export const bulkImportDependenciesSchema = z.object({
+  format: z.enum(['json', 'csv']).default('json'),
+  data: z.union([
+    z.array(
+      z.object({
+        fromServiceId: z.string().optional(),
+        toServiceId: z.string().optional(),
+        fromServiceName: z.string().optional(),
+        toServiceName: z.string().optional(),
+        type: dependencyTypeSchema.optional().default('SYNC'),
+        strength: dependencyStrengthSchema.optional().default('HARD'),
+        source: dependencySourceSchema.optional().default('IMPORT'),
+        confidence: z.coerce.number().min(0).max(1).optional().default(1.0),
+      })
+    ),
+    z.string().min(1),
+  ]),
+});
+
+// Deployment Tracking, Change Correlation & DORA Schemas
+export const deploymentStatusSchema = z.enum(['STARTED', 'SUCCEEDED', 'FAILED', 'ROLLED_BACK']);
+export const deploymentSourceSchema = z.enum(['GITHUB', 'GITLAB', 'JENKINS', 'VERCEL', 'MANUAL', 'API']);
+export const deploymentEnvironmentSchema = z.enum(['dev', 'test', 'staging', 'prod', 'preview']);
+
+export const createDeploymentSchema = z.object({
+  serviceId: z.string().uuid().optional().nullable(),
+  environment: deploymentEnvironmentSchema.default('prod'),
+  version: z.string().min(1, 'Version is required').max(200),
+  commitSha: z.string().max(128).optional().nullable(),
+  branch: z.string().max(200).optional().nullable(),
+  author: z.string().max(200).optional().nullable(),
+  status: deploymentStatusSchema.default('SUCCEEDED'),
+  startedAt: z.string().datetime({ offset: true }).optional(),
+  finishedAt: z.string().datetime({ offset: true }).optional().nullable(),
+  commitTimestamp: z.string().datetime({ offset: true }).optional().nullable(),
+  source: deploymentSourceSchema.default('API'),
+  url: z.string().url().max(2048).optional().nullable(),
+  project: z.string().max(255).optional().nullable(),
+  deliveryId: z.string().max(255).optional().nullable(),
+  isRollback: z.boolean().optional(),
+  rollbackReason: z.string().max(500).optional().nullable(),
+  metadata: z.record(z.unknown()).optional().nullable(),
+});
+
+export const updateDeploymentSchema = z.object({
+  status: deploymentStatusSchema.optional(),
+  finishedAt: z.string().datetime({ offset: true }).optional().nullable(),
+  url: z.string().url().max(2048).optional().nullable(),
+  isRollback: z.boolean().optional(),
+  rollbackReason: z.string().max(500).optional().nullable(),
+  metadata: z.record(z.unknown()).optional().nullable(),
+});
+
+export const deploymentQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  environment: deploymentEnvironmentSchema.optional(),
+  source: deploymentSourceSchema.optional(),
+  status: deploymentStatusSchema.optional(),
+  serviceId: z.string().uuid().optional(),
+  startDate: z.string().datetime({ offset: true }).optional(),
+  endDate: z.string().datetime({ offset: true }).optional(),
+});
+
+export const createDeploymentMappingSchema = z
+  .object({
+    source: deploymentSourceSchema.optional().nullable(),
+    pattern: z.string().min(1, 'Pattern is required').max(255),
+    serviceId: z.string().uuid().optional().nullable(),
+    serviceGroupId: z.string().uuid().optional().nullable(),
+    tags: z.array(z.string().min(1).max(50)).default([]),
+    environment: deploymentEnvironmentSchema.optional().nullable(),
+    priority: z.coerce.number().int().min(1).max(1000).default(100),
+  })
+  .refine(
+    (data) => Boolean(data.serviceId || data.serviceGroupId || (data.tags && data.tags.length > 0)),
+    { message: 'At least one of serviceId, serviceGroupId, or tags must be provided' }
+  );
+
+export const createDeliveryKeySchema = z.object({
+  name: z.string().min(1, 'Key name is required').max(100),
+  source: deploymentSourceSchema,
+  secret: z.string().min(8, 'Secret must be at least 8 characters').max(512).optional(),
+  isActive: z.boolean().default(true),
+});
+
+export const createDeploymentFreezeSchema = z.object({
+  environment: deploymentEnvironmentSchema.optional().nullable(),
+  serviceId: z.string().uuid().optional().nullable(),
+  reason: z.string().min(1, 'Freeze reason is required').max(500),
+  source: z.enum(['MANUAL', 'SLO_POLICY', 'AUTOMATION', 'API']).default('MANUAL'),
+  expiresAt: z.string().datetime({ offset: true }).optional().nullable(),
 });

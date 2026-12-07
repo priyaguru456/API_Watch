@@ -21,6 +21,7 @@ import {
   createResolveOrgMiddleware,
   requirePermission,
 } from '../middleware/auth.js';
+import { requireEntitlement } from '../middleware/entitlements.js';
 import { hashPassword } from '../utils/password.js';
 import {
   invalidateStatusPageCache,
@@ -75,7 +76,7 @@ export function createStatusPageRouter({ db = prisma, resolveTxt = null } = {}) 
   // ==========================================
   // 2. CREATE STATUS PAGE
   // ==========================================
-  router.post('/', requirePermission('monitors:create'), async (req, res, next) => {
+  router.post('/', requirePermission('monitors:create'), requireEntitlement('statusPages', { db }), async (req, res, next) => {
     try {
       const data = createStatusPageSchema.parse(req.body);
 

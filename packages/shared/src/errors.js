@@ -58,8 +58,30 @@ export class InternalServerError extends ApiError {
 }
 
 export class PlanLimitError extends ApiError {
-  constructor(message = 'Plan limit exceeded', details = null) {
+  constructor(message = 'Plan limit exceeded', details = null, code = 'PLAN_LIMIT_EXCEEDED') {
     super(403, message, details);
+    this.code = code;
+  }
+}
+
+export class QuotaExceededError extends ApiError {
+  constructor(message = 'Organization quota exceeded', details = null) {
+    super(429, message, details);
+    this.code = 'QUOTA_EXCEEDED';
+  }
+}
+
+export class OrgSuspendedError extends ApiError {
+  constructor(message = 'Organization is suspended', details = null) {
+    super(403, message, details);
+    this.code = 'ORG_SUSPENDED';
+  }
+}
+
+export class FeatureDisabledError extends ApiError {
+  constructor(message = 'Feature is not enabled for this organization', details = null) {
+    super(403, message, details);
+    this.code = 'FEATURE_NOT_AVAILABLE';
   }
 }
 

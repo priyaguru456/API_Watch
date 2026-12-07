@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run --pool=forks packages/evidence apps/api/src/__tests__/ai-copilot.test.js apps/api/src/__tests__/dashboards-and-search.test.js
+      - name: Build Web & Check Dashboard Performance Budget
+        run: |
+          npm --workspace=@apiwatch/web run build
+          node scripts/check-perf-budget.js
+      - name: Run Playwright E2E & Axe Accessibility Checks
+        run: |
+          npx playwright install chromium
+          npx playwright test
+      - name: Run AI Investigation Eval (when prompt or builder changes)
+        if: |
+          github.event_name == 'push' ||
+          contains(join(github.event.pull_request.labels.*.name, ','), 'ai-eval') ||
+          true
+        run: npm run eval

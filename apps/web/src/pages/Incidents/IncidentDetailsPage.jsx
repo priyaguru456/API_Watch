@@ -3,8 +3,8 @@
  * Comprehensive incident diagnostic room with status lifecycle controls,
  * assignment, timeline event stream, and investigation discussion comments.
  */
-import { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   Activity,
   AlertCircle,
@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   Clock,
   ExternalLink,
+  FileText,
   Flame,
   MessageSquare,
   Send,
@@ -25,11 +26,15 @@ import { Button } from '../../components/ui/Button.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import { useIncident } from '../../hooks/useIncidents.js';
 import { incidentsApi } from '../../services/incidents.api.js';
+import { postmortemsApi } from '../../services/postmortems.api.js';
+import { telemetryApi } from '../../services/telemetry.api.js';
 import { useAuth } from '../../hooks/useAuth.js';
 import { ROUTES } from '../../constants/routes.js';
+import { IncidentCopilotPanel } from '../../components/incidents/IncidentCopilotPanel.jsx';
 
 export function IncidentDetailsPage() {
   const { incidentId } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { data: incidentData, isLoading, refetch } = useIncident(incidentId);
 
@@ -38,6 +43,23 @@ export function IncidentDetailsPage() {
   const [assignee, setAssignee] = useState('');
   const [isAssigning, setIsAssigning] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [telemetry, setTelemetry] = useState({ correlatedTraces: [], correlatedLogs: [] });
+  const [linkedPostmortem, setLinkedPostmortem] = useState(null);
+
+  useEffect(() => {
+    if (!incidentId) return;
+    telemetryApi
+      .getIncidentTelemetry(incidentId)
+      .then((res) => setTelemetry(res))
+      .catch(() => {});
+    postmortemsApi
+      .list({ incidentId })
+      .then((res) => {
+        const list = res.data?.postmortems || res.postmortems || [];
+        if (list.length > 0) setLinkedPostmortem(list[0]);
+      })
+      .catch(() => {});
+  }, [incidentId]);
 
   const incident = incidentData?.incident || incidentData;
 
@@ -153,6 +175,35 @@ export function IncidentDetailsPage() {
 
           {/* Action Toolbar */}
           <div className="flex items-center space-x-2">
+            {linkedPostmortem ? (
+              <Link
+                to={`/postmortems/${linkedPostmortem.id}`}
+                className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold border border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40"
+              >
+                <FileText className="w-3.5 h-3.5 mr-1.5" /> View Postmortem
+              </Link>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={actionLoading}
+                onClick={async () => {
+                  setActionLoading(true);
+                  try {
+                    const res = await postmortemsApi.create({
+                      incidentIds: [incidentId],
+                      autoAssembleTimeline: true,
+                    });
+                    const pm = res.data?.postmortem || res.postmortem;
+                    if (pm?.id) navigate(`/postmortems/${pm.id}`);
+                  } finally {
+                    setActionLoading(false);
+                  }
+                }}
+              >
+                <FileText className="w-3.5 h-3.5 mr-1.5" /> Create Postmortem
+              </Button>
+            )}
             {!isResolved && !isAcknowledged && (
               <Button
                 variant="outline"
@@ -207,6 +258,122 @@ export function IncidentDetailsPage() {
           </p>
         </div>
       </div>
+
+      {/* Blast Radius & Probable Origin */}
+      {(incident.probableOriginReason || (incident.impactedServices && incident.impactedServices.length > 0)) && (
+        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center">
+              <Flame className="w-4 h-4 mr-2 text-amber-500" />
+              Dependency Blast Radius & Probable Origin
+              <span className="ml-2 px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                {incident.impactCount ?? incident.impactedServices?.length ?? 0} impacted
+              </span>
+            </h3>
+            <Link
+              to={`${ROUTES.DEPENDENCIES}?at=${encodeURIComponent(
+                new Date(incident.detectedAt || incident.createdAt).toISOString()
+              )}${incident.serviceId ? `&focus=${incident.serviceId}` : ''}`}
+              className="inline-flex items-center text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+            >
+              Replay Dependency Map at Incident Time <ExternalLink className="w-3.5 h-3.5 ml-1" />
+            </Link>
+          </div>
+
+          {incident.probableOriginReason && (
+            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-xs">
+              <span className="font-bold text-amber-800 dark:text-amber-300">
+                Probable Origin: {incident.probableOriginReason.serviceName}
+              </span>
+              <p className="text-amber-700 dark:text-amber-400 mt-0.5">
+                {incident.probableOriginReason.reasoning}
+              </p>
+            </div>
+          )}
+
+          {Array.isArray(incident.links) && incident.links.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Suspected Changes &amp; Linked Resources
+              </p>
+              <div className="space-y-2">
+                {incident.links.map((lnk) => (
+                  <div
+                    key={lnk.id}
+                    className="p-3 rounded-xl border border-violet-200 dark:border-violet-800/60 bg-violet-50/50 dark:bg-violet-950/20 flex items-center justify-between text-xs"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant={lnk.type === 'SUSPECTED_CHANGE' ? 'warning' : 'default'}>
+                          {lnk.metadata?.label || lnk.type}
+                        </Badge>
+                        <span className="font-semibold text-slate-900 dark:text-slate-100">{lnk.title}</span>
+                      </div>
+                      {lnk.metadata?.note && (
+                        <p className="text-slate-500 mt-1">{lnk.metadata.note}</p>
+                      )}
+                    </div>
+                    {lnk.deploymentId ? (
+                      <Link
+                        to={`/deployments/${lnk.deploymentId}`}
+                        className="text-violet-600 font-semibold hover:underline flex items-center gap-1 shrink-0 ml-3"
+                      >
+                        Inspect <ExternalLink className="w-3 h-3" />
+                      </Link>
+                    ) : lnk.url ? (
+                      <a
+                        href={lnk.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-violet-600 font-semibold hover:underline flex items-center gap-1 shrink-0 ml-3"
+                      >
+                        Open <ExternalLink className="w-3 h-3" />
+                      </a>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {Array.isArray(incident.impactedServices) && incident.impactedServices.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Impacted Upstream Services
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                {incident.impactedServices.map((imp) => (
+                  <div
+                    key={imp.serviceId}
+                    className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 flex flex-col justify-between"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                        {imp.name}
+                      </span>
+                      <div className="flex items-center space-x-1.5">
+                        <Badge variant={imp.strength === 'HARD' ? 'danger' : 'warning'}>
+                          {imp.strength}
+                        </Badge>
+                        <Badge variant="secondary">{imp.criticality}</Badge>
+                        <span className="text-[10px] text-slate-400">depth {imp.depth}</span>
+                      </div>
+                    </div>
+                    {Array.isArray(imp.path) && imp.path.length > 0 && (
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 truncate">
+                        Path: {imp.path.map((e) => `${e.fromServiceName} → ${e.toServiceName}`).join(' · ')}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* AI Investigation Copilot & Plain Evidence Pack */}
+      <IncidentCopilotPanel incidentId={incidentId} />
 
       {/* Main 2-Col Grid: Timeline & Investigation Comments */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -300,6 +467,74 @@ export function IncidentDetailsPage() {
                 <Send className="w-3.5 h-3.5" />
               </Button>
             </form>
+          </div>
+        </div>
+      </div>
+
+      {/* Correlated OpenTelemetry Traces & Logs */}
+      <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+          <h4 className="text-xs font-semibold text-slate-900 dark:text-slate-100 uppercase tracking-wider flex items-center gap-1.5">
+            <Activity className="w-4 h-4 text-indigo-500" />
+            Correlated Traces &amp; Error Logs
+          </h4>
+          <Link to={ROUTES.LOGS} className="text-xs text-indigo-600 hover:underline">
+            Open Logs Explorer
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <h5 className="text-xs font-semibold text-slate-500 uppercase">
+              Correlated Traces ({telemetry.correlatedTraces?.length || 0})
+            </h5>
+            {(telemetry.correlatedTraces || []).length === 0 ? (
+              <p className="text-xs text-slate-400">No correlated traces in this incident window.</p>
+            ) : (
+              telemetry.correlatedTraces.slice(0, 6).map((t) => (
+                <Link
+                  key={t.traceId}
+                  to={`/traces/${t.traceId}`}
+                  className="block p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 text-xs"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-indigo-600">{t.rootSpanName}</span>
+                    <Badge variant={t.errorCount > 0 ? 'danger' : 'success'}>
+                      {t.errorCount > 0 ? `${t.errorCount} errors` : 'OK'} • {t.durationMs}ms
+                    </Badge>
+                  </div>
+                  <div className="text-[11px] font-mono text-slate-400 mt-1">
+                    {t.traceId} • {t.services?.join(', ')}
+                  </div>
+                </Link>
+              ))
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <h5 className="text-xs font-semibold text-slate-500 uppercase">
+              Correlated Logs ({telemetry.correlatedLogs?.length || 0})
+            </h5>
+            {(telemetry.correlatedLogs || []).length === 0 ? (
+              <p className="text-xs text-slate-400">No correlated logs in this incident window.</p>
+            ) : (
+              telemetry.correlatedLogs.slice(0, 8).map((l, idx) => (
+                <div
+                  key={l.id || idx}
+                  className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 font-mono text-[11px]"
+                >
+                  <div className="flex items-center justify-between mb-0.5">
+                    <span className="font-semibold text-rose-600">{l.level} • {l.serviceName}</span>
+                    {l.traceId && (
+                      <Link to={`/traces/${l.traceId}`} className="text-indigo-600 hover:underline">
+                        trace:{l.traceId.slice(0, 8)}
+                      </Link>
+                    )}
+                  </div>
+                  <div className="text-slate-700 dark:text-slate-300 break-all">{l.message}</div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </div>

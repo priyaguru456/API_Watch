@@ -1,0 +1,269 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://apiwatch.dev/schemas/apiwatch.schema.json",
+  "title": "APIWatch Monitoring Configuration",
+  "description": "Declarative GitOps configuration (apiwatch.yml) for APIWatch groups, services, assertions, workflows, alert rules, escalation policies, SLOs, and status page components.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "description": "Schema version (must be 1)",
+      "enum": [1, "1"],
+      "default": 1
+    },
+    "sourceRepo": {
+      "type": "string",
+      "format": "uri",
+      "description": "URL of the source Git repository managing this configuration"
+    },
+    "groups": {
+      "type": "array",
+      "description": "Service groups for organizing services and workflows",
+      "items": { "$ref": "#/$defs/Group" }
+    },
+    "services": {
+      "type": "array",
+      "description": "Monitored API services and endpoints",
+      "items": { "$ref": "#/$defs/Service" }
+    },
+    "assertions": {
+      "type": "array",
+      "description": "Top-level assertions attached to services by serviceKey",
+      "items": { "$ref": "#/$defs/TopLevelAssertion" }
+    },
+    "workflows": {
+      "type": "array",
+      "description": "Multi-step synthetic HTTP workflows",
+      "items": { "$ref": "#/$defs/Workflow" }
+    },
+    "escalationPolicies": {
+      "type": "array",
+      "description": "Stepped alerting escalation policies",
+      "items": { "$ref": "#/$defs/EscalationPolicy" }
+    },
+    "alertRules": {
+      "type": "array",
+      "description": "Alert routing rules",
+      "items": { "$ref": "#/$defs/AlertRule" }
+    },
+    "slos": {
+      "type": "array",
+      "description": "Service Level Objectives (availability or latency)",
+      "items": { "$ref": "#/$defs/Slo" }
+    },
+    "statusPageComponents": {
+      "type": "array",
+      "description": "Status page components linked to services or workflows",
+      "items": { "$ref": "#/$defs/StatusPageComponent" }
+    }
+  },
+  "$defs": {
+    "ResourceKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "^[a-z0-9][a-z0-9-_]*$",
+      "description": "Stable unique key (lowercase alphanumeric, hyphens, underscores)"
+    },
+    "Group": {
+      "type": "object",
+      "required": ["key", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "$ref": "#/$defs/ResourceKey" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": ["string", "null"], "maxLength": 500 }
+      }
+    },
+    "Assertion": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["status", "latency", "header", "jsonPath", "bodyContains", "jsonSchema", "script"]
+        },
+        "target": { "type": "string", "maxLength": 255 },
+        "operator": {
+          "type": "string",
+          "enum": ["eq", "neq", "gt", "gte", "lt", "lte", "contains", "matches", "exists"]
+        },
+        "expected": {},
+        "message": { "type": "string", "maxLength": 500 }
+      }
+    },
+    "TopLevelAssertion": {
+      "allOf": [
+        { "$ref": "#/$defs/Assertion" },
+        {
+          "type": "object",
+          "required": ["key", "serviceKey", "type"],
+          "properties": {
+            "key": { "$ref": "#/$defs/ResourceKey" },
+            "serviceKey": { "$ref": "#/$defs/ResourceKey" }
+          }
+        }
+      ]
+    },
+    "Service": {
+      "type": "object",
+      "required": ["key", "name", "url"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "$ref": "#/$defs/ResourceKey" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 2048 },
+        "method": {
+          "type": "string",
+          "enum": ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"],
+          "default": "GET"
+        },
+        "groupKey": { "oneOf": [{ "$ref": "#/$defs/ResourceKey" }, { "type": "null" }] },
+        "headers": {
+          "type": ["object", "null"],
+          "additionalProperties": { "type": "string" }
+        },
+        "query": {
+          "type": ["object", "null"],
+          "additionalProperties": { "type": "string" }
+        },
+        "body": {},
+        "authType": {
+          "type": "string",
+          "enum": ["none", "apiKey", "bearer", "basic", "oauth2", "custom"],
+          "default": "none"
+        },
+        "credentials": {
+          "type": ["object", "null"],
+          "description": "Use ${secrets.SECRET_NAME} references; never commit plaintext secrets"
+        },
+        "expectedStatus": { "type": "integer", "minimum": 100, "maximum": 599, "default": 200 },
+        "timeout": { "type": "integer", "minimum": 1, "maximum": 120, "default": 30 },
+        "interval": { "type": "integer", "minimum": 10, "maximum": 86400, "default": 60 },
+        "retries": { "type": "integer", "minimum": 0, "maximum": 10, "default": 0 },
+        "tags": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 64 } },
+        "owner": { "type": ["string", "null"], "maxLength": 120 },
+        "team": { "type": ["string", "null"], "maxLength": 120 },
+        "criticality": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"], "default": "MEDIUM" },
+        "environment": { "type": "string", "enum": ["dev", "test", "staging", "prod", "preview"], "default": "prod" },
+        "regions": { "type": "array", "minItems": 1, "items": { "type": "string" }, "default": ["us-east-1"] },
+        "failureThreshold": { "type": "integer", "minimum": 1, "maximum": 20, "default": 3 },
+        "successThreshold": { "type": "integer", "minimum": 1, "maximum": 20, "default": 2 },
+        "quorumCount": { "type": "integer", "minimum": 1, "maximum": 10, "default": 1 },
+        "assertions": { "type": "array", "items": { "$ref": "#/$defs/Assertion" } }
+      }
+    },
+    "Workflow": {
+      "type": "object",
+      "required": ["key", "name", "steps"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "$ref": "#/$defs/ResourceKey" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": ["string", "null"], "maxLength": 500 },
+        "groupKey": { "oneOf": [{ "$ref": "#/$defs/ResourceKey" }, { "type": "null" }] },
+        "status": { "type": "string", "enum": ["ACTIVE", "PAUSED"], "default": "ACTIVE" },
+        "interval": { "type": "integer", "minimum": 30, "maximum": 86400, "default": 300 },
+        "timeout": { "type": "integer", "minimum": 1000, "maximum": 300000, "default": 60000 },
+        "regions": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "steps": { "type": "array", "minItems": 1, "items": { "type": "object" } },
+        "authConfig": { "type": ["object", "null"] },
+        "variables": { "type": ["object", "null"] },
+        "failureThreshold": { "type": "integer", "minimum": 1, "maximum": 20, "default": 3 },
+        "successThreshold": { "type": "integer", "minimum": 1, "maximum": 20, "default": 2 }
+      }
+    },
+    "EscalationPolicy": {
+      "type": "object",
+      "required": ["key", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "$ref": "#/$defs/ResourceKey" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": ["string", "null"], "maxLength": 500 },
+        "repeatCount": { "type": "integer", "minimum": 0, "maximum": 20, "default": 0 },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["targetId"],
+            "additionalProperties": false,
+            "properties": {
+              "stepOrder": { "type": "integer", "minimum": 1, "default": 1 },
+              "delayMinutes": { "type": "integer", "minimum": 0, "maximum": 1440, "default": 0 },
+              "targetType": { "type": "string", "enum": ["USER", "SCHEDULE", "CHANNEL"], "default": "CHANNEL" },
+              "targetId": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "AlertRule": {
+      "type": "object",
+      "required": ["key", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "$ref": "#/$defs/ResourceKey" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": ["string", "null"], "maxLength": 500 },
+        "isEnabled": { "type": "boolean", "default": true },
+        "serviceKeys": { "type": "array", "items": { "$ref": "#/$defs/ResourceKey" } },
+        "serviceIds": { "type": "array", "items": { "type": "string" } },
+        "environments": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["dev", "test", "staging", "prod", "preview"] }
+        },
+        "severities": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "SEV1", "SEV2", "SEV3", "SEV4"] }
+        },
+        "team": { "type": ["string", "null"], "maxLength": 120 },
+        "channelIds": { "type": "array", "items": { "type": "string" } },
+        "escalationPolicyKey": { "oneOf": [{ "$ref": "#/$defs/ResourceKey" }, { "type": "null" }] },
+        "escalationPolicyId": { "type": ["string", "null"] },
+        "quietHours": { "type": ["object", "null"] }
+      }
+    },
+    "Slo": {
+      "type": "object",
+      "required": ["key", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "$ref": "#/$defs/ResourceKey" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": ["string", "null"], "maxLength": 500 },
+        "serviceKey": { "oneOf": [{ "$ref": "#/$defs/ResourceKey" }, { "type": "null" }] },
+        "serviceId": { "type": ["string", "null"] },
+        "sliType": { "type": "string", "enum": ["availability", "latency"], "default": "availability" },
+        "target": { "type": "number", "minimum": 50, "maximum": 100, "default": 99.9 },
+        "latencyThresholdMs": { "type": ["integer", "null"], "minimum": 1, "maximum": 60000 },
+        "windowType": { "type": "string", "enum": ["rolling", "calendar"], "default": "rolling" },
+        "windowDays": { "type": "integer", "minimum": 1, "maximum": 365, "default": 30 }
+      }
+    },
+    "StatusPageComponent": {
+      "type": "object",
+      "required": ["key", "statusPageSlug", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "$ref": "#/$defs/ResourceKey" },
+        "statusPageSlug": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": ["string", "null"], "maxLength": 500 },
+        "serviceKey": { "oneOf": [{ "$ref": "#/$defs/ResourceKey" }, { "type": "null" }] },
+        "serviceId": { "type": ["string", "null"] },
+        "workflowKey": { "oneOf": [{ "$ref": "#/$defs/ResourceKey" }, { "type": "null" }] },
+        "workflowId": { "type": ["string", "null"] },
+        "groupKey": { "oneOf": [{ "$ref": "#/$defs/ResourceKey" }, { "type": "null" }] },
+        "status": {
+          "type": "string",
+          "enum": ["OPERATIONAL", "DEGRADED_PERFORMANCE", "PARTIAL_OUTAGE", "MAJOR_OUTAGE", "UNDER_MAINTENANCE"],
+          "default": "OPERATIONAL"
+        },
+        "showUptime": { "type": "boolean", "default": true },
+        "order": { "type": "integer", "minimum": 0, "default": 0 }
+      }
+    }
+  }
+}

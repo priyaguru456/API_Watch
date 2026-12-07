@@ -40,6 +40,7 @@ export function PublicStatusViewPage() {
 
   // Hovered day tooltip for 90-day bar
   const [hoveredBar, setHoveredBar] = useState(null); // { compId, day }
+  const [publicPostmortems, setPublicPostmortems] = useState([]);
 
   async function loadStatusPage(pwd = null) {
     setIsLoading(true);
@@ -53,6 +54,14 @@ export function PublicStatusViewPage() {
       } else {
         setIsProtected(false);
         setData(res);
+        fetch(`/api/v1/public/status/${encodeURIComponent(slug)}/postmortems`, {
+          headers: pwd ? { 'X-Status-Page-Password': pwd } : {},
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((json) => {
+            if (json?.postmortems) setPublicPostmortems(json.postmortems);
+          })
+          .catch(() => {});
       }
     } catch (err) {
       if (err.message?.includes('Password') || err.message?.includes('401')) {
@@ -357,6 +366,36 @@ export function PublicStatusViewPage() {
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* Public Postmortems */}
+        {publicPostmortems.length > 0 && (
+          <div className="space-y-4">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">
+              Incident Postmortems
+            </h2>
+            {publicPostmortems.map((pm) => (
+              <div
+                key={pm.id}
+                className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">{pm.title}</h3>
+                  {pm.publishedAt && (
+                    <span className="text-xs text-slate-400">
+                      {new Date(pm.publishedAt).toLocaleDateString()}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-300">{pm.summary}</p>
+                {pm.impact && (
+                  <p className="text-xs text-slate-500">
+                    <strong>Impact:</strong> {pm.impact}
+                  </p>
+                )}
+              </div>
+            ))}
           </div>
         )}
 

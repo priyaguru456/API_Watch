@@ -1,0 +1,179 @@
+[
+  {
+    "id": "eval-inc-01",
+    "knownCause": "Bad deployment v2.14.0 introduced N+1 query in checkout service",
+    "causeKeywords": ["deployment", "v2.14.0", "n+1", "checkout"],
+    "incident": { "id": "eval-inc-01", "title": "Checkout API 504 Gateway Timeout spike", "severity": "SEV1", "status": "OPEN", "serviceId": "svc-checkout" },
+    "deployments": [{ "id": "dep-1", "serviceId": "svc-checkout", "version": "v2.14.0", "environment": "PRODUCTION", "commitMessage": "Refactor order items loader", "deployedAt": "2026-12-04T10:00:00Z", "correlationScore": 95 }],
+    "failingChecks": [{ "id": "chk-1", "serviceId": "svc-checkout", "statusCode": 504, "errorType": "TIMEOUT", "errorMessage": "Upstream request timed out after 5000ms", "checkedAt": "2026-12-04T10:05:00Z" }],
+    "anomalies": [{ "id": "anom-1", "serviceId": "svc-checkout", "metricType": "p95_latency", "zScore": 4.8, "observedValue": 5200, "baselineValue": 180, "detectedAt": "2026-12-04T10:04:00Z" }]
+  },
+  {
+    "id": "eval-inc-02",
+    "knownCause": "Database connection pool exhausted on payments-db",
+    "causeKeywords": ["connection pool", "database", "exhausted", "payments"],
+    "incident": { "id": "eval-inc-02", "title": "Payments API 500 Internal Server Error", "severity": "SEV1", "status": "OPEN", "serviceId": "svc-payments" },
+    "failingChecks": [{ "id": "chk-2", "serviceId": "svc-payments", "statusCode": 500, "errorType": "DB_ERROR", "errorMessage": "FATAL: remaining connection slots are reserved", "checkedAt": "2026-12-04T09:12:00Z" }],
+    "logs": [{ "id": "log-2", "level": "ERROR", "pattern": "PG::ConnectionBad: connection pool exhausted", "message": "Timeout acquiring connection from pool (max=20)", "count": 412, "timestamp": "2026-12-04T09:11:00Z" }]
+  },
+  {
+    "id": "eval-inc-03",
+    "knownCause": "Expired TLS certificate on auth-gateway",
+    "causeKeywords": ["tls", "certificate", "expired", "auth-gateway"],
+    "incident": { "id": "eval-inc-03", "title": "Auth Gateway TLS handshake failures", "severity": "SEV1", "status": "OPEN", "serviceId": "svc-auth" },
+    "failingChecks": [{ "id": "chk-3", "serviceId": "svc-auth", "statusCode": 0, "errorType": "TLS_ERROR", "errorMessage": "CERT_HAS_EXPIRED: certificate has expired", "checkedAt": "2026-12-04T08:01:00Z" }],
+    "anomalies": [{ "id": "anom-3", "serviceId": "svc-auth", "metricType": "error_rate", "zScore": 6.2, "observedValue": 99.5, "baselineValue": 0.1, "detectedAt": "2026-12-04T08:01:30Z" }]
+  },
+  {
+    "id": "eval-inc-04",
+    "knownCause": "Downstream Stripe webhook dependency outage",
+    "causeKeywords": ["dependency", "stripe", "downstream", "outage"],
+    "incident": { "id": "eval-inc-04", "title": "Billing webhook delivery failing", "severity": "SEV2", "status": "OPEN", "serviceId": "svc-billing" },
+    "dependencies": [{ "serviceId": "svc-stripe-proxy", "serviceName": "Stripe Proxy", "direction": "downstream", "status": "DOWN", "errorRatePct": 88.2 }],
+    "failingChecks": [{ "id": "chk-4", "serviceId": "svc-billing", "statusCode": 502, "errorType": "BAD_GATEWAY", "errorMessage": "Bad Gateway from downstream Stripe Proxy", "checkedAt": "2026-12-04T07:30:00Z" }]
+  },
+  {
+    "id": "eval-inc-05",
+    "knownCause": "Redis cache stampede causing origin CPU saturation",
+    "causeKeywords": ["redis", "cache", "stampede", "saturation"],
+    "incident": { "id": "eval-inc-05", "title": "Catalog API latency spike after cache flush", "severity": "SEV2", "status": "OPEN", "serviceId": "svc-catalog" },
+    "logs": [{ "id": "log-5", "level": "WARN", "pattern": "Redis cache miss storm", "message": "Cache hit ratio dropped from 97% to 4%", "count": 1200, "timestamp": "2026-12-04T06:45:00Z" }],
+    "metricsBaseline": { "serviceId": "svc-catalog", "serviceName": "Catalog API", "currentP95Ms": 2400, "baselineP95Ms": 95, "p95DeltaPct": 2426, "currentErrorRatePct": 4.2, "baselineErrorRatePct": 0.1 }
+  },
+  {
+    "id": "eval-inc-06",
+    "knownCause": "DNS resolution failure in eu-west-1 probe region",
+    "causeKeywords": ["dns", "resolution", "eu-west-1"],
+    "incident": { "id": "eval-inc-06", "title": "EU-West-1 API unreachable", "severity": "SEV2", "status": "OPEN", "serviceId": "svc-edge" },
+    "failingChecks": [{ "id": "chk-6", "serviceId": "svc-edge", "errorType": "DNS_ENOTFOUND", "errorMessage": "getaddrinfo ENOTFOUND api.eu.example.com", "region": "eu-west-1", "checkedAt": "2026-12-04T05:15:00Z" }],
+    "anomalies": [{ "id": "anom-6", "serviceId": "svc-edge", "metricType": "availability", "zScore": 5.1, "observedValue": 20, "baselineValue": 99.99 }]
+  },
+  {
+    "id": "eval-inc-07",
+    "knownCause": "Deployment v1.9.3 misconfigured rate-limiter threshold",
+    "causeKeywords": ["deployment", "v1.9.3", "rate", "429"],
+    "incident": { "id": "eval-inc-07", "title": "Public API returning 429 Too Many Requests", "severity": "SEV2", "status": "OPEN", "serviceId": "svc-gateway" },
+    "deployments": [{ "id": "dep-7", "serviceId": "svc-gateway", "version": "v1.9.3", "commitMessage": "Tighten default rate limit to 5 req/min", "deployedAt": "2026-12-04T04:00:00Z", "correlationScore": 92 }],
+    "failingChecks": [{ "id": "chk-7", "serviceId": "svc-gateway", "statusCode": 429, "errorType": "RATE_LIMIT", "errorMessage": "Too Many Requests", "checkedAt": "2026-12-04T04:03:00Z" }]
+  },
+  {
+    "id": "eval-inc-08",
+    "knownCause": "OOMKill memory leak in worker-ingest pods",
+    "causeKeywords": ["oom", "memory", "leak", "worker"],
+    "incident": { "id": "eval-inc-08", "title": "Ingest worker restarts and 503 errors", "severity": "SEV1", "status": "OPEN", "serviceId": "svc-ingest" },
+    "logs": [{ "id": "log-8", "level": "ERROR", "pattern": "JavaScript heap out of memory (OOMKilled)", "message": "FATAL ERROR: Reached heap limit Allocation failed", "count": 19, "timestamp": "2026-12-04T03:20:00Z" }],
+    "failingChecks": [{ "id": "chk-8", "serviceId": "svc-ingest", "statusCode": 503, "errorType": "SERVICE_UNAVAILABLE", "errorMessage": "Service Unavailable", "checkedAt": "2026-12-04T03:21:00Z" }]
+  },
+  {
+    "id": "eval-inc-09",
+    "knownCause": "Schema migration locked users table",
+    "causeKeywords": ["migration", "lock", "users", "table"],
+    "incident": { "id": "eval-inc-09", "title": "User profile updates timing out", "severity": "SEV2", "status": "OPEN", "serviceId": "svc-users" },
+    "deployments": [{ "id": "dep-9", "serviceId": "svc-users", "version": "v4.2.0", "commitMessage": "ALTER TABLE users ADD COLUMN preferences", "deployedAt": "2026-12-04T02:10:00Z", "correlationScore": 90 }],
+    "logs": [{ "id": "log-9", "level": "ERROR", "pattern": "canceling statement due to lock timeout", "message": "Relation users AccessExclusiveLock blocked", "count": 78, "timestamp": "2026-12-04T02:11:00Z" }]
+  },
+  {
+    "id": "eval-inc-10",
+    "knownCause": "Kafka consumer lag causing notification delays",
+    "causeKeywords": ["kafka", "consumer", "lag", "notification"],
+    "incident": { "id": "eval-inc-10", "title": "Webhook notifications delayed >15m", "severity": "SEV3", "status": "OPEN", "serviceId": "svc-notify" },
+    "anomalies": [{ "id": "anom-10", "serviceId": "svc-notify", "metricType": "queue_lag", "zScore": 4.4, "observedValue": 95000, "baselineValue": 120 }],
+    "logs": [{ "id": "log-10", "level": "WARN", "pattern": "Kafka consumer group rebalance", "message": "Partition assignment revoked; consumer lag 95k", "count": 34 }]
+  },
+  {
+    "id": "eval-inc-11",
+    "knownCause": "JWT signing key rotation mismatch between auth and gateway",
+    "causeKeywords": ["jwt", "signing", "key", "401"],
+    "incident": { "id": "eval-inc-11", "title": "Spike in 401 Unauthorized across APIs", "severity": "SEV1", "status": "OPEN", "serviceId": "svc-gateway" },
+    "failingChecks": [{ "id": "chk-11", "serviceId": "svc-gateway", "statusCode": 401, "errorType": "AUTH_ERROR", "errorMessage": "invalid signature: kid=key-2026-12 not found" }],
+    "deployments": [{ "id": "dep-11", "serviceId": "svc-auth", "version": "v3.1.0", "commitMessage": "Rotate JWT signing key to key-2026-12", "correlationScore": 88 }]
+  },
+  {
+    "id": "eval-inc-12",
+    "knownCause": "Disk full on analytics-clickhouse volume",
+    "causeKeywords": ["disk", "full", "space", "clickhouse"],
+    "incident": { "id": "eval-inc-12", "title": "Analytics ingestion returning 507/500", "severity": "SEV2", "status": "OPEN", "serviceId": "svc-analytics" },
+    "logs": [{ "id": "log-12", "level": "ERROR", "pattern": "ENOSPC: no space left on device", "message": "Write failed on /var/lib/clickhouse: ENOSPC", "count": 203 }],
+    "failingChecks": [{ "id": "chk-12", "serviceId": "svc-analytics", "statusCode": 500, "errorType": "DISK_FULL", "errorMessage": "Storage write failed" }]
+  },
+  {
+    "id": "eval-inc-13",
+    "knownCause": "BGP/CDN edge routing degradation in ap-southeast-1",
+    "causeKeywords": ["cdn", "routing", "ap-southeast-1", "latency"],
+    "incident": { "id": "eval-inc-13", "title": "High latency from Singapore probes", "severity": "SEV3", "status": "OPEN", "serviceId": "svc-cdn" },
+    "metricsBaseline": { "serviceId": "svc-cdn", "serviceName": "Edge CDN", "currentP95Ms": 1850, "baselineP95Ms": 45, "p95DeltaPct": 4011 },
+    "anomalies": [{ "id": "anom-13", "serviceId": "svc-cdn", "metricType": "p95_latency", "zScore": 5.5, "observedValue": 1850, "baselineValue": 45 }]
+  },
+  {
+    "id": "eval-inc-14",
+    "knownCause": "gRPC deadline exceeded between orders and inventory",
+    "causeKeywords": ["grpc", "deadline", "inventory", "orders"],
+    "incident": { "id": "eval-inc-14", "title": "Order creation failing with 504", "severity": "SEV2", "status": "OPEN", "serviceId": "svc-orders" },
+    "dependencies": [{ "serviceId": "svc-inventory", "serviceName": "Inventory Service", "direction": "downstream", "status": "DEGRADED", "latencyMs": 4200 }],
+    "traces": [{ "traceId": "tr-14", "spanName": "grpc.Inventory/Reserve", "serviceName": "svc-inventory", "durationMs": 4210, "statusCode": 504, "error": "DEADLINE_EXCEEDED" }]
+  },
+  {
+    "id": "eval-inc-15",
+    "knownCause": "CORS header stripped by proxy deploy v5.0.1",
+    "causeKeywords": ["cors", "proxy", "v5.0.1", "deployment"],
+    "incident": { "id": "eval-inc-15", "title": "Web dashboard API calls blocked by CORS", "severity": "SEV2", "status": "OPEN", "serviceId": "svc-proxy" },
+    "deployments": [{ "id": "dep-15", "serviceId": "svc-proxy", "version": "v5.0.1", "commitMessage": "Clean up response headers in nginx.conf", "correlationScore": 91 }],
+    "failingChecks": [{ "id": "chk-15", "serviceId": "svc-proxy", "statusCode": 403, "errorType": "ASSERTION_FAILED", "errorMessage": "Missing Access-Control-Allow-Origin header" }]
+  },
+  {
+    "id": "eval-inc-16",
+    "knownCause": "Thread pool starvation due to synchronous PDF generation",
+    "causeKeywords": ["thread pool", "starvation", "pdf", "latency"],
+    "incident": { "id": "eval-inc-16", "title": "SLA Report API unresponsive", "severity": "SEV3", "status": "OPEN", "serviceId": "svc-reports" },
+    "logs": [{ "id": "log-16", "level": "WARN", "pattern": "Worker thread pool saturated", "message": "All 16 worker threads blocked in renderPdfSync", "count": 55 }],
+    "metricsBaseline": { "serviceId": "svc-reports", "serviceName": "Reports API", "currentP95Ms": 9800, "baselineP95Ms": 320, "p95DeltaPct": 2962 }
+  },
+  {
+    "id": "eval-inc-17",
+    "knownCause": "S3 bucket IAM policy change broke artifact uploads",
+    "causeKeywords": ["s3", "iam", "403", "access denied"],
+    "incident": { "id": "eval-inc-17", "title": "Media upload service returning 403", "severity": "SEV2", "status": "OPEN", "serviceId": "svc-media" },
+    "logs": [{ "id": "log-17", "level": "ERROR", "pattern": "S3 AccessDenied", "message": "AccessDenied: User is not authorized to perform s3:PutObject", "count": 144 }],
+    "failingChecks": [{ "id": "chk-17", "serviceId": "svc-media", "statusCode": 403, "errorType": "FORBIDDEN", "errorMessage": "Upload rejected by storage backend" }]
+  },
+  {
+    "id": "eval-inc-18",
+    "knownCause": "Circuit breaker tripped on search-elasticsearch",
+    "causeKeywords": ["circuit breaker", "elasticsearch", "search"],
+    "incident": { "id": "eval-inc-18", "title": "Product search returning degraded 503", "severity": "SEV2", "status": "OPEN", "serviceId": "svc-search" },
+    "logs": [{ "id": "log-18", "level": "ERROR", "pattern": "CircuitBreakerOpenException", "message": "Circuit breaker 'elasticsearch-cluster' is OPEN", "count": 620 }],
+    "dependencies": [{ "serviceId": "svc-es", "serviceName": "Elasticsearch Cluster", "direction": "downstream", "status": "DOWN" }]
+  },
+  {
+    "id": "eval-inc-19",
+    "knownCause": "Feature flag rollout enabled broken recommendation model",
+    "causeKeywords": ["feature flag", "recommendation", "500"],
+    "incident": { "id": "eval-inc-19", "title": "Recommendations endpoint throwing TypeError", "severity": "SEV3", "status": "OPEN", "serviceId": "svc-reco" },
+    "events": [{ "id": "ev-19", "type": "CONFIG_CHANGE", "message": "Feature flag reco_v2_enabled set to 100%", "createdAt": "2026-12-04T01:00:00Z" }],
+    "failingChecks": [{ "id": "chk-19", "serviceId": "svc-reco", "statusCode": 500, "errorType": "RUNTIME_ERROR", "errorMessage": "TypeError: Cannot read properties of undefined (reading 'score')" }]
+  },
+  {
+    "id": "eval-inc-20",
+    "knownCause": "Webhook retry storm amplified traffic 10x",
+    "causeKeywords": ["retry storm", "webhook", "traffic"],
+    "incident": { "id": "eval-inc-20", "title": "Webhook dispatcher overloaded", "severity": "SEV2", "status": "OPEN", "serviceId": "svc-webhooks" },
+    "anomalies": [{ "id": "anom-20", "serviceId": "svc-webhooks", "metricType": "request_rate", "zScore": 7.1, "observedValue": 12000, "baselineValue": 1100 }],
+    "logs": [{ "id": "log-20", "level": "WARN", "pattern": "Exponential backoff disabled; immediate retry", "message": "Retrying failed webhook delivery immediately", "count": 8900 }]
+  },
+  {
+    "id": "eval-inc-21",
+    "knownCause": "TLS 1.2 deprecation broke legacy partner client",
+    "causeKeywords": ["tls", "legacy", "handshake"],
+    "incident": { "id": "eval-inc-21", "title": "Partner API TLS alert handshake failure", "severity": "SEV3", "status": "OPEN", "serviceId": "svc-partner" },
+    "deployments": [{ "id": "dep-21", "serviceId": "svc-partner", "version": "v2.0.0", "commitMessage": "Enforce TLS 1.3 minimum on ingress", "correlationScore": 87 }],
+    "logs": [{ "id": "log-21", "level": "ERROR", "pattern": "SSL_do_handshake() failed: unsupported protocol", "message": "Client offered TLS 1.2 only", "count": 41 }]
+  },
+  {
+    "id": "eval-inc-22",
+    "knownCause": "Deadlock in batch settlement cron job",
+    "causeKeywords": ["deadlock", "settlement", "cron"],
+    "incident": { "id": "eval-inc-22", "title": "Nightly settlement job failed with deadlock", "severity": "SEV2", "status": "OPEN", "serviceId": "svc-settlement" },
+    "logs": [{ "id": "log-22", "level": "ERROR", "pattern": "ERROR: deadlock detected", "message": "Process 4122 waits for ShareLock on transaction 99812", "count": 12 }],
+    "similarIncidents": [{ "id": "inc-old-22", "title": "Previous settlement deadlock", "rootCause": "Deadlock in batch settlement cron job", "similarityScore": 0.89 }]
+  }
+]

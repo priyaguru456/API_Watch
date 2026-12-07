@@ -1,5 +1,53 @@
+import crypto from 'node:crypto';
 import { prisma } from '@apiwatch/db';
 import { redactSensitiveData } from '@apiwatch/shared';
+
+/**
+ * Deterministic JSON serialization with sorted object keys for hash stability.
+ * @param {any} value
+ * @returns {string}
+ */
+export function canonicalJson(value) {
+  if (value === null || value === undefined) return 'null';
+  if (value instanceof Date) return JSON.stringify(value.toISOString());
+  if (Array.isArray(value)) {
+    return `[${value.map((v) => canonicalJson(v)).join(',')}]`;
+  }
+  if (typeof value === 'object') {
+    const keys = Object.keys(value).sort();
+    const parts = [];
+    for (const k of keys) {
+      if (value[k] === undefined) continue;
+      parts.push(`${JSON.stringify(k)}:${canonicalJson(value[k])}`);
+    }
+    return `{${parts.join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
+/**
+ * Computes the SHA-256 hash for an audit log entry in the tamper-evident chain.
+ * @param {object} entry
+ * @returns {string}
+ */
+export function computeAuditEntryHash(entry) {
+  const payload = {
+    organizationId: entry.organizationId,
+    sequence: entry.sequence ?? 0,
+    prevHash: entry.prevHash || 'GENESIS',
+    userId: entry.userId || null,
+    action: entry.action,
+    entityType: entry.entityType,
+    entityId: entry.entityId || null,
+    ipAddress: entry.ipAddress || null,
+    userAgent: entry.userAgent || null,
+    before: entry.before ?? null,
+    after: entry.after ?? null,
+    details: entry.details ?? null,
+    createdAt: entry.createdAt ? new Date(entry.createdAt).toISOString() : null,
+  };
+  return crypto.createHash('sha256').update(canonicalJson(payload)).digest('hex');
+}
 
 /**
  * Formats an AuditLog model instance for API responses.
@@ -24,6 +72,9 @@ export function formatAuditLogResponse(log) {
     before: log.before,
     after: log.after,
     details: log.details,
+    sequence: log.sequence ?? 0,
+    prevHash: log.prevHash || null,
+    hash: log.hash || null,
     createdAt: log.createdAt,
   };
 }
@@ -146,6 +197,43 @@ export class AuditService {
 
     const resolvedIp = ipAddress || req?.ip || req?.headers?.['x-forwarded-for'];
     const resolvedUserAgent = userAgent || req?.headers?.['user-agent'];
+    const redactedBefore = before ? redactSensitiveData(before) : null;
+    const redactedAfter = after ? redactSensitiveData(after) : null;
+    const redactedDetails = details ? redactSensitiveData(details) : null;
+    const createdAt = new Date();
+
+    let latest = null;
+    if (typeof this.db.auditLog.findFirst === 'function') {
+      latest = await this.db.auditLog.findFirst({
+        where: { organizationId },
+        orderBy: { sequence: 'desc' },
+      });
+    } else {
+      const recent = await this.db.auditLog.findMany({
+        where: { organizationId },
+        orderBy: { sequence: 'desc' },
+        take: 1,
+      });
+      latest = recent[0] || null;
+    }
+
+    const sequence = (latest?.sequence || 0) + 1;
+    const prevHash = latest?.hash || 'GENESIS';
+    const hash = computeAuditEntryHash({
+      organizationId,
+      sequence,
+      prevHash,
+      userId: resolvedActorId,
+      action,
+      entityType: resolvedEntityType,
+      entityId: resolvedEntityId,
+      ipAddress: resolvedIp || null,
+      userAgent: resolvedUserAgent || null,
+      before: redactedBefore,
+      after: redactedAfter,
+      details: redactedDetails,
+      createdAt,
+    });
 
     return this.db.auditLog.create({
       data: {
@@ -156,11 +244,110 @@ export class AuditService {
         entityId: resolvedEntityId,
         ipAddress: resolvedIp || null,
         userAgent: resolvedUserAgent || null,
-        before: before ? redactSensitiveData(before) : null,
-        after: after ? redactSensitiveData(after) : null,
-        details: details ? redactSensitiveData(details) : null,
+        before: redactedBefore,
+        after: redactedAfter,
+        details: redactedDetails,
+        sequence,
+        prevHash,
+        hash,
+        createdAt,
       },
     });
+  }
+
+  /**
+   * Verifies the cryptographic hash chain for an organization's audit logs.
+   * @param {string} organizationId
+   * @returns {Promise<{ valid: boolean, organizationId: string, checkedCount: number, latestSequence: number, latestHash: string|null, brokenAtSequence?: number, brokenEntryId?: string, reason?: string }>}
+   */
+  async verifyChain(organizationId) {
+    if (!organizationId) {
+      throw new Error('organizationId is required to verify audit chain');
+    }
+
+    const logs = await this.db.auditLog.findMany({
+      where: { organizationId },
+      orderBy: { sequence: 'asc' },
+      take: 100000,
+    });
+
+    if (logs.length === 0) {
+      return {
+        valid: true,
+        organizationId,
+        checkedCount: 0,
+        latestSequence: 0,
+        latestHash: null,
+      };
+    }
+
+    let prevEntry = null;
+    for (const entry of logs) {
+      if (!entry.hash) {
+        return {
+          valid: false,
+          organizationId,
+          checkedCount: logs.length,
+          latestSequence: logs[logs.length - 1].sequence || 0,
+          latestHash: logs[logs.length - 1].hash || null,
+          brokenAtSequence: entry.sequence,
+          brokenEntryId: entry.id,
+          reason: 'Missing hash on audit entry',
+        };
+      }
+
+      if (prevEntry) {
+        if (entry.prevHash !== prevEntry.hash) {
+          return {
+            valid: false,
+            organizationId,
+            checkedCount: logs.length,
+            latestSequence: logs[logs.length - 1].sequence || 0,
+            latestHash: logs[logs.length - 1].hash || null,
+            brokenAtSequence: entry.sequence,
+            brokenEntryId: entry.id,
+            reason: `prevHash mismatch at sequence ${entry.sequence}`,
+          };
+        }
+        if (entry.sequence !== prevEntry.sequence + 1) {
+          return {
+            valid: false,
+            organizationId,
+            checkedCount: logs.length,
+            latestSequence: logs[logs.length - 1].sequence || 0,
+            latestHash: logs[logs.length - 1].hash || null,
+            brokenAtSequence: entry.sequence,
+            brokenEntryId: entry.id,
+            reason: `Sequence gap at sequence ${entry.sequence}`,
+          };
+        }
+      }
+
+      const expectedHash = computeAuditEntryHash(entry);
+      if (entry.hash !== expectedHash) {
+        return {
+          valid: false,
+          organizationId,
+          checkedCount: logs.length,
+          latestSequence: logs[logs.length - 1].sequence || 0,
+          latestHash: logs[logs.length - 1].hash || null,
+          brokenAtSequence: entry.sequence,
+          brokenEntryId: entry.id,
+          reason: `Hash tamper detected at sequence ${entry.sequence}`,
+        };
+      }
+
+      prevEntry = entry;
+    }
+
+    const last = logs[logs.length - 1];
+    return {
+      valid: true,
+      organizationId,
+      checkedCount: logs.length,
+      latestSequence: last.sequence,
+      latestHash: last.hash,
+    };
   }
 
   async log(params) {

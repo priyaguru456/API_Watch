@@ -1,0 +1,36 @@
+name: APIWatch Monitoring Sync
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apiwatch.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apiwatch.yml'
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: APIWatch Plan / Apply
+        uses: apiwatch/apiwatch-action@v1
+        with:
+          api-key: ${{ secrets.APIWATCH_API_KEY }}
+          api-url: https://api.apiwatch.dev/v1
+          config-file: apiwatch.yml
+          mode: auto
+          prune: 'true'
+          deploy-marker: 'true'
+          service: payments-api
+          version: ${{ github.sha }}
+          environment: prod
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+        env:
+          PAYMENT_TOKEN: ${{ secrets.PAYMENT_TOKEN }}

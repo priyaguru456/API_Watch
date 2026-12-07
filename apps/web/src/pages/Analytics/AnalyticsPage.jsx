@@ -23,6 +23,8 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { analyticsApi } from '../../services/analytics.api.js';
+import { useDeployments } from '../../hooks/useDeployments.js';
+import { DeploymentMarkerBar, renderDeploymentReferenceLines } from '../../components/charts/DeploymentMarkers.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import { RegionHealthMap } from './components/RegionHealthMap.jsx';
 
@@ -94,6 +96,9 @@ export function AnalyticsPage() {
       return res.data?.environments || [];
     },
   });
+
+  const { data: deploymentsResp } = useDeployments({ limit: 20 });
+  const chartDeployments = deploymentsResp?.data || [];
 
   const { data: explainData } = useQuery({
     queryKey: ['analytics-explain'],
@@ -254,10 +259,16 @@ Execution Time: 0.038 ms`}
                 <Line type="monotone" dataKey="p90" stroke="#f59e0b" strokeWidth={2} dot={false} name="p90" />
                 <Line type="monotone" dataKey="p95" stroke="#ec4899" strokeWidth={2} dot={false} name="p95" />
                 <Line type="monotone" dataKey="p99" stroke="#ef4444" strokeWidth={2} dot={false} name="p99" />
+                {renderDeploymentReferenceLines({
+                  deployments: chartDeployments,
+                  chartData: percentiles,
+                  xKey: 'timestamp',
+                })}
               </LineChart>
             </ResponsiveContainer>
           )}
         </div>
+        <DeploymentMarkerBar deployments={chartDeployments} />
       </div>
 
       {/* ERROR RATE TIMELINE CHART */}
@@ -287,10 +298,16 @@ Execution Time: 0.038 ms`}
                 <YAxis stroke="#94a3b8" fontSize={12} unit="%" />
                 <Tooltip />
                 <Line type="monotone" dataKey="errorRate" stroke="#f43f5e" strokeWidth={2} dot={false} name="Error Rate %" />
+                {renderDeploymentReferenceLines({
+                  deployments: chartDeployments,
+                  chartData: errorTimeline,
+                  xKey: 'timestamp',
+                })}
               </LineChart>
             </ResponsiveContainer>
           )}
         </div>
+        <DeploymentMarkerBar deployments={chartDeployments} />
       </div>
 
       {/* TWO COLUMNS: TOP FAILING & SLOWEST */}

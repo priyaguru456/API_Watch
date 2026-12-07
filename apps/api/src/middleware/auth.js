@@ -2,6 +2,8 @@ import crypto from 'node:crypto';
 import { prisma } from '@apiwatch/db';
 import { UnauthorizedError, ForbiddenError, BadRequestError } from '@apiwatch/shared';
 import { verifyAccessToken } from '../utils/tokens.js';
+import { isIpInAllowlist, normalizeClientIp } from '../utils/security-policy.js';
+import { createOrgEntitlementMiddleware } from './entitlements.js';
 
 // Role hierarchy rank mapping: OWNER > ADMIN > ENGINEER > VIEWER
 const ROLE_RANKS = {
@@ -14,7 +16,18 @@ const ROLE_RANKS = {
 // Default permission matrix for native roles
 const DEFAULT_ROLE_PERMISSIONS = {
   OWNER: ['*'],
-  ADMIN: ['monitors:*', 'services:*', 'service_groups:*', 'members:*', 'roles:*', 'api_keys:*', 'audit:*', 'settings:*'],
+  ADMIN: [
+    'monitors:*',
+    'services:*',
+    'service_groups:*',
+    'members:*',
+    'roles:*',
+    'api_keys:*',
+    'audit:*',
+    'settings:*',
+    'deployments:*',
+    'incidents:*',
+  ],
   ENGINEER: [
     'monitors:read',
     'monitors:create',
@@ -28,10 +41,15 @@ const DEFAULT_ROLE_PERMISSIONS = {
     'service_groups:create',
     'service_groups:update',
     'service_groups:delete',
+    'deployments:read',
+    'deployments:write',
+    'incidents:read',
+    'incidents:create',
+    'incidents:update',
     'api_keys:read',
     'api_keys:create',
   ],
-  VIEWER: ['monitors:read', 'services:read', 'service_groups:read', 'members:read', 'audit:read'],
+  VIEWER: ['monitors:read', 'services:read', 'service_groups:read', 'deployments:read', 'incidents:read', 'members:read', 'audit:read'],
 };
 
 /**
@@ -83,6 +101,23 @@ export function createRequireAuthMiddleware(options = {}) {
 
         if (apiKey.expiresAt && new Date() > new Date(apiKey.expiresAt)) {
           return next(new UnauthorizedError('API key has expired'));
+        }
+
+        const apiKeyOrg =
+          apiKey.organization ||
+          (await db.organization.findUnique({ where: { id: apiKey.organizationId } }));
+        const orgAllowlist = apiKeyOrg?.ipAllowlist;
+        if (
+          Array.isArray(orgAllowlist) &&
+          orgAllowlist.length > 0 &&
+          apiKeyOrg?.enforceIpAllowlistForApiKeys !== false
+        ) {
+          const clientIp = normalizeClientIp(req);
+          if (!isIpInAllowlist(clientIp, orgAllowlist)) {
+            return next(
+              new ForbiddenError('Access denied: IP address is not in the organization allowlist')
+            );
+          }
         }
 
         // Track last-used timestamp asynchronously
@@ -141,15 +176,16 @@ export const requireAuth = createRequireAuthMiddleware();
  */
 export function createResolveOrgMiddleware(options = {}) {
   const db = options.db || prisma;
+  const enforceEntitlements = createOrgEntitlementMiddleware({ db, redis: options.redis });
 
-  return async (req, _res, next) => {
+  return async (req, res, next) => {
     if (!req.user || !req.user.id) {
       return next(new UnauthorizedError('Authentication required before organization scoping'));
     }
 
     // If request was already scoped via API key
     if (req.apiKey && req.organizationId) {
-      return next();
+      return enforceEntitlements(req, res, next);
     }
 
     const orgId =
@@ -185,6 +221,31 @@ export function createResolveOrgMiddleware(options = {}) {
         return next(new ForbiddenError('Access denied: You are not a member of this organization'));
       }
 
+      const org = membership.organization;
+      if (
+        Array.isArray(org?.ipAllowlist) &&
+        org.ipAllowlist.length > 0 &&
+        org.enforceIpAllowlistForWeb !== false
+      ) {
+        const clientIp = normalizeClientIp(req);
+        if (!isIpInAllowlist(clientIp, org.ipAllowlist)) {
+          return next(
+            new ForbiddenError('Access denied: IP address is not in the organization allowlist')
+          );
+        }
+      }
+
+      if (org?.require2FA) {
+        const userRecord = await db.user.findUnique({ where: { id: req.user.id } });
+        if (!userRecord?.totpEnabled) {
+          return next(
+            new ForbiddenError(
+              'Organization policy requires two-factor authentication (2FA) to be enabled'
+            )
+          );
+        }
+      }
+
       req.organizationId = organizationId;
       req.org = membership.organization;
       req.membership = membership;
@@ -195,7 +256,7 @@ export function createResolveOrgMiddleware(options = {}) {
       const customPerms = membership.customRole?.permissions || [];
       req.permissions = Array.from(new Set([...standardPerms, ...customPerms]));
 
-      next();
+      return enforceEntitlements(req, res, next);
     } catch (err) {
       next(err);
     }

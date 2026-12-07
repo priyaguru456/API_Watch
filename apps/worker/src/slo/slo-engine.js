@@ -1,5 +1,12 @@
 import { createEvidenceRecord } from '@apiwatch/evidence';
+import {
+  isDeploymentFrozen,
+  setDeploymentFreeze,
+  releaseDeploymentFreeze,
+} from '@apiwatch/shared';
 import { logger } from '../logger.js';
+
+export { isDeploymentFrozen, setDeploymentFreeze, releaseDeploymentFreeze };
 
 /**
  * Standard Multi-Window Multi-Burn-Rate alerting rules (Google SRE Book, Chapter 5).
@@ -351,6 +358,15 @@ export async function evaluateMultiWindowBurnAlerts(sloOrParams, maybeAggregates
         });
 
         evaluatedAlerts.push(createdAlert);
+
+        if (rule.severity === 'CRITICAL' && slo.freezeOnCritical && db?.deploymentFreeze) {
+          await setDeploymentFreeze(db, {
+            organizationId: slo.organizationId,
+            serviceId: slo.serviceId || null,
+            reason: `SLO critical burn rate (${longBurnRate}x) on ${slo.name || slo.id}`,
+            source: 'SLO_POLICY',
+          }).catch(() => {});
+        }
       } else {
         evaluatedAlerts.push(existingAlert);
       }

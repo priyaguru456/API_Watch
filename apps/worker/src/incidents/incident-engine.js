@@ -1,29 +1,66 @@
 import { logger } from '../logger.js';
+import { recordDomainEvent } from '@apiwatch/db';
+import {
+  propagateHealth,
+  computeBlastRadius,
+  rankProbableOrigins,
+  normalizeServiceStatus,
+  correlateIncidentWithDeployments,
+} from '@apiwatch/shared';
+
+const SEVERITY_ORDER = ['SEV4', 'SEV3', 'SEV2', 'SEV1'];
+
+function escalateSeverity(sev) {
+  const idx = SEVERITY_ORDER.indexOf(sev);
+  if (idx >= 0 && idx < SEVERITY_ORDER.length - 1) {
+    return SEVERITY_ORDER[idx + 1];
+  }
+  return sev;
+}
 
 /**
- * Maps service criticality and affected regional scope into standard SEV1 - SEV4.
+ * Maps service criticality and affected regional/dependency scope into standard SEV1 - SEV4.
  *
  * @param {'CRITICAL'|'HIGH'|'MEDIUM'|'LOW'} criticality
  * @param {object} [scope]
  * @param {number} [scope.regionsFailing] Number of failing regions
  * @param {number} [scope.totalRegions] Total configured regions
+ * @param {number} [scope.impactCount] Number of upstream impacted services
+ * @param {number} [scope.impactedCriticalCount] Number of impacted CRITICAL services
  * @returns {'SEV1'|'SEV2'|'SEV3'|'SEV4'}
  */
 export function calculateIncidentSeverity(criticality, scope = {}) {
-  const { regionsFailing = 1, totalRegions = 1 } = scope;
+  const {
+    regionsFailing = 1,
+    totalRegions = 1,
+    impactCount = 0,
+    impactedCriticalCount = 0,
+  } = scope;
   const isGlobalMultiRegionOutage = totalRegions > 1 && regionsFailing >= 2;
 
+  let base;
   switch (criticality) {
     case 'CRITICAL':
-      return isGlobalMultiRegionOutage ? 'SEV1' : 'SEV2';
+      base = isGlobalMultiRegionOutage ? 'SEV1' : 'SEV2';
+      break;
     case 'HIGH':
-      return isGlobalMultiRegionOutage ? 'SEV2' : 'SEV3';
+      base = isGlobalMultiRegionOutage ? 'SEV2' : 'SEV3';
+      break;
     case 'MEDIUM':
-      return 'SEV3';
+      base = 'SEV3';
+      break;
     case 'LOW':
     default:
-      return 'SEV4';
+      base = 'SEV4';
+      break;
   }
+
+  // Escalate severity if blast radius impacts a CRITICAL service or >= 5 upstream services
+  if (impactedCriticalCount >= 1 || impactCount >= 5) {
+    base = escalateSeverity(base);
+  }
+
+  return base;
 }
 
 /**
@@ -173,22 +210,124 @@ export class IncidentEngine {
       }
     }
 
-    // Update service health state in DB
-    await this.db.service.update({
-      where: { id: service.id },
-      data: {
-        status: newStatus,
-        consecutiveFailures,
-        consecutiveSuccesses,
-        lastCheckedAt: new Date(),
-      },
-    });
+    const previousOwnStatus = service.status || 'OPERATIONAL';
+
+    // Update service health state in DB (+ transactional outbox event on failure)
+    const runServiceUpdate = async (tx) => {
+      await tx.service.update({
+        where: { id: service.id },
+        data: {
+          status: newStatus,
+          consecutiveFailures,
+          consecutiveSuccesses,
+          lastCheckedAt: new Date(),
+        },
+      });
+      if (!isSuccess && consecutiveFailures >= 1) {
+        await recordDomainEvent(tx, {
+          organizationId: service.organizationId,
+          eventType: 'check.failed_n',
+          aggregateType: 'service',
+          aggregateId: service.id,
+          payload: {
+            service: {
+              id: service.id,
+              name: service.name,
+              criticality: service.criticality,
+              environment: service.environment,
+              tags: service.tags || [],
+            },
+            check: {
+              consecutiveFailures,
+              statusCode: checkResult.statusCode ?? null,
+              errorMessage: checkResult.errorMessage ?? null,
+              region: checkResult.region ?? null,
+            },
+            incident: incident ? { id: incident.id, severity: incident.severity } : undefined,
+          },
+        });
+      }
+    };
+
+    if (typeof this.db.$transaction === 'function') {
+      await this.db.$transaction(runServiceUpdate);
+    } else {
+      await runServiceUpdate(this.db);
+    }
+
+    // Propagate health across dependency graph & record status history
+    if (this.db.serviceDependency) {
+      await this.syncDependencyPropagation(service.organizationId, {
+        changedServiceId: previousOwnStatus !== newStatus ? service.id : null,
+        incidentId: incident?.id || null,
+      });
+    }
 
     return {
       serviceStatus: newStatus,
       incident,
       action,
     };
+  }
+
+  /**
+   * Recomputes effectiveStatus across the org's dependency graph and records ServiceStatusHistory.
+   */
+  async syncDependencyPropagation(
+    organizationId,
+    { changedServiceId = null, incidentId = null } = {}
+  ) {
+    try {
+      const [orgServices, orgDependencies] = await Promise.all([
+        this.db.service.findMany({ where: { organizationId } }),
+        this.db.serviceDependency.findMany({ where: { organizationId } }),
+      ]);
+      if (!orgServices || orgServices.length === 0) return;
+
+      const { results } = propagateHealth(orgServices, orgDependencies || []);
+      const svcById = new Map(orgServices.map((s) => [s.id, s]));
+      const now = new Date();
+
+      for (const res of results) {
+        const prev = svcById.get(res.serviceId);
+        if (!prev) continue;
+
+        const prevEffective = prev.effectiveStatus || normalizeServiceStatus(prev.status);
+        const effectiveChanged = prevEffective !== res.effectiveStatus;
+        const reasonChanged =
+          JSON.stringify(prev.propagationReason || null) !==
+          JSON.stringify(res.propagationReason || null);
+
+        if (effectiveChanged || reasonChanged) {
+          await this.db.service.update({
+            where: { id: res.serviceId },
+            data: {
+              effectiveStatus: res.effectiveStatus,
+              propagationReason: res.propagationReason,
+            },
+          });
+        }
+
+        if (
+          this.db.serviceStatusHistory &&
+          (effectiveChanged || res.serviceId === changedServiceId)
+        ) {
+          await this.db.serviceStatusHistory.create({
+            data: {
+              organizationId,
+              serviceId: res.serviceId,
+              ownStatus: prev.status || 'OPERATIONAL',
+              effectiveStatus: res.effectiveStatus,
+              propagationReason: res.propagationReason,
+              incidentId,
+              recordedAt: now,
+            },
+          });
+        }
+      }
+    } catch (err) {
+      logger.error({ err, organizationId }, 'Failed to sync dependency health propagation');
+    }
   }
 
   /**
@@ -225,33 +364,97 @@ export class IncidentEngine {
       return { incident: existingIncident, action: 'deduplicated' };
     }
 
+    // Compute dependency blast radius & probable origin for incident impact
+    let impactedServices = [];
+    let impactCount = 0;
+    let impactedCriticalCount = 0;
+    let probableOriginId = null;
+    let probableOriginReason = null;
+
+    if (this.db.serviceDependency) {
+      try {
+        const [orgServices, orgDependencies] = await Promise.all([
+          this.db.service.findMany({ where: { organizationId: service.organizationId } }),
+          this.db.serviceDependency.findMany({ where: { organizationId: service.organizationId } }),
+        ]);
+        const normalizedServices = orgServices.map((s) =>
+          s.id === service.id ? { ...s, status: 'DOWN' } : s
+        );
+        const blast = computeBlastRadius(service.id, normalizedServices, orgDependencies || []);
+        impactedServices = blast.impacted;
+        impactCount = blast.totalImpacted;
+        impactedCriticalCount = blast.impacted.filter((i) => i.criticality === 'CRITICAL').length;
+
+        const origin = rankProbableOrigins(normalizedServices, orgDependencies || []);
+        probableOriginId = origin.probableOrigin?.serviceId || null;
+        probableOriginReason = origin.probableOrigin || null;
+      } catch (err) {
+        logger.error({ err, serviceId: service.id }, 'Failed to compute incident blast radius');
+      }
+    }
+
     // No active incident exists: Open new incident
     const severity = calculateIncidentSeverity(service.criticality, {
       regionsFailing: failingRegions.length,
       totalRegions: (service.regions || []).length,
+      impactCount,
+      impactedCriticalCount,
     });
 
     const failureReason = checkResult.errorMessage || 'Check assertions failed';
     const title = `Service Outage: ${service.name} (${service.environment})`;
     const summary = `Service has failed ${service.failureThreshold} consecutive checks in region(s): ${failingRegions.join(', ') || checkResult.region}. Error: ${failureReason}`;
 
-    const newIncident = await this.db.incident.create({
-      data: {
-        organizationId: service.organizationId,
-        serviceId: service.id,
-        status: 'DETECTED',
-        severity,
-        title,
-        summary,
-        detectedAt: new Date(),
-        startedAt: new Date(Date.now() - (service.interval || 60) * 1000 * (service.failureThreshold || 3)),
-        metadata: {
-          triggeringCheckResultId: checkResult.id,
-          failingRegions,
-          assertionResults: checkResult.assertionResults,
+    const createIncidentTx = async (tx) => {
+      const created = await tx.incident.create({
+        data: {
+          organizationId: service.organizationId,
+          serviceId: service.id,
+          status: 'DETECTED',
+          severity,
+          title,
+          summary,
+          impactedServices,
+          impactCount,
+          probableOriginId,
+          probableOriginReason,
+          detectedAt: new Date(),
+          startedAt: new Date(Date.now() - (service.interval || 60) * 1000 * (service.failureThreshold || 3)),
+          metadata: {
+            triggeringCheckResultId: checkResult.id,
+            failingRegions,
+            assertionResults: checkResult.assertionResults,
+            impactCount,
+            probableOriginId,
+          },
         },
-      },
-    });
+      });
+      await recordDomainEvent(tx, {
+        organizationId: service.organizationId,
+        eventType: 'incident.created',
+        aggregateType: 'incident',
+        aggregateId: created.id,
+        payload: {
+          incident: {
+            id: created.id,
+            title: created.title,
+            severity: created.severity,
+            status: created.status,
+          },
+          service: {
+            id: service.id,
+            name: service.name,
+            criticality: service.criticality,
+          },
+        },
+      });
+      return created;
+    };
+
+    const newIncident =
+      typeof this.db.$transaction === 'function'
+        ? await this.db.$transaction(createIncidentTx)
+        : await createIncidentTx(this.db);
 
     // Record initial detection event
     await this.db.incidentEvent.create({
@@ -265,6 +468,11 @@ export class IncidentEngine {
         metadata: { severity },
       },
     });
+
+    await correlateIncidentWithDeployments({
+      db: this.db,
+      incident: newIncident,
+    }).catch(() => []);
 
     logger.warn(
       {
@@ -311,15 +519,37 @@ export class IncidentEngine {
     const mttdSeconds = Math.max(0, Math.round((detectedAt.getTime() - startedAt.getTime()) / 1000));
     const mttrSeconds = Math.max(0, Math.round((resolvedAt.getTime() - detectedAt.getTime()) / 1000));
 
-    const updatedIncident = await this.db.incident.update({
-      where: { id: existingIncident.id },
-      data: {
-        status: 'RESOLVED',
-        resolvedAt,
-        mttdSeconds,
-        mttrSeconds,
-      },
-    });
+    const resolveIncidentTx = async (tx) => {
+      const updated = await tx.incident.update({
+        where: { id: existingIncident.id },
+        data: {
+          status: 'RESOLVED',
+          resolvedAt,
+          mttdSeconds,
+          mttrSeconds,
+        },
+      });
+      await recordDomainEvent(tx, {
+        organizationId: service.organizationId,
+        eventType: 'incident.resolved',
+        aggregateType: 'incident',
+        aggregateId: updated.id,
+        payload: {
+          incident: {
+            id: updated.id,
+            severity: updated.severity,
+            durationMs: mttrSeconds * 1000,
+          },
+          service: { id: service.id, name: service.name },
+        },
+      });
+      return updated;
+    };
+
+    const updatedIncident =
+      typeof this.db.$transaction === 'function'
+        ? await this.db.$transaction(resolveIncidentTx)
+        : await resolveIncidentTx(this.db);
 
     // Record resolution event
     await this.db.incidentEvent.create({

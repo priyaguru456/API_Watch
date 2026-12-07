@@ -15,6 +15,7 @@
     "dev:web": "npm --workspace=@apiwatch/web run dev",
     "build": "npm run --workspaces --if-present build",
     "test": "vitest run",
+    "eval": "node eval/run-eval.js",
     "test:watch": "vitest",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -22,6 +23,7 @@
     "format:check": "prettier --check .",
     "db:generate": "npm --workspace=@apiwatch/db run generate",
     "db:push": "npm --workspace=@apiwatch/db run push",
+    "generate:client": "node scripts/generate-client.js",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down"
   },
@@ -39,7 +41,9 @@
   "author": "APIWatch Team",
   "license": "ISC",
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.20.0",
+    "@playwright/test": "^1.65.2",
     "dotenv": "^16.4.7",
     "eslint": "^9.20.0",
     "globals": "^15.15.0",

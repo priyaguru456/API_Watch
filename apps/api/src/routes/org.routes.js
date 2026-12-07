@@ -297,8 +297,14 @@ export function createOrgRouter({
       const keyPrefix = `ak_live_${secretRandom.slice(0, 6)}`;
       const keyHash = crypto.createHash('sha256').update(secretKey).digest('hex');
 
-      const expiresAt = data.expiresInDays
-        ? new Date(Date.now() + data.expiresInDays * 24 * 60 * 60 * 1000)
+      let effectiveExpiresInDays = data.expiresInDays || null;
+      const orgMaxAge = req.org?.apiKeyMaxAgeDays;
+      if (orgMaxAge && (!effectiveExpiresInDays || effectiveExpiresInDays > orgMaxAge)) {
+        effectiveExpiresInDays = orgMaxAge;
+      }
+
+      const expiresAt = effectiveExpiresInDays
+        ? new Date(Date.now() + effectiveExpiresInDays * 24 * 60 * 60 * 1000)
         : null;
 
       const apiKey = await db.apiKey.create({

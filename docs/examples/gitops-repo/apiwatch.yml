@@ -1,0 +1,95 @@
+# yaml-language-server: $schema=https://api.apiwatch.dev/v1/sync/schema.json
+version: 1
+sourceRepo: https://github.com/acme/monitoring-config
+
+groups:
+  - key: core-payments
+    name: Core Payments
+    description: Mission-critical payment processing services
+
+services:
+  - key: payments-api
+    name: Payments API
+    url: https://payments.acme.com/v1/health
+    method: GET
+    groupKey: core-payments
+    expectedStatus: 200
+    interval: 30
+    timeout: 10
+    environment: prod
+    criticality: CRITICAL
+    regions:
+      - us-east-1
+      - eu-west-1
+    headers:
+      Authorization: "Bearer ${secrets.PAYMENT_TOKEN}"
+    assertions:
+      - type: jsonPath
+        target: $.status
+        operator: eq
+        expected: healthy
+      - type: latency
+        operator: lt
+        expected: 500
+
+  - key: checkout-api
+    name: Checkout API
+    url: https://checkout.acme.com/health
+    method: GET
+    groupKey: core-payments
+    expectedStatus: 200
+    interval: 60
+    environment: prod
+
+workflows:
+  - key: payment-e2e
+    name: Payment E2E Flow
+    groupKey: core-payments
+    interval: 300
+    steps:
+      - name: Create Token
+        method: POST
+        url: https://payments.acme.com/v1/tokens
+        headers:
+          Authorization: "Bearer ${secrets.PAYMENT_TOKEN}"
+        expectedStatus: 201
+
+escalationPolicies:
+  - key: oncall-primary
+    name: Primary On-Call
+    repeatCount: 2
+    steps:
+      - stepOrder: 1
+        delayMinutes: 0
+        targetType: CHANNEL
+        targetId: slack-ops
+
+alertRules:
+  - key: payments-sev1
+    name: Payments Critical Alerts
+    isEnabled: true
+    serviceKeys:
+      - payments-api
+    environments:
+      - prod
+    severities:
+      - CRITICAL
+      - SEV1
+    escalationPolicyKey: oncall-primary
+
+slos:
+  - key: payments-slo
+    name: Payments 99.95% Availability
+    serviceKey: payments-api
+    sliType: availability
+    target: 99.95
+    windowType: rolling
+    windowDays: 30
+
+statusPageComponents:
+  - key: payments-component
+    statusPageSlug: acme-status
+    name: Payments Processing
+    serviceKey: payments-api
+    showUptime: true
+    order: 1

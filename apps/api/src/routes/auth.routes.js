@@ -34,10 +34,64 @@ import { recordAuditLog } from '../utils/audit.js';
 import { loginRateLimiter } from '../middleware/rate-limiter.js';
 import { csrfProtection } from '../middleware/csrf.js';
 import { createRequireAuthMiddleware } from '../middleware/auth.js';
+import { normalizeClientIp, validatePasswordPolicy } from '../utils/security-policy.js';
+import { UserPrivacyService } from '../services/user-privacy.service.js';
 
 export function createAuthRouter({ db = prisma } = {}) {
   const router = Router();
   const requireAuth = createRequireAuthMiddleware({ db });
+  const userPrivacyService = new UserPrivacyService({ db });
+
+  async function checkAndAlertSuspiciousLogin(user, primaryOrgId, req) {
+    if (!primaryOrgId || !db.auditLog?.findMany) return;
+    const currentIp = normalizeClientIp(req) || null;
+    const currentUa = req.headers?.['user-agent'] || null;
+    try {
+      const priorLogins = await db.auditLog.findMany({
+        where: { organizationId: primaryOrgId, userId: user.id, action: 'AUTH_LOGIN_SUCCESS' },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+      });
+      if (priorLogins.length === 0) return;
+
+      const knownIps = new Set(priorLogins.map((l) => l.ipAddress).filter(Boolean));
+      const knownUas = new Set(priorLogins.map((l) => l.userAgent).filter(Boolean));
+      const isNewIp = Boolean(currentIp && knownIps.size > 0 && !knownIps.has(currentIp));
+      const isNewUa = Boolean(currentUa && knownUas.size > 0 && !knownUas.has(currentUa));
+
+      if (isNewIp || isNewUa) {
+        await recordAuditLog({
+          db,
+          organizationId: primaryOrgId,
+          userId: user.id,
+          action: 'AUTH_SUSPICIOUS_LOGIN',
+          entityType: 'User',
+          entityId: user.id,
+          details: {
+            reason: isNewIp ? 'new_ip_address' : 'new_user_agent',
+            ipAddress: currentIp,
+            userAgent: currentUa,
+          },
+          req,
+        });
+
+        if (db.notification?.create) {
+          await db.notification.create({
+            data: {
+              organizationId: primaryOrgId,
+              userId: user.id,
+              type: 'SECURITY_ALERT',
+              title: 'Suspicious login detected',
+              message: `Login from unrecognized ${isNewIp ? `IP ${currentIp}` : 'device/browser'}`,
+              metadata: { ipAddress: currentIp, userAgent: currentUa },
+            },
+          });
+        }
+      }
+    } catch (_err) {
+      // Best-effort alerting
+    }
+  }
 
   function slugify(text) {
     const base = text
@@ -55,6 +109,7 @@ export function createAuthRouter({ db = prisma } = {}) {
   router.post('/register', async (req, res, next) => {
     try {
       const data = registerSchema.parse(req.body);
+      validatePasswordPolicy(data.password);
 
       const existingUser = await db.user.findUnique({
         where: { email: data.email },
@@ -105,6 +160,8 @@ export function createAuthRouter({ db = prisma } = {}) {
           userId: result.user.id,
           tokenHash,
           family,
+          ipAddress: normalizeClientIp(req) || null,
+          userAgent: req.headers?.['user-agent'] || null,
           expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
         },
       });
@@ -278,6 +335,7 @@ export function createAuthRouter({ db = prisma } = {}) {
       setCsrfCookie(res, csrfToken);
 
       const primaryOrgId = user.memberships?.[0]?.organizationId || null;
+      await checkAndAlertSuspiciousLogin(user, primaryOrgId, req);
       await recordAuditLog({
         db,
         organizationId: primaryOrgId,
@@ -879,6 +937,105 @@ export function createAuthRouter({ db = prisma } = {}) {
       next(err);
     }
   });
+
+  // ==========================================
+  // SESSION LIST & REVOKE
+  // ==========================================
+
+  router.get('/sessions', requireAuth, async (req, res, next) => {
+    try {
+      const sessions = await db.refreshToken.findMany({
+        where: {
+          userId: req.user.id,
+          isRevoked: false,
+          expiresAt: { gt: new Date() },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      res.status(200).json({
+        success: true,
+        sessions: sessions.map((s) => ({
+          id: s.id,
+          family: s.family,
+          ipAddress: s.ipAddress || null,
+          userAgent: s.userAgent || null,
+          lastUsedAt: s.lastUsedAt || null,
+          createdAt: s.createdAt,
+          expiresAt: s.expiresAt,
+        })),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.delete('/sessions/:sessionId', requireAuth, async (req, res, next) => {
+    try {
+      const { sessionId } = req.params;
+      const sessions = await db.refreshToken.findMany({
+        where: { userId: req.user.id },
+      });
+      const target = sessions.find((s) => s.id === sessionId);
+      if (!target) {
+        throw new UnauthorizedError('Session not found');
+      }
+      await db.refreshToken.update({
+        where: { id: sessionId },
+        data: { isRevoked: true },
+      });
+      res.status(200).json({ success: true, message: 'Session revoked' });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.delete('/sessions', requireAuth, async (req, res, next) => {
+    try {
+      const resRevoke = await db.refreshToken.updateMany({
+        where: { userId: req.user.id },
+        data: { isRevoked: true },
+      });
+      res.status(200).json({
+        success: true,
+        revokedCount: resRevoke?.count ?? 0,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // ==========================================
+  // USER DATA REQUESTS (EXPORT & PSEUDONYMIZED DELETION)
+  // ==========================================
+
+  router.get('/me/export', requireAuth, async (req, res, next) => {
+    try {
+      const data = await userPrivacyService.exportUserData(req.user.id);
+      res.status(200).json({
+        success: true,
+        export: data,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  async function deleteMeHandler(req, res, next) {
+    try {
+      const result = await userPrivacyService.deleteAndPseudonymizeUser(req.user.id, { req });
+      clearRefreshTokenCookie(res);
+      res.status(200).json({
+        success: true,
+        ...result,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  router.delete('/me', requireAuth, deleteMeHandler);
+  router.post('/me/delete', requireAuth, deleteMeHandler);
 
   return router;
 }

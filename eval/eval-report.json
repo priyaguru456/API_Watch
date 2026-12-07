@@ -1,0 +1,208 @@
+{
+  "generatedAt": "2026-12-04T06:58:23.500Z",
+  "mode": "deterministic",
+  "totalIncidents": 22,
+  "citationValidityRate": 100,
+  "hypothesisHitRate": 100,
+  "guardrailComplianceRate": 100,
+  "results": [
+    {
+      "id": "eval-inc-01",
+      "evidenceCount": 3,
+      "evidenceHash": "8c270fab8afc",
+      "citations": 5,
+      "validCitations": 5,
+      "hypothesisHit": true,
+      "guardrailCompliant": true
+    },
+    {
+      "id": "eval-inc-02",
+      "evidenceCount": 2,
+      "evidenceHash": "f3acea13cd8b",
+      "citations": 4,
+      "validCitations": 4,
+      "hypothesisHit": true,
+      "guardrailCompliant": true
+    },
+    {
+      "id": "eval-inc-03",
+      "evidenceCount": 2,
+      "evidenceHash": "4c502c496b46",
+      "citations": 4,
+      "validCitations": 4,
+      "hypothesisHit": true,
+      "guardrailCompliant": true
+    },
+    {
+      "id": "eval-inc-04",
+      "evidenceCount": 2,
+      "evidenceHash": "b2afaa067ec0",
+      "citations": 4,
+      "validCitations": 4,
+      "hypothesisHit": true,
+      "guardrailCompliant": true
+    },
+    {
+      "id": "eval-inc-05",
+      "evidenceCount": 2,
+      "evidenceHash": "0336a1058661",
+      "citations": 4,
+      "validCitations": 4,
+      "hypothesisHit": true,
+      "guardrailCompliant": true
+    },
+    {
+      "id": "eval-inc-06",
+      "evidenceCount": 2,
+      "evidenceHash": "6e4cc805268e",
+      "citations": 4,
+      "validCitations": 4,
+      "hypothesisHit": true,
+      "guardrailCompliant": true
+    },
+    {
+      "id": "eval-inc-07",
+      "evidenceCount": 2,
+      "evidenceHash": "d789d40961dc",
+      "citations": 4,
+      "validCitations": 4,
+      "hypothesisHit": true,
+      "guardrailCompliant": true
+    },
+    {
+      "id": "eval-inc-08",
+      "evidenceCount": 2,
+      "evidenceHash": "390a0ed3d2cb",
+      "citations": 4,
+      "validCitations": 4,
+      "hypothesisHit": true,
+      "guardrailCompliant": true
+    },
+    {
+      "id": "eval-inc-09",
+      "evidenceCount": 2,
+      "evidenceHash": "5fb0c6bf179d",
+      "citations": 4,
+      "validCitations": 4,
+      "hypothesisHit": true,
+      "guardrailCompliant": true
+    },
+    {
+      "id": "eval-inc-10",
+      "evidenceCount": 2,
+      "evidenceHash": "5368f7f192f8",
+      "citations": 4,
+      "validCitations": 4,
+      "hypothesisHit": true,
+      "guardrailCompliant": true
+    },
+    {
+      "id": "eval-inc-11",
+      "evidenceCount": 2,
+      "evidenceHash": "57348e8bc38f",
+      "citations": 4,
+      "validCitations": 4,
+      "hypothesisHit": true,
+      "guardrailCompliant": true
+    },
+    {
+      "id": "eval-inc-12",
+      "evidenceCount": 2,
+      "evidenceHash": "93debd928071",
+      "citations": 4,
+      "validCitations": 4,
+      "hypothesisHit": true,
+      "guardrailCompliant": true
+    },
+    {
+      "id": "eval-inc-13",
+      "evidenceCount": 2,
+      "evidenceHash": "135614aa063a",
+      "citations": 4,
+      "validCitations": 4,
+      "hypothesisHit": true,
+      "guardrailCompliant": true
+    },
+    {
+      "id": "eval-inc-14",
+      "evidenceCount": 2,
+      "evidenceHash": "44eeaf9e690e",
+      "citations": 4,
+      "validCitations": 4,
+      "hypothesisHit": true,
+      "guardrailCompliant": true
+    },
+    {
+      "id": "eval-inc-15",
+      "evidenceCount": 2,
+      "evidenceHash": "6bb102ca9314",
+      "citations": 4,
+      "validCitations": 4,
+      "hypothesisHit": true,
+      "guardrailCompliant": true
+    },
+    {
+      "id": "eval-inc-16",
+      "evidenceCount": 2,
+      "evidenceHash": "ac4efbba6bc0",
+      "citations": 4,
+      "validCitations": 4,
+      "hypothesisHit": true,
+      "guardrailCompliant": true
+    },
+    {
+      "id": "eval-inc-17",
+      "evidenceCount": 2,
+      "evidenceHash": "39f8111fb98b",
+      "citations": 4,
+      "validCitations": 4,
+      "hypothesisHit": true,
+      "guardrailCompliant": true
+    },
+    {
+      "id": "eval-inc-18",
+      "evidenceCount": 2,
+      "evidenceHash": "e79f093c4b4d",
+      "citations": 4,
+      "validCitations": 4,
+      "hypothesisHit": true,
+      "guardrailCompliant": true
+    },
+    {
+      "id": "eval-inc-19",
+      "evidenceCount": 2,
+      "evidenceHash": "bfd03fd869ae",
+      "citations": 4,
+      "validCitations": 4,
+      "hypothesisHit": true,
+      "guardrailCompliant": true
+    },
+    {
+      "id": "eval-inc-20",
+      "evidenceCount": 2,
+      "evidenceHash": "6ba42c6f06fa",
+      "citations": 4,
+      "validCitations": 4,
+      "hypothesisHit": true,
+      "guardrailCompliant": true
+    },
+    {
+      "id": "eval-inc-21",
+      "evidenceCount": 2,
+      "evidenceHash": "876267c79897",
+      "citations": 4,
+      "validCitations": 4,
+      "hypothesisHit": true,
+      "guardrailCompliant": true
+    },
+    {
+      "id": "eval-inc-22",
+      "evidenceCount": 2,
+      "evidenceHash": "27e85588615e",
+      "citations": 4,
+      "validCitations": 4,
+      "hypothesisHit": true,
+      "guardrailCompliant": true
+    }
+  ]
+}
