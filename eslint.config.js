@@ -1,9 +1,21 @@
 import js from '@eslint/js';
+import importPlugin from 'eslint-plugin-import';
 import globals from 'globals';
 
 export default [
   js.configs.recommended,
   {
+    plugins: {
+      import: importPlugin,
+    },
+    settings: {
+      'import/resolver': {
+        node: {
+          extensions: ['.js', '.mjs', '.jsx'],
+          moduleDirectory: ['node_modules', 'apps/web/node_modules'],
+        },
+      },
+    },
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
@@ -13,6 +25,8 @@ export default [
       },
     },
     rules: {
+      'import/named': 'error',
+      'import/no-unresolved': ['error', { ignore: ['^node:', '^playwright', '^@playwright/', '^vitest'] }],
       'no-unused-vars': [
         'warn',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },

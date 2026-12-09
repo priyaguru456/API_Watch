@@ -10,6 +10,7 @@ try {
   argon2Module = await import('@node-rs/argon2');
 } catch {
   try {
+    // eslint-disable-next-line import/no-unresolved
     argon2Module = await import('argon2');
   } catch {
     // Native argon2 not available, will use fallback
