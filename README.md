@@ -99,7 +99,8 @@ Verify or adjust environment variables in `.env`:
 ```ini
 PORT=5000
 DATABASE_URL=postgresql://postgres:postgrespassword@localhost:5432/apiwatch?schema=public
-REDIS_URL=redis://localhost:6379
+REDIS_URL=redis://localhost:6380
+REDIS_KEY_PREFIX=apiwatch:
 JWT_SECRET=apiwatch_dev_super_secret_jwt_key_at_least_32_characters_long
 ENCRYPTION_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 ```

@@ -4,7 +4,10 @@ import { Redis } from 'ioredis';
 
 const port = process.env.INGEST_PORT || 5001;
 const redisUrl = process.env.REDIS_URL || null;
-const redis = redisUrl ? new Redis(redisUrl, { lazyConnect: true, maxRetriesPerRequest: 2 }) : null;
+const redisKeyPrefix = process.env.REDIS_KEY_PREFIX || 'apiwatch:';
+const redis = redisUrl
+  ? new Redis(redisUrl, { keyPrefix: redisKeyPrefix, lazyConnect: true, maxRetriesPerRequest: 2 })
+  : null;
 
 const app = createIngestApp({
   db: prisma,

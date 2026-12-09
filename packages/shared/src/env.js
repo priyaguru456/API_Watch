@@ -23,7 +23,12 @@ export const envSchema = z.object({
   DATABASE_URL: z
     .string()
     .regex(/^postgres(ql)?:\/\//i, 'DATABASE_URL must be a valid PostgreSQL connection URI'),
-  REDIS_URL: z.string().regex(/^redis(s)?:\/\//i, 'REDIS_URL must be a valid Redis connection URI'),
+  // Dedicated Redis on port 6380 with apiwatch: prefix avoids colliding with any other local project on 6379.
+  REDIS_URL: z
+    .string()
+    .regex(/^redis(s)?:\/\//i, 'REDIS_URL must be a valid Redis connection URI')
+    .default('redis://localhost:6380'),
+  REDIS_KEY_PREFIX: z.string().default('apiwatch:'),
   JWT_SECRET: z
     .string()
     .min(32, 'JWT_SECRET must be at least 32 characters long for security')

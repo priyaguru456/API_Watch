@@ -10,7 +10,9 @@ let redisClient = null;
  */
 export function getRedisClient() {
   if (!redisClient) {
+    // Isolate APIWatch cache keys from any other workload sharing a Redis instance.
     redisClient = new Redis(env.REDIS_URL, {
+      keyPrefix: env.REDIS_KEY_PREFIX || 'apiwatch:',
       maxRetriesPerRequest: 3,
       retryStrategy(times) {
         const delay = Math.min(times * 100, 3000);

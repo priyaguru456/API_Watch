@@ -6,7 +6,7 @@ describe('Environment Loader (@apiwatch/shared/env)', () => {
     NODE_ENV: 'test',
     PORT: '5000',
     DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/apiwatch_test?schema=public',
-    REDIS_URL: 'redis://localhost:6379',
+    REDIS_URL: 'redis://localhost:6380',
     JWT_SECRET: 'super_secret_jwt_key_that_is_at_least_32_chars_long',
     ENCRYPTION_KEY: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
   };
@@ -19,6 +19,7 @@ describe('Environment Loader (@apiwatch/shared/env)', () => {
     expect(parsed.API_PREFIX).toBe('/api/v1');
     expect(parsed.DATABASE_URL).toBe(baseValidEnv.DATABASE_URL);
     expect(parsed.REDIS_URL).toBe(baseValidEnv.REDIS_URL);
+    expect(parsed.REDIS_KEY_PREFIX).toBe('apiwatch:');
   });
 
   it('fails validation when DATABASE_URL is not a valid postgres connection URI', () => {

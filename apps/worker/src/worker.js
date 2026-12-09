@@ -18,7 +18,9 @@ export const SERVICE_CHECKS_QUEUE = 'service-checks';
 export function createCheckWorker(options = {}) {
   const db = options.db || prisma;
   const vault = options.vault || createVaultService({ db });
-  const redisUrl = options.redisUrl || env.REDIS_URL || 'redis://localhost:6379';
+  const redisUrl = options.redisUrl || env.REDIS_URL || 'redis://localhost:6380';
+  // BullMQ joins prefix with ':' internally, so strip trailing ':' to produce apiwatch:<queue>:... keys.
+  const bullmqPrefix = (options.bullmqPrefix || env.REDIS_KEY_PREFIX || 'apiwatch:').replace(/:+$/, '') || 'apiwatch';
   const concurrency = options.concurrency || parseInt(process.env.WORKER_CONCURRENCY || '10', 10);
   const workerId = options.workerId || `worker-${process.pid}-${Date.now().toString(36)}`;
   const region = options.region || process.env.WORKER_REGION || 'us-east-1';
@@ -39,7 +41,7 @@ export function createCheckWorker(options = {}) {
   // DLQ Queue
   let dlqQueue = options.dlqQueue;
   if (!dlqQueue) {
-    dlqQueue = new Queue(DLQ_QUEUE_NAME, { connection });
+    dlqQueue = new Queue(DLQ_QUEUE_NAME, { connection, prefix: bullmqPrefix });
   }
   const dlq = new DeadLetterQueueManager({ dlqQueue });
 
@@ -83,6 +85,7 @@ export function createCheckWorker(options = {}) {
     },
     {
       connection,
+      prefix: bullmqPrefix,
       concurrency,
     }
   );

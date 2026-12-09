@@ -65,7 +65,9 @@ let automationsWorker = null;
 let driftDetector = null;
 
 export async function startWorkerService(options = {}) {
-  const redisUrl = options.redisUrl || env.REDIS_URL || 'redis://localhost:6379';
+  const redisUrl = options.redisUrl || env.REDIS_URL || 'redis://localhost:6380';
+  // BullMQ joins prefix with ':' internally, so strip trailing ':' to produce apiwatch:<queue>:... keys.
+  const bullmqPrefix = (options.bullmqPrefix || env.REDIS_KEY_PREFIX || 'apiwatch:').replace(/:+$/, '') || 'apiwatch';
   redisConnection = options.connection || new Redis(redisUrl, {
     maxRetriesPerRequest: null,
     enableReadyCheck: false,
@@ -73,6 +75,7 @@ export async function startWorkerService(options = {}) {
 
   const queue = options.queue || new Queue(SERVICE_CHECKS_QUEUE, {
     connection: redisConnection,
+    prefix: bullmqPrefix,
   });
 
   // 1. Leader election for the scheduler
@@ -101,7 +104,10 @@ export async function startWorkerService(options = {}) {
 
   // 4. Transactional Outbox Relay & Automation Worker
   const db = options.db || prisma;
-  const automationsQueue = new Queue(AUTOMATIONS_QUEUE, { connection: redisConnection });
+  const automationsQueue = new Queue(AUTOMATIONS_QUEUE, {
+    connection: redisConnection,
+    prefix: bullmqPrefix,
+  });
   const automationEngine = new AutomationEngine({ db });
   outboxRelay = new OutboxRelay({
     db,
@@ -118,7 +124,7 @@ export async function startWorkerService(options = {}) {
       }
       return null;
     },
-    { connection: redisConnection, concurrency: 5 }
+    { connection: redisConnection, prefix: bullmqPrefix, concurrency: 5 }
   );
 
   // 5. GitOps Drift Detector (checks CODE-managed resources against syncHash)
