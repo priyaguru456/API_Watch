@@ -281,7 +281,7 @@ describe('Regional Probes, Quorum Rules & Advanced Security Checks', () => {
       expect(outcome.errorMessage).toContain('is not verified for organization');
 
       // Check that failure was recorded with OWNERSHIP_NOT_VERIFIED
-      const checkResult = await db.checkResult.findUnique({ where: { id: outcome.checkResultId } });
+      const checkResult = await db.checkResult.findFirst({ where: { id: outcome.checkResultId } });
       expect(checkResult.errorType).toBe('OWNERSHIP_NOT_VERIFIED');
     });
 

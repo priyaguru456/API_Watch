@@ -7,6 +7,46 @@ on:
     branches: [main]
 
 jobs:
+  db-migrations-and-rls:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgrespassword
+          POSTGRES_DB: apiwatch_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5432/apiwatch_test?schema=public
+      MIGRATOR_DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5432/apiwatch_test?schema=public
+      SHADOW_DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5432/apiwatch_shadow?schema=public
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - name: Create shadow database for drift check
+        run: |
+          PGPASSWORD=postgrespassword psql -h localhost -U postgres -d apiwatch_test -c "CREATE DATABASE apiwatch_shadow;"
+      - name: Apply all migrations to empty database
+        run: npm run db:deploy
+      - name: Run idempotent seeds
+        run: npm run db:seed
+      - name: Check schema drift (migrate diff must be empty)
+        run: npm run db:drift
+      - name: Run real-Postgres RLS & partition coverage tests
+        run: npx vitest run packages/db/src/__tests__/rls-postgres.test.js
+
   test-and-eval:
     runs-on: ubuntu-latest
     steps:
