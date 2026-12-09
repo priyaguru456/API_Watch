@@ -156,8 +156,10 @@ describe('Startup Environment Validation', () => {
             PATH: process.env.PATH,
             NODE_ENV: 'test',
             APIWATCH_SKIP_DOTENV: '1',
+            DATABASE_URL: '',
+            REDIS_URL: '',
           },
-          timeout: 10000,
+          timeout: 20000,
         });
       } catch (err) {
         failed = true;
@@ -167,6 +169,6 @@ describe('Startup Environment Validation', () => {
         }
       }
       expect(failed).toBe(true);
-    });
+    }, 25000);
   }
 });

@@ -138,6 +138,15 @@ npm run dev:ingest
 
 # Run React Vite frontend (starts on http://localhost:5173)
 npm run dev:web
+
+# Run Standalone Status Page service (starts on http://localhost:3002)
+npm run dev:status
+
+# Run all 5 services concurrently with prefixed logs ([api], [worker], [web], [ingest], [status])
+npm run dev:all
+
+# Verify local environment, Docker, Postgres, Redis (6380), and Prisma migrations
+npm run doctor
 ```
 
 ---
