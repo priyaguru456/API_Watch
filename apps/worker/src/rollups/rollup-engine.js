@@ -32,7 +32,9 @@ export function calculatePercentile(sortedNumbers, q) {
     return sortedNumbers[lower];
   }
 
-  return Math.round((sortedNumbers[lower] * (1 - weight) + sortedNumbers[upper] * weight) * 10) / 10;
+  return (
+    Math.round((sortedNumbers[lower] * (1 - weight) + sortedNumbers[upper] * weight) * 10) / 10
+  );
 }
 
 /**
@@ -109,6 +111,7 @@ export class RollupEngine {
 
     return `
       INSERT INTO "metric_aggregates" (
+        "id",
         "organizationId", "serviceId", "bucketResolution", "bucketStart", "bucketEnd",
         "totalChecks", "failedChecks", "successRate",
         "avgResponseTimeMs", "minResponseTimeMs", "maxResponseTimeMs",
@@ -116,6 +119,7 @@ export class RollupEngine {
         "regions", "updatedAt"
       )
       SELECT
+        gen_random_uuid()::text,
         "organizationId",
         "serviceId",
         '${resolution}' AS "bucketResolution",
@@ -238,10 +242,12 @@ export class RollupEngine {
       const totalChecks = b.total;
       const failedChecks = b.failures;
       const successChecks = totalChecks - failedChecks;
-      const successRate = totalChecks > 0 ? Math.round((successChecks / totalChecks) * 10000) / 100 : 100.0;
+      const successRate =
+        totalChecks > 0 ? Math.round((successChecks / totalChecks) * 10000) / 100 : 100.0;
 
       const sumLatency = b.latencies.reduce((acc, v) => acc + v, 0);
-      const avgResponseTimeMs = totalChecks > 0 ? Math.round((sumLatency / totalChecks) * 10) / 10 : 0;
+      const avgResponseTimeMs =
+        totalChecks > 0 ? Math.round((sumLatency / totalChecks) * 10) / 10 : 0;
       const minResponseTimeMs = b.latencies.length > 0 ? b.latencies[0] : 0;
       const maxResponseTimeMs = b.latencies.length > 0 ? b.latencies[b.latencies.length - 1] : 0;
 
@@ -353,8 +359,8 @@ export class RollupEngine {
         agg.successRate !== undefined
           ? agg.successRate
           : totalChecks > 0
-          ? Math.round(((totalChecks - failedChecks) / totalChecks) * 10000) / 100
-          : 100.0;
+            ? Math.round(((totalChecks - failedChecks) / totalChecks) * 10000) / 100
+            : 100.0;
       const downtimeMinutes = Math.round(((100 - uptimePercentage) / 100) * 1440);
 
       await this.db.uptimeDaily.upsert({

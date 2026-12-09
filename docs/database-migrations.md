@@ -22,20 +22,22 @@ npm run db:deploy
 
 ## Database Roles
 
-| Role | Privileges | Purpose |
-| --- | --- | --- |
-| `apiwatch_migrator` | Owns schema `public`, tables, sequences, and partition functions (`NOSUPERUSER NOCREATEDB NOCREATEROLE`) | Runs `db:deploy` / `db:migrate` |
-| `apiwatch_app` | `NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE`, `USAGE` on `public` (no `CREATE`), `SELECT/INSERT/UPDATE/DELETE` on tables, `EXECUTE` on helper/partition functions | Runtime connection for `apps/api` and `apps/worker` |
-| `apiwatch_readonly` | `NOSUPERUSER NOBYPASSRLS`, `SELECT` only | Read-only analytics / audit inspection |
+| Role                | Privileges                                                                                                                                                             | Purpose                                             |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `apiwatch_migrator` | Owns schema `public`, tables, sequences, and partition functions (`NOSUPERUSER NOCREATEDB NOCREATEROLE`)                                                               | Runs `db:deploy` / `db:migrate`                     |
+| `apiwatch_app`      | `NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE`, `USAGE` on `public` (no `CREATE`), `SELECT/INSERT/UPDATE/DELETE` on tables, `EXECUTE` on helper/partition functions | Runtime connection for `apps/api` and `apps/worker` |
+| `apiwatch_readonly` | `NOSUPERUSER NOBYPASSRLS`, `SELECT` only                                                                                                                               | Read-only analytics / audit inspection              |
 
 ## What Prisma Can and Cannot Manage (Partitioning & RLS)
 
 **Managed by Prisma (`schema.prisma`):**
+
 - Table columns, types, defaults, and nullability
 - Composite primary keys required by PostgreSQL declarative partitioning (`@@id([id, checkedAt])` on `CheckResult`, `@@id([id, ts])` on `LogEntry`, `@@id([id, startTs])` on `TraceSpan`)
 - Foreign keys, standard indexes, and GIN indexes (`@@index([tags], type: Gin)`)
 
 **Not expressible in `schema.prisma` (managed via raw-SQL migrations & worker):**
+
 - `PARTITION BY RANGE (...)` table declarations (`0003_partitions`)
 - Monthly child partitions (`check_results_yYYYYmMM`, `logs_yYYYYmMM`, `spans_yYYYYmMM`) created by `0003_partitions` and maintained at runtime by `PartitionManager` via `SECURITY DEFINER` functions
 - Partial indexes (e.g. `idx_check_results_failures` `WHERE "isSuccess" = false`)

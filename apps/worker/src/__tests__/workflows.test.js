@@ -87,10 +87,18 @@ describe('Multi-Step HTTP Workflows & Quorum Execution', () => {
     it('evaluates conditional execution rules correctly', () => {
       const vars = { status: 'SUCCESS', count: 5, flag: true };
 
-      expect(evaluateCondition({ variable: 'status', operator: 'equals', value: 'SUCCESS' }, vars)).toBe(true);
-      expect(evaluateCondition({ variable: 'status', operator: 'equals', value: 'FAILED' }, vars)).toBe(false);
-      expect(evaluateCondition({ variable: 'count', operator: 'greaterThan', value: 3 }, vars)).toBe(true);
-      expect(evaluateCondition({ variable: 'count', operator: 'lessThan', value: 2 }, vars)).toBe(false);
+      expect(
+        evaluateCondition({ variable: 'status', operator: 'equals', value: 'SUCCESS' }, vars)
+      ).toBe(true);
+      expect(
+        evaluateCondition({ variable: 'status', operator: 'equals', value: 'FAILED' }, vars)
+      ).toBe(false);
+      expect(
+        evaluateCondition({ variable: 'count', operator: 'greaterThan', value: 3 }, vars)
+      ).toBe(true);
+      expect(evaluateCondition({ variable: 'count', operator: 'lessThan', value: 2 }, vars)).toBe(
+        false
+      );
       expect(evaluateCondition({ variable: 'flag', operator: 'exists' }, vars)).toBe(true);
       expect(evaluateCondition({ variable: 'missingVar', operator: 'exists' }, vars)).toBe(false);
     });
@@ -112,7 +120,8 @@ describe('Multi-Step HTTP Workflows & Quorum Execution', () => {
           };
         }
         if (url.includes('/profile')) {
-          const authHeader = options.headers?.['authorization'] || options.headers?.['Authorization'];
+          const authHeader =
+            options.headers?.['authorization'] || options.headers?.['Authorization'];
           if (authHeader !== 'Bearer extracted-session-token-99') {
             return {
               statusCode: 401,
@@ -159,7 +168,11 @@ describe('Multi-Step HTTP Workflows & Quorum Execution', () => {
         },
       });
 
-      const outcome = await executeWorkflow(workflow, { db, region: 'us-east-1', requestFn: mockRequestFn });
+      const outcome = await executeWorkflow(workflow, {
+        db,
+        region: 'us-east-1',
+        requestFn: mockRequestFn,
+      });
 
       expect(outcome.isSuccess).toBe(true);
       expect(outcome.run.status).toBe('SUCCESS');
@@ -340,7 +353,9 @@ describe('Multi-Step HTTP Workflows & Quorum Execution', () => {
               url: '{{baseUrl}}/products',
               headers: { Authorization: 'Bearer {{token}}' },
               assertions: [{ type: 'status_code', expected: 200 }],
-              extractVariables: [{ variableName: 'productId', source: 'body', path: 'products[0].id' }],
+              extractVariables: [
+                { variableName: 'productId', source: 'body', path: 'products[0].id' },
+              ],
             },
             {
               name: 'Step 3: Initialize Cart',

@@ -25,9 +25,10 @@ export function createPlatformAdminRouter({
 
   const requirePlatformAdmin = async (req, _res, next) => {
     try {
-      const user = req.user?.id && db.user?.findUnique
-        ? await db.user.findUnique({ where: { id: req.user.id } })
-        : null;
+      const user =
+        req.user?.id && db.user?.findUnique
+          ? await db.user.findUnique({ where: { id: req.user.id } })
+          : null;
       if (!user?.isPlatformAdmin) {
         return next(new ForbiddenError('Platform administrator privileges required'));
       }
@@ -150,11 +151,21 @@ export function createPlatformAdminRouter({
           });
           const ssrfEvents = events.filter(
             (e) =>
-              String(e.eventType || '').toUpperCase().includes('SSRF') ||
-              String(e.type || '').toUpperCase().includes('SSRF') ||
-              String(e.title || '').toUpperCase().includes('SSRF') ||
-              String(e.description || '').toUpperCase().includes('SSRF') ||
-              String(e.message || '').toUpperCase().includes('SSRF')
+              String(e.eventType || '')
+                .toUpperCase()
+                .includes('SSRF') ||
+              String(e.type || '')
+                .toUpperCase()
+                .includes('SSRF') ||
+              String(e.title || '')
+                .toUpperCase()
+                .includes('SSRF') ||
+              String(e.description || '')
+                .toUpperCase()
+                .includes('SSRF') ||
+              String(e.message || '')
+                .toUpperCase()
+                .includes('SSRF')
           );
           if (ssrfEvents.length > 0) {
             signals.push({

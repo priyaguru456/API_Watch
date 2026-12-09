@@ -43,13 +43,20 @@ export class EscalationEngine {
     for (const rule of rules) {
       // 1. Service filter
       const serviceIds = Array.isArray(rule.serviceIds) ? rule.serviceIds : [];
-      if (serviceIds.length > 0 && (!incident.serviceId || !serviceIds.includes(incident.serviceId))) {
+      if (
+        serviceIds.length > 0 &&
+        (!incident.serviceId || !serviceIds.includes(incident.serviceId))
+      ) {
         continue;
       }
 
       // 2. Environment filter
       const environments = Array.isArray(rule.environments) ? rule.environments : [];
-      if (environments.length > 0 && service?.environment && !environments.includes(service.environment)) {
+      if (
+        environments.length > 0 &&
+        service?.environment &&
+        !environments.includes(service.environment)
+      ) {
         continue;
       }
 

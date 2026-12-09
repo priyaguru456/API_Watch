@@ -32,8 +32,12 @@ describe('Telemetry Explorer, AST Query Fuzzing, Tenant Isolation & Incident Cor
       data: { email: 'b@example.com', name: 'User B', passwordHash: 'hash' },
     });
 
-    await db.membership.create({ data: { organizationId: orgA.id, userId: userA.id, role: 'OWNER' } });
-    await db.membership.create({ data: { organizationId: orgB.id, userId: userB.id, role: 'OWNER' } });
+    await db.membership.create({
+      data: { organizationId: orgA.id, userId: userA.id, role: 'OWNER' },
+    });
+    await db.membership.create({
+      data: { organizationId: orgB.id, userId: userB.id, role: 'OWNER' },
+    });
 
     tokenA = generateAccessToken({ id: userA.id, email: userA.email });
     tokenB = generateAccessToken({ id: userB.id, email: userB.email });
@@ -44,16 +48,16 @@ describe('Telemetry Explorer, AST Query Fuzzing, Tenant Isolation & Incident Cor
       "service='payment'; DROP TABLE logs; --",
       "service=payment' OR '1'='1",
       "text:'timeout' UNION SELECT * FROM users --",
-      "attr.http.status_code=500; DELETE FROM spans WHERE 1=1;--",
+      'attr.http.status_code=500; DELETE FROM spans WHERE 1=1;--',
       "service=payment AND text:'a\\'; SELECT pg_sleep(10);--'",
-      "attr.bad$key=123",
+      'attr.bad$key=123',
       "attr.http.status_code';DROP TABLE logs;--=500",
-      "unknown_col=123",
-      "service=payment AND (level>=ERROR",
+      'unknown_col=123',
+      'service=payment AND (level>=ERROR',
       "text:'unterminated",
-      "level>=INVALID_LVL",
-      "duration>notaduration",
-      "   ",
+      'level>=INVALID_LVL',
+      'duration>notaduration',
+      '   ',
       "service=payment AND level>=ERROR AND attr.http.status_code=500 AND text:'timeout'",
     ];
 
@@ -91,7 +95,8 @@ describe('Telemetry Explorer, AST Query Fuzzing, Tenant Isolation & Incident Cor
             serviceName: 'payment',
             environment: 'prod',
             level: 'ERROR',
-            message: 'Gateway timeout charging order 11111111-1111-1111-1111-111111111111 after 850ms',
+            message:
+              'Gateway timeout charging order 11111111-1111-1111-1111-111111111111 after 850ms',
             attributes: { 'http.status_code': 500 },
             traceId: 'trace-a-1',
           },
@@ -101,7 +106,8 @@ describe('Telemetry Explorer, AST Query Fuzzing, Tenant Isolation & Incident Cor
             serviceName: 'payment',
             environment: 'prod',
             level: 'FATAL',
-            message: 'Gateway timeout charging order 22222222-2222-2222-2222-222222222222 after 920ms',
+            message:
+              'Gateway timeout charging order 22222222-2222-2222-2222-222222222222 after 920ms',
             attributes: { 'http.status_code': 500 },
             traceId: 'trace-a-2',
           },

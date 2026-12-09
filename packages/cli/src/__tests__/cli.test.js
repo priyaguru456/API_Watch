@@ -67,7 +67,11 @@ describe('packages/cli (apiwatch)', () => {
       ok: true,
       headers: { get: () => 'application/json' },
       json: async () => ({
-        data: { applied: true, summary: { create: 0, update: 0, delete: 1, unchanged: 0 }, changes: {} },
+        data: {
+          applied: true,
+          summary: { create: 0, update: 0, delete: 1, unchanged: 0 },
+          changes: {},
+        },
       }),
     });
 
@@ -190,7 +194,12 @@ describe('packages/cli (apiwatch)', () => {
           json: async () => ({ data: { id: 'dep-1', version: 'v1.2.3' } }),
         };
       }
-      return { ok: false, status: 404, headers: { get: () => 'application/json' }, json: async () => ({}) };
+      return {
+        ok: false,
+        status: 404,
+        headers: { get: () => 'application/json' },
+        json: async () => ({}),
+      };
     });
 
     const ioPlan = createMemoryStreams();

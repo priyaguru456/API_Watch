@@ -1,9 +1,5 @@
 import { createEvidenceRecord } from '@apiwatch/evidence';
-import {
-  isDeploymentFrozen,
-  setDeploymentFreeze,
-  releaseDeploymentFreeze,
-} from '@apiwatch/shared';
+import { isDeploymentFrozen, setDeploymentFreeze, releaseDeploymentFreeze } from '@apiwatch/shared';
 import { logger } from '../logger.js';
 
 export { isDeploymentFrozen, setDeploymentFreeze, releaseDeploymentFreeze };
@@ -22,8 +18,8 @@ export const MULTI_BURN_ALERT_RULES = [
     burnRateThreshold: 14.0,
     longWindow: '1h',
     shortWindow: '5m',
-    longWindowMinutes: 60,   // 1 hour
-    shortWindowMinutes: 5,   // 5 minutes
+    longWindowMinutes: 60, // 1 hour
+    shortWindowMinutes: 5, // 5 minutes
     budgetPercentConsumed: 2.0,
   },
   {
@@ -33,8 +29,8 @@ export const MULTI_BURN_ALERT_RULES = [
     burnRateThreshold: 6.0,
     longWindow: '6h',
     shortWindow: '30m',
-    longWindowMinutes: 360,  // 6 hours
-    shortWindowMinutes: 30,  // 30 minutes
+    longWindowMinutes: 360, // 6 hours
+    shortWindowMinutes: 30, // 30 minutes
     budgetPercentConsumed: 5.0,
   },
 ];
@@ -51,7 +47,10 @@ export function computeSloMetrics(sloOrParams, maybeAggregates = null, maybeAtTi
   let aggregates = [];
   let atTime = new Date();
 
-  if (sloOrParams && (sloOrParams.slo || sloOrParams.checkResults || Array.isArray(sloOrParams.aggregates))) {
+  if (
+    sloOrParams &&
+    (sloOrParams.slo || sloOrParams.checkResults || Array.isArray(sloOrParams.aggregates))
+  ) {
     slo = sloOrParams.slo || sloOrParams;
     checkResults = sloOrParams.checkResults || [];
     aggregates = sloOrParams.aggregates || [];
@@ -100,18 +99,20 @@ export function computeSloMetrics(sloOrParams, maybeAggregates = null, maybeAtTi
   } else if (aggregates.length > 0) {
     for (const a of aggregates) {
       const tot = a.totalRequests ?? a.totalEvents ?? a.totalChecks ?? 0;
-      const good = a.goodRequests ?? a.goodEvents ?? (a.totalChecks !== undefined ? (a.totalChecks - (a.failedChecks || 0)) : null);
-      const bad = a.badRequests ?? a.badEvents ?? a.failedChecks ?? (tot - (good || 0));
+      const good =
+        a.goodRequests ??
+        a.goodEvents ??
+        (a.totalChecks !== undefined ? a.totalChecks - (a.failedChecks || 0) : null);
+      const bad = a.badRequests ?? a.badEvents ?? a.failedChecks ?? tot - (good || 0);
 
       totalEvents += tot;
       badEvents += bad;
-      goodEvents += (good !== null && good !== undefined) ? good : Math.max(0, tot - bad);
+      goodEvents += good !== null && good !== undefined ? good : Math.max(0, tot - bad);
     }
   }
 
   // 1. Current SLI %
-  const sli =
-    totalEvents > 0 ? Math.round((goodEvents / totalEvents) * 10000) / 100 : 100.0;
+  const sli = totalEvents > 0 ? Math.round((goodEvents / totalEvents) * 10000) / 100 : 100.0;
 
   // 2. Error budget calculations
   // Total Error Budget is (100 - target)%
@@ -123,19 +124,20 @@ export function computeSloMetrics(sloOrParams, maybeAggregates = null, maybeAtTi
     Math.round((observedErrorRate / allowedErrorRate) * 10000) / 100;
 
   // Remaining Error Budget % = 100 - Consumed
-  const remainingErrorBudgetPercent =
-    Math.max(0, Math.round((100.0 - consumedErrorBudgetPercent) * 100) / 100);
+  const remainingErrorBudgetPercent = Math.max(
+    0,
+    Math.round((100.0 - consumedErrorBudgetPercent) * 100) / 100
+  );
 
   // 3. Overall Window Burn Rate = observedErrorRate / allowedErrorRate
-  let overallBurnRate =
-    Math.round((observedErrorRate / allowedErrorRate) * 100) / 100;
+  let overallBurnRate = Math.round((observedErrorRate / allowedErrorRate) * 100) / 100;
 
   // If aggregates had explicit window duration (e.g. 180 hours out of 720 hours)
-  const observedHours = (aggregates[0]?.windowDurationHours) || (windowDays * 24);
+  const observedHours = aggregates[0]?.windowDurationHours || windowDays * 24;
   const totalWindowHours = windowDays * 24;
   if (observedHours > 0 && observedHours < totalWindowHours) {
     const timeFraction = observedHours / totalWindowHours;
-    overallBurnRate = Math.round(((consumedErrorBudgetPercent / 100) / timeFraction) * 100) / 100;
+    overallBurnRate = Math.round((consumedErrorBudgetPercent / 100 / timeFraction) * 100) / 100;
   }
 
   // 4. Projected Breach Date
@@ -147,7 +149,9 @@ export function computeSloMetrics(sloOrParams, maybeAggregates = null, maybeAtTi
     hoursToBreach = 0;
   } else if (overallBurnRate > 0) {
     hoursToBreach =
-      Math.round(((remainingErrorBudgetPercent / 100) * totalWindowHours) / overallBurnRate * 10) / 10;
+      Math.round(
+        (((remainingErrorBudgetPercent / 100) * totalWindowHours) / overallBurnRate) * 10
+      ) / 10;
 
     if (hoursToBreach <= totalWindowHours * 5) {
       projectedBreachAt = new Date(atTime.getTime() + hoursToBreach * 60 * 60 * 1000);
@@ -240,13 +244,26 @@ function generateBurnDownTimeline({
 /**
  * Calculates burn rate over an arbitrary time window in minutes.
  */
-export function calculateWindowBurnRate(checksOrAggregates, windowMinutes, allowedErrorRate, slo, atTime = new Date()) {
+export function calculateWindowBurnRate(
+  checksOrAggregates,
+  windowMinutes,
+  allowedErrorRate,
+  slo,
+  atTime = new Date()
+) {
   if (!checksOrAggregates) return 0.0;
 
-  if (checksOrAggregates && !Array.isArray(checksOrAggregates) && checksOrAggregates.totalRequests !== undefined) {
+  if (
+    checksOrAggregates &&
+    !Array.isArray(checksOrAggregates) &&
+    checksOrAggregates.totalRequests !== undefined
+  ) {
     const tot = checksOrAggregates.totalRequests || 0;
     if (tot === 0) return 0.0;
-    const bad = checksOrAggregates.badRequests ?? checksOrAggregates.badEvents ?? (tot - (checksOrAggregates.goodRequests || 0));
+    const bad =
+      checksOrAggregates.badRequests ??
+      checksOrAggregates.badEvents ??
+      tot - (checksOrAggregates.goodRequests || 0);
     const rate = bad / tot;
     return Math.round((rate / allowedErrorRate) * 100) / 100;
   }
@@ -280,7 +297,12 @@ export function calculateWindowBurnRate(checksOrAggregates, windowMinutes, allow
  * Evaluates multi-window multi-burn-rate alerting rules for an SLO.
  * Triggers alerts when BOTH long window and short window burn rates exceed thresholds.
  */
-export async function evaluateMultiWindowBurnAlerts(sloOrParams, maybeAggregatesOrChecks, maybeDb, maybeAtTime = new Date()) {
+export async function evaluateMultiWindowBurnAlerts(
+  sloOrParams,
+  maybeAggregatesOrChecks,
+  maybeDb,
+  maybeAtTime = new Date()
+) {
   let slo;
   let db;
   let checkResults = [];
@@ -313,18 +335,44 @@ export async function evaluateMultiWindowBurnAlerts(sloOrParams, maybeAggregates
     let shortBurnRate = 0;
 
     if (aggregatesByWindow) {
-      const longAgg = aggregatesByWindow[rule.longWindow] || aggregatesByWindow[`${rule.longWindowMinutes}m`];
-      const shortAgg = aggregatesByWindow[rule.shortWindow] || aggregatesByWindow[`${rule.shortWindowMinutes}m`];
+      const longAgg =
+        aggregatesByWindow[rule.longWindow] || aggregatesByWindow[`${rule.longWindowMinutes}m`];
+      const shortAgg =
+        aggregatesByWindow[rule.shortWindow] || aggregatesByWindow[`${rule.shortWindowMinutes}m`];
 
       if (longAgg) {
-        longBurnRate = calculateWindowBurnRate(longAgg, rule.longWindowMinutes, allowedErrorRate, slo, atTime);
+        longBurnRate = calculateWindowBurnRate(
+          longAgg,
+          rule.longWindowMinutes,
+          allowedErrorRate,
+          slo,
+          atTime
+        );
       }
       if (shortAgg) {
-        shortBurnRate = calculateWindowBurnRate(shortAgg, rule.shortWindowMinutes, allowedErrorRate, slo, atTime);
+        shortBurnRate = calculateWindowBurnRate(
+          shortAgg,
+          rule.shortWindowMinutes,
+          allowedErrorRate,
+          slo,
+          atTime
+        );
       }
     } else {
-      longBurnRate = calculateWindowBurnRate(checkResults, rule.longWindowMinutes, allowedErrorRate, slo, atTime);
-      shortBurnRate = calculateWindowBurnRate(checkResults, rule.shortWindowMinutes, allowedErrorRate, slo, atTime);
+      longBurnRate = calculateWindowBurnRate(
+        checkResults,
+        rule.longWindowMinutes,
+        allowedErrorRate,
+        slo,
+        atTime
+      );
+      shortBurnRate = calculateWindowBurnRate(
+        checkResults,
+        rule.shortWindowMinutes,
+        allowedErrorRate,
+        slo,
+        atTime
+      );
     }
 
     const isExceeded =
@@ -405,8 +453,16 @@ export async function generateSlaReport({
 }) {
   const targetOrgId = organizationId || slo?.organizationId;
   const targetSloId = sloId || slo?.id;
-  const end = periodEnd ? new Date(periodEnd) : endDate instanceof Date ? endDate : new Date(endDate);
-  const start = periodStart ? new Date(periodStart) : startDate ? new Date(startDate) : new Date(end.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const end = periodEnd
+    ? new Date(periodEnd)
+    : endDate instanceof Date
+      ? endDate
+      : new Date(endDate);
+  const start = periodStart
+    ? new Date(periodStart)
+    : startDate
+      ? new Date(startDate)
+      : new Date(end.getTime() - 30 * 24 * 60 * 60 * 1000);
 
   let target = Number(slo?.targetPercentage ?? slo?.target) || 99.0;
   let targetServiceId = serviceId || slo?.serviceId;
@@ -425,8 +481,15 @@ export async function generateSlaReport({
 
   if (aggregates) {
     totalChecks = aggregates.totalRequests ?? aggregates.totalEvents ?? aggregates.totalChecks ?? 0;
-    goodChecks = aggregates.goodRequests ?? aggregates.goodEvents ?? (totalChecks - (aggregates.badRequests || aggregates.badEvents || 0));
-    failedChecks = aggregates.badRequests ?? aggregates.badEvents ?? aggregates.failedChecks ?? (totalChecks - goodChecks);
+    goodChecks =
+      aggregates.goodRequests ??
+      aggregates.goodEvents ??
+      totalChecks - (aggregates.badRequests || aggregates.badEvents || 0);
+    failedChecks =
+      aggregates.badRequests ??
+      aggregates.badEvents ??
+      aggregates.failedChecks ??
+      totalChecks - goodChecks;
   } else if (db) {
     const checkWhere = {
       organizationId: targetOrgId,
@@ -449,8 +512,7 @@ export async function generateSlaReport({
 
   const allowedErrorRate = Math.max(0.00001, (100.0 - target) / 100.0);
   const observedErrorRate = totalChecks > 0 ? failedChecks / totalChecks : 0.0;
-  const errorBudgetSpent =
-    Math.round((observedErrorRate / allowedErrorRate) * 10000) / 100;
+  const errorBudgetSpent = Math.round((observedErrorRate / allowedErrorRate) * 10000) / 100;
 
   const isMet = attainedSli >= target;
   const status = isMet ? 'MET' : 'BREACHED';

@@ -118,8 +118,7 @@ export function extractZipEntries(zipBuf) {
     const name = zipBuf.slice(nameStart, nameStart + nameLen).toString('utf8');
     const compressedData = zipBuf.slice(dataStart, dataStart + compressedSize);
 
-    const contentBuf =
-      method === 8 ? zlib.inflateRawSync(compressedData) : compressedData;
+    const contentBuf = method === 8 ? zlib.inflateRawSync(compressedData) : compressedData;
     result[name] = contentBuf.toString('utf8');
 
     offset = dataStart + compressedSize;

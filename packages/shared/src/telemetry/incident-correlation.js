@@ -7,14 +7,23 @@
  */
 
 function extractSignatureTokens(incident) {
-  const text = `${incident.title || ''} ${incident.description || ''} ${incident.rootCause || ''}`.toLowerCase();
-  const stopWords = new Set(['the', 'and', 'for', 'with', 'from', 'that', 'this', 'incident', 'service', 'error', 'failed']);
+  const text =
+    `${incident.title || ''} ${incident.description || ''} ${incident.rootCause || ''}`.toLowerCase();
+  const stopWords = new Set([
+    'the',
+    'and',
+    'for',
+    'with',
+    'from',
+    'that',
+    'this',
+    'incident',
+    'service',
+    'error',
+    'failed',
+  ]);
   return Array.from(
-    new Set(
-      text
-        .split(/[^a-z0-9_]+/)
-        .filter((w) => w.length >= 4 && !stopWords.has(w))
-    )
+    new Set(text.split(/[^a-z0-9_]+/).filter((w) => w.length >= 4 && !stopWords.has(w)))
   );
 }
 
@@ -30,10 +39,15 @@ export function correlateTelemetryWithIncident({
   windowAfterMs = 10 * 60 * 1000,
 } = {}) {
   if (!incident) {
-    return { correlatedLogs: [], correlatedTraces: [], summary: { logCount: 0, traceCount: 0, errorTraceCount: 0 } };
+    return {
+      correlatedLogs: [],
+      correlatedTraces: [],
+      summary: { logCount: 0, traceCount: 0, errorTraceCount: 0 },
+    };
   }
 
-  const anchorStart = new Date(incident.startedAt || incident.createdAt || Date.now()).getTime() - windowBeforeMs;
+  const anchorStart =
+    new Date(incident.startedAt || incident.createdAt || Date.now()).getTime() - windowBeforeMs;
   const anchorEnd =
     (incident.resolvedAt ? new Date(incident.resolvedAt).getTime() : Date.now()) + windowAfterMs;
 
@@ -77,7 +91,9 @@ export function correlateTelemetryWithIncident({
     }
   }
 
-  correlatedLogs.sort((a, b) => b.correlationScore - a.correlationScore || new Date(b.ts) - new Date(a.ts));
+  correlatedLogs.sort(
+    (a, b) => b.correlationScore - a.correlationScore || new Date(b.ts) - new Date(a.ts)
+  );
 
   // Correlate Traces (grouped by traceId)
   const traceMap = new Map();
@@ -159,7 +175,9 @@ export function correlateTelemetryWithIncident({
     }
   }
 
-  correlatedTraces.sort((a, b) => b.correlationScore - a.correlationScore || b.errorCount - a.errorCount);
+  correlatedTraces.sort(
+    (a, b) => b.correlationScore - a.correlationScore || b.errorCount - a.errorCount
+  );
 
   return {
     correlatedLogs: correlatedLogs.slice(0, 100),

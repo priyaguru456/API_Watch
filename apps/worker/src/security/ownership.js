@@ -123,7 +123,11 @@ export async function verifyDomainOwnership({
 
       const match = records.some((txt) => {
         const val = String(txt).trim();
-        return val === expectedToken || val === `apiwatch-token=${expectedToken}` || val.includes(expectedToken);
+        return (
+          val === expectedToken ||
+          val === `apiwatch-token=${expectedToken}` ||
+          val.includes(expectedToken)
+        );
       });
 
       if (match) {

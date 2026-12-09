@@ -1,11 +1,7 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
 import { prisma } from '@apiwatch/db';
-import {
-  statusPageSubscribeSchema,
-  NotFoundError,
-  ForbiddenError,
-} from '@apiwatch/shared';
+import { statusPageSubscribeSchema, NotFoundError, ForbiddenError } from '@apiwatch/shared';
 import {
   getPublicStatusPagePayload,
   invalidateStatusPageCache,
@@ -74,8 +70,7 @@ async function checkPageAccess(req, res, rawPage, db) {
     (rawPage.visibility === 'PRIVATE' && Boolean(rawPage.passwordHash));
 
   if (isPasswordMode && rawPage.passwordHash) {
-    const providedPassword =
-      req.headers['x-status-page-password'] || req.query.password;
+    const providedPassword = req.headers['x-status-page-password'] || req.query.password;
 
     if (!providedPassword) {
       res.status(401).json({
@@ -205,7 +200,10 @@ export function createPublicStatusRouter({
 
       // Set caching headers
       if (rawPage.visibility === 'PUBLIC') {
-        res.setHeader('Cache-Control', 'public, max-age=15, s-maxage=60, stale-while-revalidate=300');
+        res.setHeader(
+          'Cache-Control',
+          'public, max-age=15, s-maxage=60, stale-while-revalidate=300'
+        );
       } else {
         res.setHeader('Cache-Control', 'private, no-store');
       }
@@ -235,8 +233,7 @@ export function createPublicStatusRouter({
 
       // Private check
       if (rawPage.visibility === 'PRIVATE' && rawPage.passwordHash) {
-        const providedPassword =
-          req.headers['x-status-page-password'] || req.query.password;
+        const providedPassword = req.headers['x-status-page-password'] || req.query.password;
 
         if (!providedPassword) {
           return res.status(401).json({

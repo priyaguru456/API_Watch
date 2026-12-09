@@ -1,4 +1,8 @@
-import { InvestigationOutputSchema, WhatChangedOutputSchema, PostmortemDraftSchema } from './schemas.js';
+import {
+  InvestigationOutputSchema,
+  WhatChangedOutputSchema,
+  PostmortemDraftSchema,
+} from './schemas.js';
 
 export const SUGGESTION_DISCLAIMER =
   'AI-generated suggestions based on cited evidence. Not confirmed root cause.';

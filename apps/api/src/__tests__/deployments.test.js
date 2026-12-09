@@ -157,7 +157,12 @@ describe('Deployment Tracking, Change Correlation & DORA Metrics', () => {
         .set('X-Organization-Id', orgA.id)
         .set('X-Gitlab-Token', secrets.GITLAB)
         .set('X-Gitlab-Event-UUID', 'gl-deliv-1')
-        .send({ version: 'v1.2.1', environment: 'prod', status: 'success', project: { path_with_namespace: 'acme/payments' } });
+        .send({
+          version: 'v1.2.1',
+          environment: 'prod',
+          status: 'success',
+          project: { path_with_namespace: 'acme/payments' },
+        });
       expect(glRes.status).toBe(201);
       expect(glRes.body.deployment.source).toBe('GITLAB');
 
@@ -174,7 +179,11 @@ describe('Deployment Tracking, Change Correlation & DORA Metrics', () => {
         .set('X-Organization-Id', orgA.id)
         .set('X-Jenkins-Secret', secrets.JENKINS)
         .set('X-Jenkins-Delivery', 'jk-deliv-1')
-        .send({ build: { number: 42, status: 'SUCCESS' }, name: 'payments-job', environment: 'prod' });
+        .send({
+          build: { number: 42, status: 'SUCCESS' },
+          name: 'payments-job',
+          environment: 'prod',
+        });
       expect(jkRes.status).toBe(201);
       expect(jkRes.body.deployment.version).toBe('build-42');
 
@@ -531,19 +540,34 @@ describe('Deployment Tracking, Change Correlation & DORA Metrics', () => {
         .post('/api/v1/deployments')
         .set('Authorization', `Bearer ${tokenA}`)
         .set('X-Organization-Id', orgA.id)
-        .send({ serviceId: serviceProd.id, environment: 'prod', version: 'v1.0.0', startedAt: new Date(Date.now() - 300000).toISOString() });
+        .send({
+          serviceId: serviceProd.id,
+          environment: 'prod',
+          version: 'v1.0.0',
+          startedAt: new Date(Date.now() - 300000).toISOString(),
+        });
 
       await request(app)
         .post('/api/v1/deployments')
         .set('Authorization', `Bearer ${tokenA}`)
         .set('X-Organization-Id', orgA.id)
-        .send({ serviceId: serviceProd.id, environment: 'prod', version: 'v1.1.0', startedAt: new Date(Date.now() - 200000).toISOString() });
+        .send({
+          serviceId: serviceProd.id,
+          environment: 'prod',
+          version: 'v1.1.0',
+          startedAt: new Date(Date.now() - 200000).toISOString(),
+        });
 
       const rollbackRes = await request(app)
         .post('/api/v1/deployments')
         .set('Authorization', `Bearer ${tokenA}`)
         .set('X-Organization-Id', orgA.id)
-        .send({ serviceId: serviceProd.id, environment: 'prod', version: 'v1.0.0', startedAt: new Date(Date.now() - 100000).toISOString() });
+        .send({
+          serviceId: serviceProd.id,
+          environment: 'prod',
+          version: 'v1.0.0',
+          startedAt: new Date(Date.now() - 100000).toISOString(),
+        });
 
       expect(rollbackRes.status).toBe(201);
       expect(rollbackRes.body.deployment.isRollback).toBe(true);
@@ -562,7 +586,10 @@ describe('Deployment Tracking, Change Correlation & DORA Metrics', () => {
       expect(check.frozen).toBe(true);
 
       await releaseDeploymentFreeze(db, { freezeId: freeze.id });
-      const afterRelease = await isDeploymentFrozen(db, { organizationId: orgA.id, environment: 'prod' });
+      const afterRelease = await isDeploymentFrozen(db, {
+        organizationId: orgA.id,
+        environment: 'prod',
+      });
       expect(afterRelease.frozen).toBe(false);
     });
   });

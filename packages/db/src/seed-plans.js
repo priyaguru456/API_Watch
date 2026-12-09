@@ -46,7 +46,8 @@ export const DEFAULT_PLANS = [
   {
     code: 'TEAM',
     name: 'Team',
-    description: 'For scaling organizations with high-frequency checks, workflows, and custom domains',
+    description:
+      'For scaling organizations with high-frequency checks, workflows, and custom domains',
     isActive: true,
     maxServices: 200,
     minIntervalSeconds: 10,

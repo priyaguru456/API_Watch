@@ -150,9 +150,21 @@ export function ServicesPage() {
       <div className="flex items-center space-x-1 border-b border-slate-200 dark:border-slate-800 text-xs">
         {[
           { key: 'all', label: 'All Services', count: services.length },
-          { key: 'prod', label: 'Production Only', count: services.filter((s) => s.environment === 'prod').length },
-          { key: 'failing', label: 'Failing & Down', count: services.filter((s) => s.status === 'DOWN' || s.status === 'DEGRADED').length },
-          { key: 'critical', label: 'Critical Tier', count: services.filter((s) => s.criticality === 'CRITICAL').length },
+          {
+            key: 'prod',
+            label: 'Production Only',
+            count: services.filter((s) => s.environment === 'prod').length,
+          },
+          {
+            key: 'failing',
+            label: 'Failing & Down',
+            count: services.filter((s) => s.status === 'DOWN' || s.status === 'DEGRADED').length,
+          },
+          {
+            key: 'critical',
+            label: 'Critical Tier',
+            count: services.filter((s) => s.criticality === 'CRITICAL').length,
+          },
         ].map((tab) => (
           <button
             key={tab.key}
@@ -281,7 +293,9 @@ export function ServicesPage() {
                   <th className="p-3 w-8 text-center">
                     <input
                       type="checkbox"
-                      checked={selectedIds.size === filteredServices.length && filteredServices.length > 0}
+                      checked={
+                        selectedIds.size === filteredServices.length && filteredServices.length > 0
+                      }
                       onChange={toggleSelectAll}
                       className="rounded border-slate-300"
                     />
@@ -332,7 +346,13 @@ export function ServicesPage() {
                       <td className="p-3">
                         <Badge
                           variant={
-                            isDown ? 'danger' : isDegraded ? 'warning' : isPaused ? 'default' : 'success'
+                            isDown
+                              ? 'danger'
+                              : isDegraded
+                                ? 'warning'
+                                : isPaused
+                                  ? 'default'
+                                  : 'success'
                           }
                         >
                           {service.status}
@@ -382,7 +402,11 @@ export function ServicesPage() {
                                 ? 'text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
                                 : 'text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40'
                             }`}
-                            title={isDown ? 'Simulate recovery to OPERATIONAL' : 'Simulate flipping service to DOWN'}
+                            title={
+                              isDown
+                                ? 'Simulate recovery to OPERATIONAL'
+                                : 'Simulate flipping service to DOWN'
+                            }
                           >
                             <Zap className="w-3.5 h-3.5" />
                           </button>
@@ -399,7 +423,11 @@ export function ServicesPage() {
                             onClick={() => handleDelete(service.id)}
                             disabled={service.managedBy === 'CODE'}
                             className="p-1 rounded text-slate-400 hover:text-red-600 disabled:opacity-40 disabled:cursor-not-allowed"
-                            title={service.managedBy === 'CODE' ? 'Managed by Code (read-only in UI)' : 'Delete service'}
+                            title={
+                              service.managedBy === 'CODE'
+                                ? 'Managed by Code (read-only in UI)'
+                                : 'Delete service'
+                            }
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>

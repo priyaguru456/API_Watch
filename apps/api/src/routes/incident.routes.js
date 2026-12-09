@@ -295,7 +295,8 @@ export function createIncidentRouter({
           type: 'STATUS_CHANGE',
           fromStatus: existing.status,
           toStatus: updated.status,
-          description: data.comment || `Status changed from ${existing.status} to ${updated.status}`,
+          description:
+            data.comment || `Status changed from ${existing.status} to ${updated.status}`,
           actorId: req.user?.id || null,
         },
       });
@@ -644,7 +645,11 @@ export function createIncidentRouter({
           ? db.logEntry.findMany({ where: { organizationId }, orderBy: { ts: 'desc' }, take: 500 })
           : Promise.resolve([]),
         db.traceSpan?.findMany
-          ? db.traceSpan.findMany({ where: { organizationId }, orderBy: { startTs: 'desc' }, take: 500 })
+          ? db.traceSpan.findMany({
+              where: { organizationId },
+              orderBy: { startTs: 'desc' },
+              take: 500,
+            })
           : Promise.resolve([]),
       ]);
 
@@ -670,12 +675,42 @@ export function createIncidentRouter({
   router.post('/ack/:token', acknowledgeFromLinkHandler);
   router.get('/metrics', requireAuth, resolveOrg, getMetricsHandler);
   router.get('/', requireAuth, resolveOrg, listIncidentsHandler);
-  router.post('/', requireAuth, resolveOrg, requirePermission('incidents:create', 'monitors:create'), createIncidentHandler);
+  router.post(
+    '/',
+    requireAuth,
+    resolveOrg,
+    requirePermission('incidents:create', 'monitors:create'),
+    createIncidentHandler
+  );
   router.get('/:id', requireAuth, resolveOrg, getIncidentHandler);
-  router.patch('/:id/status', requireAuth, resolveOrg, requirePermission('incidents:update', 'monitors:update'), updateStatusHandler);
-  router.patch('/:id', requireAuth, resolveOrg, requirePermission('incidents:update', 'monitors:update'), updateStatusHandler);
-  router.post('/:id/assign', requireAuth, resolveOrg, requirePermission('incidents:update', 'monitors:update'), assignHandler);
-  router.post('/:id/merge', requireAuth, resolveOrg, requirePermission('incidents:update', 'monitors:update'), mergeHandler);
+  router.patch(
+    '/:id/status',
+    requireAuth,
+    resolveOrg,
+    requirePermission('incidents:update', 'monitors:update'),
+    updateStatusHandler
+  );
+  router.patch(
+    '/:id',
+    requireAuth,
+    resolveOrg,
+    requirePermission('incidents:update', 'monitors:update'),
+    updateStatusHandler
+  );
+  router.post(
+    '/:id/assign',
+    requireAuth,
+    resolveOrg,
+    requirePermission('incidents:update', 'monitors:update'),
+    assignHandler
+  );
+  router.post(
+    '/:id/merge',
+    requireAuth,
+    resolveOrg,
+    requirePermission('incidents:update', 'monitors:update'),
+    mergeHandler
+  );
   router.post('/:id/comments', requireAuth, resolveOrg, addCommentHandler);
   router.post('/:id/links', requireAuth, resolveOrg, addLinkHandler);
   router.get('/:id/timeline', requireAuth, resolveOrg, getTimelineHandler);

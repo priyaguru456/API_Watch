@@ -82,7 +82,15 @@
       "properties": {
         "type": {
           "type": "string",
-          "enum": ["status", "latency", "header", "jsonPath", "bodyContains", "jsonSchema", "script"]
+          "enum": [
+            "status",
+            "latency",
+            "header",
+            "jsonPath",
+            "bodyContains",
+            "jsonSchema",
+            "script"
+          ]
         },
         "target": { "type": "string", "maxLength": 255 },
         "operator": {
@@ -145,9 +153,22 @@
         "tags": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 64 } },
         "owner": { "type": ["string", "null"], "maxLength": 120 },
         "team": { "type": ["string", "null"], "maxLength": 120 },
-        "criticality": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"], "default": "MEDIUM" },
-        "environment": { "type": "string", "enum": ["dev", "test", "staging", "prod", "preview"], "default": "prod" },
-        "regions": { "type": "array", "minItems": 1, "items": { "type": "string" }, "default": ["us-east-1"] },
+        "criticality": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+          "default": "MEDIUM"
+        },
+        "environment": {
+          "type": "string",
+          "enum": ["dev", "test", "staging", "prod", "preview"],
+          "default": "prod"
+        },
+        "regions": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" },
+          "default": ["us-east-1"]
+        },
         "failureThreshold": { "type": "integer", "minimum": 1, "maximum": 20, "default": 3 },
         "successThreshold": { "type": "integer", "minimum": 1, "maximum": 20, "default": 2 },
         "quorumCount": { "type": "integer", "minimum": 1, "maximum": 10, "default": 1 },
@@ -192,7 +213,11 @@
             "properties": {
               "stepOrder": { "type": "integer", "minimum": 1, "default": 1 },
               "delayMinutes": { "type": "integer", "minimum": 0, "maximum": 1440, "default": 0 },
-              "targetType": { "type": "string", "enum": ["USER", "SCHEDULE", "CHANNEL"], "default": "CHANNEL" },
+              "targetType": {
+                "type": "string",
+                "enum": ["USER", "SCHEDULE", "CHANNEL"],
+                "default": "CHANNEL"
+              },
               "targetId": { "type": "string", "minLength": 1 }
             }
           }
@@ -216,7 +241,10 @@
         },
         "severities": {
           "type": "array",
-          "items": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "SEV1", "SEV2", "SEV3", "SEV4"] }
+          "items": {
+            "type": "string",
+            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "SEV1", "SEV2", "SEV3", "SEV4"]
+          }
         },
         "team": { "type": ["string", "null"], "maxLength": 120 },
         "channelIds": { "type": "array", "items": { "type": "string" } },
@@ -235,7 +263,11 @@
         "description": { "type": ["string", "null"], "maxLength": 500 },
         "serviceKey": { "oneOf": [{ "$ref": "#/$defs/ResourceKey" }, { "type": "null" }] },
         "serviceId": { "type": ["string", "null"] },
-        "sliType": { "type": "string", "enum": ["availability", "latency"], "default": "availability" },
+        "sliType": {
+          "type": "string",
+          "enum": ["availability", "latency"],
+          "default": "availability"
+        },
         "target": { "type": "number", "minimum": 50, "maximum": 100, "default": 99.9 },
         "latencyThresholdMs": { "type": ["integer", "null"], "minimum": 1, "maximum": 60000 },
         "windowType": { "type": "string", "enum": ["rolling", "calendar"], "default": "rolling" },
@@ -258,7 +290,13 @@
         "groupKey": { "oneOf": [{ "$ref": "#/$defs/ResourceKey" }, { "type": "null" }] },
         "status": {
           "type": "string",
-          "enum": ["OPERATIONAL", "DEGRADED_PERFORMANCE", "PARTIAL_OUTAGE", "MAJOR_OUTAGE", "UNDER_MAINTENANCE"],
+          "enum": [
+            "OPERATIONAL",
+            "DEGRADED_PERFORMANCE",
+            "PARTIAL_OUTAGE",
+            "MAJOR_OUTAGE",
+            "UNDER_MAINTENANCE"
+          ],
           "default": "OPERATIONAL"
         },
         "showUptime": { "type": "boolean", "default": true },

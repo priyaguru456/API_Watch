@@ -13,10 +13,7 @@ import {
   DASHBOARD_TEMPLATES,
   updateDashboardSchema,
 } from '@apiwatch/shared';
-import {
-  createRequireAuthMiddleware,
-  createResolveOrgMiddleware,
-} from '../middleware/auth.js';
+import { createRequireAuthMiddleware, createResolveOrgMiddleware } from '../middleware/auth.js';
 import { executeBatchedWidgetQueries } from '../services/dashboard-query.service.js';
 
 function getUserId(req) {
@@ -212,7 +209,9 @@ export function createDashboardRouter({ db = prisma, redis = null } = {}) {
         return next(new NotFoundError('Dashboard not found'));
       }
       if (!canEditDashboard(existing, req)) {
-        return next(new ForbiddenError('Only the dashboard owner or an admin can edit this dashboard'));
+        return next(
+          new ForbiddenError('Only the dashboard owner or an admin can edit this dashboard')
+        );
       }
 
       const parsed = updateDashboardSchema.safeParse(req.body);
@@ -259,7 +258,9 @@ export function createDashboardRouter({ db = prisma, redis = null } = {}) {
         return next(new NotFoundError('Dashboard not found'));
       }
       if (!canEditDashboard(existing, req)) {
-        return next(new ForbiddenError('Only the dashboard owner or an admin can delete this dashboard'));
+        return next(
+          new ForbiddenError('Only the dashboard owner or an admin can delete this dashboard')
+        );
       }
       await db.dashboard.delete({ where: { id: existing.id } });
       res.json({ deleted: true, id: existing.id });
@@ -341,11 +342,17 @@ export function createDashboardRouter({ db = prisma, redis = null } = {}) {
         return next(new NotFoundError('Dashboard not found'));
       }
       if (!canEditDashboard(dashboard, req)) {
-        return next(new ForbiddenError('Only the dashboard owner or an admin can restore versions'));
+        return next(
+          new ForbiddenError('Only the dashboard owner or an admin can restore versions')
+        );
       }
 
       const targetVersion = await db.dashboardVersion.findFirst({
-        where: { id: req.params.versionId, dashboardId: dashboard.id, organizationId: req.organizationId },
+        where: {
+          id: req.params.versionId,
+          dashboardId: dashboard.id,
+          organizationId: req.organizationId,
+        },
       });
       if (!targetVersion) {
         return next(new NotFoundError('Dashboard version not found'));
@@ -391,7 +398,9 @@ export function createDashboardRouter({ db = prisma, redis = null } = {}) {
         return next(new NotFoundError('Dashboard not found'));
       }
       if (!canEditDashboard(dashboard, req)) {
-        return next(new ForbiddenError('Only the dashboard owner or an admin can manage share links'));
+        return next(
+          new ForbiddenError('Only the dashboard owner or an admin can manage share links')
+        );
       }
       const tokens = await db.dashboardShareToken.findMany({
         where: { dashboardId: dashboard.id, organizationId: req.organizationId },
@@ -420,7 +429,9 @@ export function createDashboardRouter({ db = prisma, redis = null } = {}) {
         return next(new NotFoundError('Dashboard not found'));
       }
       if (!canEditDashboard(dashboard, req)) {
-        return next(new ForbiddenError('Only the dashboard owner or an admin can create share links'));
+        return next(
+          new ForbiddenError('Only the dashboard owner or an admin can create share links')
+        );
       }
 
       const parsed = createShareTokenSchema.safeParse(req.body || {});
@@ -431,7 +442,10 @@ export function createDashboardRouter({ db = prisma, redis = null } = {}) {
       // Ensure viewer can't grant scopes they don't hold
       const callerPerms = req.permissions || [];
       const grantedScopes = parsed.data.allowedScopes.filter(
-        (scope) => callerPerms.includes('*') || callerPerms.includes(scope) || callerPerms.includes(`${scope.split(':')[0]}:*`)
+        (scope) =>
+          callerPerms.includes('*') ||
+          callerPerms.includes(scope) ||
+          callerPerms.includes(`${scope.split(':')[0]}:*`)
       );
 
       const rawToken = `dsh_${crypto.randomBytes(24).toString('hex')}`;
@@ -477,7 +491,9 @@ export function createDashboardRouter({ db = prisma, redis = null } = {}) {
         return next(new NotFoundError('Dashboard not found'));
       }
       if (!canEditDashboard(dashboard, req)) {
-        return next(new ForbiddenError('Only the dashboard owner or an admin can revoke share links'));
+        return next(
+          new ForbiddenError('Only the dashboard owner or an admin can revoke share links')
+        );
       }
       await db.dashboardShareToken.update({
         where: { id: req.params.tokenId },

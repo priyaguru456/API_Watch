@@ -49,9 +49,7 @@ describe('Probes, ProbeRegions, Domain Ownership & Security Events API', () => {
   // ==========================================
   describe('GET /api/v1/probe-regions & GET /api/v1/analytics/region-health', () => {
     it('lists available probe regions with geo coordinates', async () => {
-      const res = await request(app)
-        .get('/api/v1/probe-regions/regions')
-        .expect(200);
+      const res = await request(app).get('/api/v1/probe-regions/regions').expect(200);
 
       expect(res.body.success).toBe(true);
       expect(Array.isArray(res.body.regions)).toBe(true);
@@ -158,7 +156,9 @@ describe('Probes, ProbeRegions, Domain Ownership & Security Events API', () => {
       expect(reqRes.body.success).toBe(true);
       expect(reqRes.body.verification.domain).toBe(domain);
       expect(reqRes.body.verification.status).toBe('PENDING');
-      expect(reqRes.body.verification.instructions.recordName).toBe(`_apiwatch-challenge.${domain}`);
+      expect(reqRes.body.verification.instructions.recordName).toBe(
+        `_apiwatch-challenge.${domain}`
+      );
 
       // 2. Verify with mock resolver
       const challengeToken = reqRes.body.verification.instructions.recordValue;

@@ -196,7 +196,9 @@ describe('apps/status: Standalone Read-Only Status App', () => {
 
       // Verify UptimeDaily data is reflected in 90-day bars
       expect(jsonRes.body.componentGroups[0].components[0].uptime.days).toHaveLength(90);
-      expect(jsonRes.body.componentGroups[0].components[0].uptime.days[89].uptimePercentage).toBe(99.8);
+      expect(jsonRes.body.componentGroups[0].components[0].uptime.days[89].uptimePercentage).toBe(
+        99.8
+      );
     });
   });
 
@@ -289,7 +291,9 @@ describe('apps/status: Standalone Read-Only Status App', () => {
           domainVerified: false,
         },
       });
-      const unverifiedAsk = await request(app).get('/internal/caddy/ask?domain=unverified.acme.test');
+      const unverifiedAsk = await request(app).get(
+        '/internal/caddy/ask?domain=unverified.acme.test'
+      );
       expect(unverifiedAsk.status).toBe(403);
 
       // Unknown domain -> 403
@@ -297,9 +301,7 @@ describe('apps/status: Standalone Read-Only Status App', () => {
       expect(unknownAsk.status).toBe(403);
 
       // Custom domain Host header routing
-      const domainRes = await request(app)
-        .get('/?format=json')
-        .set('Host', 'status.acme.test');
+      const domainRes = await request(app).get('/?format=json').set('Host', 'status.acme.test');
       expect(domainRes.status).toBe(200);
       expect(domainRes.body.slug).toBe('acme-public');
 
@@ -308,9 +310,7 @@ describe('apps/status: Standalone Read-Only Status App', () => {
         domain: 'status.acme.test',
         expectedToken: 'secret-domain-verify-token-xyz',
         resolveTxt: async (host) =>
-          host === '_apiwatch-verify.status.acme.test'
-            ? [['secret-domain-verify-token-xyz']]
-            : [],
+          host === '_apiwatch-verify.status.acme.test' ? [['secret-domain-verify-token-xyz']] : [],
       });
       expect(txtResult.verified).toBe(true);
     });
@@ -355,7 +355,13 @@ describe('apps/status: Standalone Read-Only Status App', () => {
       });
       const batchResult = await flushSubscriberNotificationBatch(page.id);
       expect(batchResult.dispatchedCount).toBeGreaterThanOrEqual(2);
-      expect(delivered.some((m) => m.to === 'new-user@example.com' && m.unsubscribeUrl.includes(subRes.body.unsubscribeToken))).toBe(true);
+      expect(
+        delivered.some(
+          (m) =>
+            m.to === 'new-user@example.com' &&
+            m.unsubscribeUrl.includes(subRes.body.unsubscribeToken)
+        )
+      ).toBe(true);
 
       // 4. Unsubscribe using unsubscribeToken
       const unsubRes = await request(app)

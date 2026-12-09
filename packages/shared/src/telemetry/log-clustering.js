@@ -31,7 +31,11 @@ export function extractLogTemplate(message) {
 }
 
 export function computePatternHash(template) {
-  return crypto.createHash('sha1').update(template || '').digest('hex').slice(0, 16);
+  return crypto
+    .createHash('sha1')
+    .update(template || '')
+    .digest('hex')
+    .slice(0, 16);
 }
 
 /**

@@ -68,7 +68,10 @@ export function resolveSecretRefs(value, secretValues = {}, options = {}) {
     if (typeof node === 'string') {
       SECRET_REF_REGEX.lastIndex = 0;
       return node.replace(SECRET_REF_REGEX, (full, name) => {
-        if (Object.prototype.hasOwnProperty.call(secretValues, name) && secretValues[name] !== undefined) {
+        if (
+          Object.prototype.hasOwnProperty.call(secretValues, name) &&
+          secretValues[name] !== undefined
+        ) {
           return String(secretValues[name]);
         }
         missing.add(name);

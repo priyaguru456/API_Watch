@@ -6,13 +6,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const dbPkgRoot = path.resolve(__dirname, '..');
 const schemaPath = path.join(dbPkgRoot, 'prisma', 'schema.prisma');
-const defaultOutputPath = path.join(
-  dbPkgRoot,
-  'prisma',
-  'migrations',
-  '0002_rls',
-  'migration.sql'
-);
+const defaultOutputPath = path.join(dbPkgRoot, 'prisma', 'migrations', '0002_rls', 'migration.sql');
 
 /**
  * Parses schema.prisma and returns all models with their mapped table name
@@ -29,9 +23,7 @@ export function parseSchemaForRls(schemaSource) {
   for (const [, modelName, body] of modelMatches) {
     const mapMatch = body.match(/@@map\("([^"]+)"\)/);
     const tableName = mapMatch ? mapMatch[1] : modelName;
-    const orgLine = body
-      .split('\n')
-      .find((line) => /^\s*organizationId\s+/.test(line));
+    const orgLine = body.split('\n').find((line) => /^\s*organizationId\s+/.test(line));
 
     if (orgLine) {
       const nullable = orgLine.includes('String?');
@@ -90,7 +82,7 @@ export function generateRlsMigrationSql(schemaSource) {
     "  EXECUTE format('GRANT CONNECT ON DATABASE %I TO apiwatch_readonly;', db_name);",
     '',
     '  -- Transfer ownership of schema objects to apiwatch_migrator when run by a superuser/owner',
-    "  IF (SELECT usesuper FROM pg_user WHERE usename = current_user) THEN",
+    '  IF (SELECT usesuper FROM pg_user WHERE usename = current_user) THEN',
     '    ALTER SCHEMA public OWNER TO apiwatch_migrator;',
     "    FOR rec IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP",
     "      EXECUTE format('ALTER TABLE public.%I OWNER TO apiwatch_migrator;', rec.tablename);",
@@ -163,7 +155,9 @@ export function generateRlsMigrationSql(schemaSource) {
   lines.push('-- ============================================================================');
   lines.push('-- 4. Additional Performance Indexes');
   lines.push('-- ============================================================================');
-  lines.push('CREATE INDEX IF NOT EXISTS "idx_services_tags_gin" ON "services" USING GIN ("tags");');
+  lines.push(
+    'CREATE INDEX IF NOT EXISTS "idx_services_tags_gin" ON "services" USING GIN ("tags");'
+  );
   lines.push('');
 
   return lines.join('\n');

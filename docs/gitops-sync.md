@@ -34,7 +34,7 @@ services:
     interval: 30
     expectedStatus: 200
     headers:
-      Authorization: "Bearer ${secrets.PAYMENT_TOKEN}"
+      Authorization: 'Bearer ${secrets.PAYMENT_TOKEN}'
     assertions:
       - type: jsonPath
         target: $.status

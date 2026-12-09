@@ -12,11 +12,7 @@ import {
 } from './serializer.js';
 import { renderRssFeed, renderAtomFeed } from './feeds.js';
 import { renderStatusBadgeSvg, renderEmbedHtml, renderEmbedWidgetJs } from './badge.js';
-import {
-  renderStatusPageHtml,
-  renderHistoryHtml,
-  renderPasswordGateHtml,
-} from './renderer.js';
+import { renderStatusPageHtml, renderHistoryHtml, renderPasswordGateHtml } from './renderer.js';
 
 export class StatusRateLimiter {
   constructor({ windowMs = 60_000, maxRequests = 120 } = {}) {
@@ -204,8 +200,8 @@ async function buildPayloadFromDb({ db, slug = null, customDomain = null }) {
             serv.status === 'DOWN'
               ? 'MAJOR_OUTAGE'
               : serv.status === 'DEGRADED'
-              ? 'DEGRADED_PERFORMANCE'
-              : 'OPERATIONAL';
+                ? 'DEGRADED_PERFORMANCE'
+                : 'OPERATIONAL';
         }
       } else if (comp.workflowId && db.workflow?.findUnique) {
         const wf = await db.workflow.findUnique({ where: { id: comp.workflowId } });
@@ -214,8 +210,8 @@ async function buildPayloadFromDb({ db, slug = null, customDomain = null }) {
             wf.lastStatus === 'FAILED' || wf.status === 'DOWN'
               ? 'MAJOR_OUTAGE'
               : wf.lastStatus === 'DEGRADED' || wf.status === 'DEGRADED'
-              ? 'DEGRADED_PERFORMANCE'
-              : 'OPERATIONAL';
+                ? 'DEGRADED_PERFORMANCE'
+                : 'OPERATIONAL';
         }
       } else if (comp.serviceGroupId && db.service?.findMany) {
         const groupServices = await db.service.findMany({
@@ -228,10 +224,10 @@ async function buildPayloadFromDb({ db, slug = null, customDomain = null }) {
           comp.status = allDown
             ? 'MAJOR_OUTAGE'
             : hasDown
-            ? 'PARTIAL_OUTAGE'
-            : hasDegraded
-            ? 'DEGRADED_PERFORMANCE'
-            : 'OPERATIONAL';
+              ? 'PARTIAL_OUTAGE'
+              : hasDegraded
+                ? 'DEGRADED_PERFORMANCE'
+                : 'OPERATIONAL';
         }
       }
     }
@@ -360,7 +356,9 @@ export function createStatusApp({
 
   // Caddy on-demand TLS ask endpoint: ONLY approves verified custom domains
   app.get('/internal/caddy/ask', async (req, res) => {
-    const domain = String(req.query.domain || '').trim().toLowerCase();
+    const domain = String(req.query.domain || '')
+      .trim()
+      .toLowerCase();
     if (!domain) {
       return res.status(400).send('Missing domain');
     }
@@ -400,11 +398,16 @@ export function createStatusApp({
     } catch {
       const stale = await statusCache.getStale(key);
       if (stale && stale.data.visibility === 'PUBLIC') {
-        res.setHeader('Cache-Control', 'public, max-age=15, s-maxage=60, stale-while-revalidate=300');
+        res.setHeader(
+          'Cache-Control',
+          'public, max-age=15, s-maxage=60, stale-while-revalidate=300'
+        );
         res.setHeader('X-Cache', 'STALE');
         return sendFormatted({ req, res, payload: stale.data, mode });
       }
-      return res.status(503).json({ success: false, error: 'Status backend temporarily unavailable' });
+      return res
+        .status(503)
+        .json({ success: false, error: 'Status backend temporarily unavailable' });
     }
 
     if (!rawPage) {
@@ -425,7 +428,10 @@ export function createStatusApp({
       const valid = provided ? await checkPassword(rawPage.passwordHash, String(provided)) : false;
       if (!valid) {
         res.setHeader('Cache-Control', 'private, no-store');
-        if (mode === 'html' || (mode === 'auto' && req.accepts('html') && req.query.format !== 'json')) {
+        if (
+          mode === 'html' ||
+          (mode === 'auto' && req.accepts('html') && req.query.format !== 'json')
+        ) {
           return res.status(401).type('html').send(renderPasswordGateHtml(rawPage));
         }
         return res.status(401).json({
@@ -459,11 +465,16 @@ export function createStatusApp({
     } catch {
       const stale = await statusCache.getStale(key);
       if (stale && stale.data.visibility === 'PUBLIC') {
-        res.setHeader('Cache-Control', 'public, max-age=15, s-maxage=60, stale-while-revalidate=300');
+        res.setHeader(
+          'Cache-Control',
+          'public, max-age=15, s-maxage=60, stale-while-revalidate=300'
+        );
         res.setHeader('X-Cache', 'STALE');
         return sendFormatted({ req, res, payload: stale.data, mode });
       }
-      return res.status(503).json({ success: false, error: 'Status backend temporarily unavailable' });
+      return res
+        .status(503)
+        .json({ success: false, error: 'Status backend temporarily unavailable' });
     }
 
     if (!payload) {
@@ -482,7 +493,8 @@ export function createStatusApp({
   }
 
   function sendFormatted({ req, res, payload, mode }) {
-    const theme = req.query.theme === 'dark' || req.query.theme === 'light' ? req.query.theme : null;
+    const theme =
+      req.query.theme === 'dark' || req.query.theme === 'light' ? req.query.theme : null;
     const baseUrl = `${req.protocol}://${req.get('host') || 'status.apiwatch.dev'}`;
 
     if (mode === 'json' || req.query.format === 'json') {
@@ -519,7 +531,9 @@ export function createStatusApp({
       .trim()
       .toLowerCase();
     if (!host || host === 'localhost' || host === '127.0.0.1') {
-      return res.status(404).json({ success: false, error: 'Specify a status page slug or custom domain' });
+      return res
+        .status(404)
+        .json({ success: false, error: 'Specify a status page slug or custom domain' });
     }
     return resolveAndServe({ req, res, customDomain: host, mode: 'auto' });
   });
@@ -560,7 +574,10 @@ export function createStatusApp({
     const valid = await checkPassword(page.passwordHash, String(password));
     if (!valid) {
       if (req.accepts('html') && !req.is('application/json')) {
-        return res.status(401).type('html').send(renderPasswordGateHtml(page, { error: 'Incorrect password' }));
+        return res
+          .status(401)
+          .type('html')
+          .send(renderPasswordGateHtml(page, { error: 'Incorrect password' }));
       }
       return res.status(401).json({ success: false, error: 'Invalid password' });
     }
@@ -586,7 +603,11 @@ export function createStatusApp({
       const input = statusPageSubscribeSchema.parse(req.body);
 
       if (typeof captchaVerifier === 'function') {
-        const ok = await captchaVerifier({ token: input.captchaToken, ip: req.ip, slug: page.slug });
+        const ok = await captchaVerifier({
+          token: input.captchaToken,
+          ip: req.ip,
+          slug: page.slug,
+        });
         if (!ok) {
           return res.status(400).json({
             success: false,
@@ -640,7 +661,9 @@ export function createStatusApp({
             : 'Webhook subscribed successfully.',
       });
     } catch (err) {
-      return res.status(400).json({ success: false, error: err.message || 'Invalid subscription request' });
+      return res
+        .status(400)
+        .json({ success: false, error: err.message || 'Invalid subscription request' });
     }
   });
 
@@ -662,7 +685,8 @@ export function createStatusApp({
 
   const handleUnsubscribe = async (req, res) => {
     const token = req.body?.token || req.query.token;
-    if (!token) return res.status(400).json({ success: false, error: 'Unsubscribe token is required' });
+    if (!token)
+      return res.status(400).json({ success: false, error: 'Unsubscribe token is required' });
 
     const sub =
       (await db.statusPageSubscriber.findUnique({ where: { unsubscribeToken: token } })) ||

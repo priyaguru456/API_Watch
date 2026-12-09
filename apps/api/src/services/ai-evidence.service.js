@@ -179,7 +179,8 @@ export async function assembleIncidentEvidence({
       window: 'recent_vs_baseline',
       currentP95Ms,
       baselineP95Ms,
-      p95DeltaPct: baselineP95Ms > 0 ? Math.round(((currentP95Ms - baselineP95Ms) / baselineP95Ms) * 100) : 0,
+      p95DeltaPct:
+        baselineP95Ms > 0 ? Math.round(((currentP95Ms - baselineP95Ms) / baselineP95Ms) * 100) : 0,
       currentErrorRatePct: currentErr,
       baselineErrorRatePct: baseErr,
       errorRateDeltaPct: Number((currentErr - baseErr).toFixed(2)),

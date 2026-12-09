@@ -66,7 +66,9 @@ export function AuthProvider({ children }) {
       // In offline mode / demo fallback
       if (email === 'demo@apiwatch.local' || password === 'demo1234') {
         const demoUser = { id: 'demo-user-1', email, name: email.split('@')[0] };
-        const demoOrgs = [{ id: 'demo-org-1', name: 'Acme Reliability', slug: 'acme-reliability', role: 'OWNER' }];
+        const demoOrgs = [
+          { id: 'demo-org-1', name: 'Acme Reliability', slug: 'acme-reliability', role: 'OWNER' },
+        ];
         localStorage.setItem(APP_CONFIG.TOKEN_STORAGE_KEY, 'demo-token');
         localStorage.setItem('apiwatch_active_org_id', demoOrgs[0].id);
         setUser(demoUser);

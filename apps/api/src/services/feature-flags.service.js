@@ -7,10 +7,7 @@ import { FeatureDisabledError } from '@apiwatch/shared';
  * Guarantees stable rollout per organization without storing per-org assignments.
  */
 export function computeRolloutBucket(flagKey, organizationId) {
-  const hash = crypto
-    .createHash('sha256')
-    .update(`${flagKey}:${organizationId}`)
-    .digest();
+  const hash = crypto.createHash('sha256').update(`${flagKey}:${organizationId}`).digest();
   const value = hash.readUInt32BE(0);
   return value % 100;
 }

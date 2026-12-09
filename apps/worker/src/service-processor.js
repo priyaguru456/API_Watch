@@ -28,13 +28,22 @@ export function classifyError(err, statusCode = 0) {
   const msg = (err?.message || '').toLowerCase();
   const code = (err?.code || '').toUpperCase();
 
-  if (code === 'ENOTFOUND' || msg.includes('dns resolution failed') || msg.includes('getaddrinfo')) {
+  if (
+    code === 'ENOTFOUND' ||
+    msg.includes('dns resolution failed') ||
+    msg.includes('getaddrinfo')
+  ) {
     return 'DNS_RESOLUTION_FAILED';
   }
   if (code === 'ECONNREFUSED' || msg.includes('econnrefused')) {
     return 'CONNECTION_REFUSED';
   }
-  if (code === 'ETIMEDOUT' || code === 'ESOCKETTIMEDOUT' || msg.includes('timeout') || msg.includes('timed out')) {
+  if (
+    code === 'ETIMEDOUT' ||
+    code === 'ESOCKETTIMEDOUT' ||
+    msg.includes('timeout') ||
+    msg.includes('timed out')
+  ) {
     return 'TIMEOUT';
   }
   if (code === 'ECONNRESET' || msg.includes('econnreset') || msg.includes('socket hang up')) {
@@ -63,7 +72,8 @@ export function classifyError(err, statusCode = 0) {
 export function isTransientError(errorType, statusCode = 0) {
   // Non-transient errors (SSRF block, auth failures, 4xx responses) should not be blindly retried
   if (errorType === 'SSRF_BLOCKED') return false;
-  if (statusCode === 400 || statusCode === 401 || statusCode === 403 || statusCode === 404) return false;
+  if (statusCode === 400 || statusCode === 401 || statusCode === 403 || statusCode === 404)
+    return false;
 
   // Transient network glitches and 5xx server issues
   if (['TIMEOUT', 'CONNECTION_RESET', 'CONNECTION_REFUSED', 'SERVER_ERROR'].includes(errorType)) {
@@ -86,15 +96,18 @@ export function isTransientError(errorType, statusCode = 0) {
  * @param {any} [context.dlq] DeadLetterQueueManager instance
  * @param {string} [context.region] Region of worker
  */
-export async function processServiceCheck(job, {
-  db,
-  vault = createVaultService({ db }),
-  dlq = null,
-  region = process.env.WORKER_REGION || 'us-east-1',
-  enableCustomJs = null,
-  escalationEngine = null,
-  alertQueue = null,
-} = {}) {
+export async function processServiceCheck(
+  job,
+  {
+    db,
+    vault = createVaultService({ db }),
+    dlq = null,
+    region = process.env.WORKER_REGION || 'us-east-1',
+    enableCustomJs = null,
+    escalationEngine = null,
+    alertQueue = null,
+  } = {}
+) {
   const { serviceId, organizationId } = job.data;
 
   if (!organizationId || !serviceId) {
@@ -120,7 +133,9 @@ export async function processServiceCheck(job, {
   }
 
   // 2. Prepare request options and headers
-  const headers = { ...(service.headers && typeof service.headers === 'object' ? service.headers : {}) };
+  const headers = {
+    ...(service.headers && typeof service.headers === 'object' ? service.headers : {}),
+  };
 
   // Decrypt credentials via packages/vault if configured
   if (service.authType !== 'none' && service.encryptedCredentials) {
@@ -267,7 +282,10 @@ export async function processServiceCheck(job, {
       errorType = redRes.errorType;
       assertionResults = redRes.assertionResults;
     } else if (checkType === 'SECURITY_HEADERS') {
-      const secRes = await runSecurityHeadersCheck(service, { db, mockHeaders: job.data?.mockHeaders });
+      const secRes = await runSecurityHeadersCheck(service, {
+        db,
+        mockHeaders: job.data?.mockHeaders,
+      });
       statusCode = secRes.statusCode;
       responseTimeMs = secRes.responseTimeMs;
       isSuccess = secRes.isSuccess;
@@ -279,7 +297,11 @@ export async function processServiceCheck(job, {
       const result = await safeRequest(targetUrl, {
         method: service.method || 'GET',
         headers,
-        body: service.body ? (typeof service.body === 'object' ? JSON.stringify(service.body) : String(service.body)) : null,
+        body: service.body
+          ? typeof service.body === 'object'
+            ? JSON.stringify(service.body)
+            : String(service.body)
+          : null,
         timeoutMs,
       });
 

@@ -274,8 +274,7 @@ export function createPostmortemRouter({ db = prisma } = {}) {
                 ? aiDraft.contributingFactors
                 : pm.contributingFactors,
             detectionAnalysis: aiDraft.detectionAnalysis || pm.detectionAnalysis,
-            whatWentWell:
-              aiDraft.whatWentWell?.length > 0 ? aiDraft.whatWentWell : pm.whatWentWell,
+            whatWentWell: aiDraft.whatWentWell?.length > 0 ? aiDraft.whatWentWell : pm.whatWentWell,
             whatWentPoorly:
               aiDraft.whatWentPoorly?.length > 0 ? aiDraft.whatWentPoorly : pm.whatWentPoorly,
             lessons: aiDraft.lessons?.length > 0 ? aiDraft.lessons : pm.lessons,

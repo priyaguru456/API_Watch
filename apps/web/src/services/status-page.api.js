@@ -13,23 +13,33 @@ export const statusPageApi = {
 
   // Component Groups
   createGroup: (statusPageId, data) => apiClient.post(`/status-pages/${statusPageId}/groups`, data),
-  updateGroup: (statusPageId, groupId, data) => apiClient.patch(`/status-pages/${statusPageId}/groups/${groupId}`, data),
-  deleteGroup: (statusPageId, groupId) => apiClient.delete(`/status-pages/${statusPageId}/groups/${groupId}`),
+  updateGroup: (statusPageId, groupId, data) =>
+    apiClient.patch(`/status-pages/${statusPageId}/groups/${groupId}`, data),
+  deleteGroup: (statusPageId, groupId) =>
+    apiClient.delete(`/status-pages/${statusPageId}/groups/${groupId}`),
 
   // Components
-  createComponent: (statusPageId, data) => apiClient.post(`/status-pages/${statusPageId}/components`, data),
-  updateComponent: (statusPageId, componentId, data) => apiClient.patch(`/status-pages/${statusPageId}/components/${componentId}`, data),
-  reorderComponents: (statusPageId, items) => apiClient.post(`/status-pages/${statusPageId}/components/reorder`, { items }),
-  deleteComponent: (statusPageId, componentId) => apiClient.delete(`/status-pages/${statusPageId}/components/${componentId}`),
+  createComponent: (statusPageId, data) =>
+    apiClient.post(`/status-pages/${statusPageId}/components`, data),
+  updateComponent: (statusPageId, componentId, data) =>
+    apiClient.patch(`/status-pages/${statusPageId}/components/${componentId}`, data),
+  reorderComponents: (statusPageId, items) =>
+    apiClient.post(`/status-pages/${statusPageId}/components/reorder`, { items }),
+  deleteComponent: (statusPageId, componentId) =>
+    apiClient.delete(`/status-pages/${statusPageId}/components/${componentId}`),
 
   // Announcements & Updates
-  createAnnouncement: (statusPageId, data) => apiClient.post(`/status-pages/${statusPageId}/announcements`, data),
-  addUpdate: (statusPageId, announcementId, data) => apiClient.post(`/status-pages/${statusPageId}/announcements/${announcementId}/updates`, data),
-  deleteAnnouncement: (statusPageId, announcementId) => apiClient.delete(`/status-pages/${statusPageId}/announcements/${announcementId}`),
+  createAnnouncement: (statusPageId, data) =>
+    apiClient.post(`/status-pages/${statusPageId}/announcements`, data),
+  addUpdate: (statusPageId, announcementId, data) =>
+    apiClient.post(`/status-pages/${statusPageId}/announcements/${announcementId}/updates`, data),
+  deleteAnnouncement: (statusPageId, announcementId) =>
+    apiClient.delete(`/status-pages/${statusPageId}/announcements/${announcementId}`),
 
   // Subscribers
   listSubscribers: (statusPageId) => apiClient.get(`/status-pages/${statusPageId}/subscribers`),
-  removeSubscriber: (statusPageId, subscriberId) => apiClient.delete(`/status-pages/${statusPageId}/subscribers/${subscriberId}`),
+  removeSubscriber: (statusPageId, subscriberId) =>
+    apiClient.delete(`/status-pages/${statusPageId}/subscribers/${subscriberId}`),
 
   // Public Endpoints (Unauthenticated, Read-only)
   getPublicStatusPage: async (slug, password = null) => {

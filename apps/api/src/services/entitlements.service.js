@@ -1,9 +1,5 @@
 import { prisma, DEFAULT_PLANS } from '@apiwatch/db';
-import {
-  PlanLimitError,
-  QuotaExceededError,
-  OrgSuspendedError,
-} from '@apiwatch/shared';
+import { PlanLimitError, QuotaExceededError, OrgSuspendedError } from '@apiwatch/shared';
 import { getOrgMonthlyUsage } from './usage-metering.service.js';
 
 export const ENTITLEMENT_KEYS = [
@@ -51,7 +47,11 @@ function extractPlanEntitlements(planRow) {
  * (Plan table + active Trial + active OrgEntitlementOverride rows).
  * Changing a plan in the DB takes effect immediately on the next call.
  */
-export async function resolveOrgEntitlements(db = prisma, organizationId, { now = new Date() } = {}) {
+export async function resolveOrgEntitlements(
+  db = prisma,
+  organizationId,
+  { now = new Date() } = {}
+) {
   const org = await db.organization.findUnique({ where: { id: organizationId } });
   if (!org) {
     return null;
@@ -320,17 +320,13 @@ export async function checkEntitlement({
 
   // Graceful degradation for creation of new resources during grace period:
   // existing checks/services keep running, but creating new ones is paused during grace.
-  if (
-    resolved.isInGracePeriod &&
-    ['services', 'workflows', 'statusPages'].includes(resource)
-  ) {
+  if (resolved.isInGracePeriod && ['services', 'workflows', 'statusPages'].includes(resource)) {
     allowed = false;
     code = 'GRACE_PERIOD_RESTRICTED';
     message = `Organization is in a grace period: existing resources remain active, but creating new ${resource} is paused until quota or plan is updated.`;
   }
 
-  const warningLevel =
-    percentUsed >= 100 ? '100%' : percentUsed >= 80 ? '80%' : null;
+  const warningLevel = percentUsed >= 100 ? '100%' : percentUsed >= 80 ? '80%' : null;
 
   const result = {
     allowed,

@@ -88,7 +88,9 @@ export class PartitionManager {
    */
   async ensurePartitionsExist(atTime = new Date()) {
     const currentDate = new Date(atTime);
-    const nextMonthDate = new Date(Date.UTC(currentDate.getUTCFullYear(), currentDate.getUTCMonth() + 1, 1));
+    const nextMonthDate = new Date(
+      Date.UTC(currentDate.getUTCFullYear(), currentDate.getUTCMonth() + 1, 1)
+    );
 
     const currentPart = await this.createMonthlyPartition(currentDate);
     const nextPart = await this.createMonthlyPartition(nextMonthDate);

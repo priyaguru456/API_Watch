@@ -153,15 +153,18 @@ export function createApp(options = {}) {
 
   // RFC 9116 security.txt
   app.get('/.well-known/security.txt', (_req, res) => {
-    res.type('text/plain; charset=utf-8').status(200).send(
-      [
-        'Contact: mailto:security@apiwatch.io',
-        'Expires: 2027-12-31T23:59:59Z',
-        'Preferred-Languages: en',
-        'Canonical: https://apiwatch.io/.well-known/security.txt',
-        'Policy: https://apiwatch.io/docs/security',
-      ].join('\n') + '\n'
-    );
+    res
+      .type('text/plain; charset=utf-8')
+      .status(200)
+      .send(
+        [
+          'Contact: mailto:security@apiwatch.io',
+          'Expires: 2027-12-31T23:59:59Z',
+          'Preferred-Languages: en',
+          'Canonical: https://apiwatch.io/.well-known/security.txt',
+          'Policy: https://apiwatch.io/docs/security',
+        ].join('\n') + '\n'
+      );
   });
 
   // Auth, Org, Invite, and Audit Feature Routes

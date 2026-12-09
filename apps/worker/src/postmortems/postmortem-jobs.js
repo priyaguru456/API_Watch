@@ -4,10 +4,7 @@ import { prisma } from '@apiwatch/db';
  * Worker job: scans overdue open/in-progress action items across all organizations
  * and creates reminder notifications for owners (at most once every 24h).
  */
-export async function runOverdueActionItemRemindersJob({
-  db = prisma,
-  now = new Date(),
-} = {}) {
+export async function runOverdueActionItemRemindersJob({ db = prisma, now = new Date() } = {}) {
   if (!db.postmortemActionItem) return { remindedCount: 0, items: [] };
 
   const overdueItems = await db.postmortemActionItem.findMany({

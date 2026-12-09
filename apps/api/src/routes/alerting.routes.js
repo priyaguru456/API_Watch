@@ -410,157 +410,173 @@ export function createAlertingRouter({
   });
 
   // POST /escalation-policies - Create escalation policy
-  router.post('/escalation-policies', requirePermission('monitors:create'), async (req, res, next) => {
-    try {
-      const parsed = createEscalationPolicySchema.safeParse(req.body);
-      if (!parsed.success) {
-        throw new BadRequestError('Validation failed', parsed.error.format());
-      }
+  router.post(
+    '/escalation-policies',
+    requirePermission('monitors:create'),
+    async (req, res, next) => {
+      try {
+        const parsed = createEscalationPolicySchema.safeParse(req.body);
+        if (!parsed.success) {
+          throw new BadRequestError('Validation failed', parsed.error.format());
+        }
 
-      const { name, description, repeatCount, steps } = parsed.data;
+        const { name, description, repeatCount, steps } = parsed.data;
 
-      const policy = await db.escalationPolicy.create({
-        data: {
-          organizationId: req.organizationId,
-          name,
-          description,
-          repeatCount,
-          steps: {
-            create: steps.map((s, idx) => ({
-              stepOrder: s.stepOrder || idx + 1,
-              delayMinutes: s.delayMinutes || 0,
-              targetType: s.targetType || 'CHANNEL',
-              targetId: s.targetId,
-            })),
+        const policy = await db.escalationPolicy.create({
+          data: {
+            organizationId: req.organizationId,
+            name,
+            description,
+            repeatCount,
+            steps: {
+              create: steps.map((s, idx) => ({
+                stepOrder: s.stepOrder || idx + 1,
+                delayMinutes: s.delayMinutes || 0,
+                targetType: s.targetType || 'CHANNEL',
+                targetId: s.targetId,
+              })),
+            },
           },
-        },
-        include: { steps: true },
-      });
-
-      await auditService.log({
-        organizationId: req.organizationId,
-        userId: req.user.id,
-        action: 'escalation_policy.create',
-        entityType: 'EscalationPolicy',
-        entityId: policy.id,
-        after: { name: policy.name },
-        req,
-      });
-
-      res.status(201).json({ success: true, policy });
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  // GET /escalation-policies/:id - Get single escalation policy
-  router.get('/escalation-policies/:id', requirePermission('monitors:read'), async (req, res, next) => {
-    try {
-      const policy = await db.escalationPolicy.findUnique({
-        where: { id: req.params.id },
-        include: { steps: true },
-      });
-
-      if (!policy || policy.organizationId !== req.organizationId) {
-        throw new NotFoundError(`Escalation policy ${req.params.id} not found`);
-      }
-
-      res.json({ success: true, policy });
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  // PATCH /escalation-policies/:id - Update escalation policy
-  router.patch('/escalation-policies/:id', requirePermission('monitors:update'), async (req, res, next) => {
-    try {
-      const parsed = updateEscalationPolicySchema.safeParse(req.body);
-      if (!parsed.success) {
-        throw new BadRequestError('Validation failed', parsed.error.format());
-      }
-
-      const existing = await db.escalationPolicy.findUnique({
-        where: { id: req.params.id },
-      });
-
-      if (!existing || existing.organizationId !== req.organizationId) {
-        throw new NotFoundError(`Escalation policy ${req.params.id} not found`);
-      }
-
-      const { steps, ...policyData } = parsed.data;
-
-      const updated = await db.escalationPolicy.update({
-        where: { id: req.params.id },
-        data: policyData,
-        include: { steps: true },
-      });
-
-      // Update steps if provided
-      if (Array.isArray(steps)) {
-        await db.escalationStep.deleteMany({
-          where: { escalationPolicyId: req.params.id },
+          include: { steps: true },
         });
 
-        for (let i = 0; i < steps.length; i++) {
-          await db.escalationStep.create({
-            data: {
-              escalationPolicyId: req.params.id,
-              stepOrder: steps[i].stepOrder || i + 1,
-              delayMinutes: steps[i].delayMinutes || 0,
-              targetType: steps[i].targetType || 'CHANNEL',
-              targetId: steps[i].targetId,
-            },
-          });
-        }
+        await auditService.log({
+          organizationId: req.organizationId,
+          userId: req.user.id,
+          action: 'escalation_policy.create',
+          entityType: 'EscalationPolicy',
+          entityId: policy.id,
+          after: { name: policy.name },
+          req,
+        });
+
+        res.status(201).json({ success: true, policy });
+      } catch (err) {
+        next(err);
       }
-
-      const finalPolicy = await db.escalationPolicy.findUnique({
-        where: { id: req.params.id },
-        include: { steps: true },
-      });
-
-      await auditService.log({
-        organizationId: req.organizationId,
-        userId: req.user.id,
-        action: 'escalation_policy.update',
-        entityType: 'EscalationPolicy',
-        entityId: updated.id,
-        req,
-      });
-
-      res.json({ success: true, policy: finalPolicy });
-    } catch (err) {
-      next(err);
     }
-  });
+  );
+
+  // GET /escalation-policies/:id - Get single escalation policy
+  router.get(
+    '/escalation-policies/:id',
+    requirePermission('monitors:read'),
+    async (req, res, next) => {
+      try {
+        const policy = await db.escalationPolicy.findUnique({
+          where: { id: req.params.id },
+          include: { steps: true },
+        });
+
+        if (!policy || policy.organizationId !== req.organizationId) {
+          throw new NotFoundError(`Escalation policy ${req.params.id} not found`);
+        }
+
+        res.json({ success: true, policy });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  // PATCH /escalation-policies/:id - Update escalation policy
+  router.patch(
+    '/escalation-policies/:id',
+    requirePermission('monitors:update'),
+    async (req, res, next) => {
+      try {
+        const parsed = updateEscalationPolicySchema.safeParse(req.body);
+        if (!parsed.success) {
+          throw new BadRequestError('Validation failed', parsed.error.format());
+        }
+
+        const existing = await db.escalationPolicy.findUnique({
+          where: { id: req.params.id },
+        });
+
+        if (!existing || existing.organizationId !== req.organizationId) {
+          throw new NotFoundError(`Escalation policy ${req.params.id} not found`);
+        }
+
+        const { steps, ...policyData } = parsed.data;
+
+        const updated = await db.escalationPolicy.update({
+          where: { id: req.params.id },
+          data: policyData,
+          include: { steps: true },
+        });
+
+        // Update steps if provided
+        if (Array.isArray(steps)) {
+          await db.escalationStep.deleteMany({
+            where: { escalationPolicyId: req.params.id },
+          });
+
+          for (let i = 0; i < steps.length; i++) {
+            await db.escalationStep.create({
+              data: {
+                escalationPolicyId: req.params.id,
+                stepOrder: steps[i].stepOrder || i + 1,
+                delayMinutes: steps[i].delayMinutes || 0,
+                targetType: steps[i].targetType || 'CHANNEL',
+                targetId: steps[i].targetId,
+              },
+            });
+          }
+        }
+
+        const finalPolicy = await db.escalationPolicy.findUnique({
+          where: { id: req.params.id },
+          include: { steps: true },
+        });
+
+        await auditService.log({
+          organizationId: req.organizationId,
+          userId: req.user.id,
+          action: 'escalation_policy.update',
+          entityType: 'EscalationPolicy',
+          entityId: updated.id,
+          req,
+        });
+
+        res.json({ success: true, policy: finalPolicy });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
 
   // DELETE /escalation-policies/:id - Delete escalation policy
-  router.delete('/escalation-policies/:id', requirePermission('monitors:delete'), async (req, res, next) => {
-    try {
-      const policy = await db.escalationPolicy.findUnique({
-        where: { id: req.params.id },
-      });
+  router.delete(
+    '/escalation-policies/:id',
+    requirePermission('monitors:delete'),
+    async (req, res, next) => {
+      try {
+        const policy = await db.escalationPolicy.findUnique({
+          where: { id: req.params.id },
+        });
 
-      if (!policy || policy.organizationId !== req.organizationId) {
-        throw new NotFoundError(`Escalation policy ${req.params.id} not found`);
+        if (!policy || policy.organizationId !== req.organizationId) {
+          throw new NotFoundError(`Escalation policy ${req.params.id} not found`);
+        }
+
+        await db.escalationPolicy.delete({ where: { id: policy.id } });
+
+        await auditService.log({
+          organizationId: req.organizationId,
+          userId: req.user.id,
+          action: 'escalation_policy.delete',
+          entityType: 'EscalationPolicy',
+          entityId: policy.id,
+          req,
+        });
+
+        res.json({ success: true, message: 'Escalation policy deleted successfully' });
+      } catch (err) {
+        next(err);
       }
-
-      await db.escalationPolicy.delete({ where: { id: policy.id } });
-
-      await auditService.log({
-        organizationId: req.organizationId,
-        userId: req.user.id,
-        action: 'escalation_policy.delete',
-        entityType: 'EscalationPolicy',
-        entityId: policy.id,
-        req,
-      });
-
-      res.json({ success: true, message: 'Escalation policy deleted successfully' });
-    } catch (err) {
-      next(err);
     }
-  });
+  );
 
   // ==========================================
   // ON-CALL SCHEDULES & OVERRIDES
@@ -696,35 +712,39 @@ export function createAlertingRouter({
   });
 
   // POST /schedules/:id/overrides - Add temporary schedule override
-  router.post('/schedules/:id/overrides', requirePermission('monitors:update'), async (req, res, next) => {
-    try {
-      const parsed = createOnCallOverrideSchema.safeParse(req.body);
-      if (!parsed.success) {
-        throw new BadRequestError('Validation failed', parsed.error.format());
+  router.post(
+    '/schedules/:id/overrides',
+    requirePermission('monitors:update'),
+    async (req, res, next) => {
+      try {
+        const parsed = createOnCallOverrideSchema.safeParse(req.body);
+        if (!parsed.success) {
+          throw new BadRequestError('Validation failed', parsed.error.format());
+        }
+
+        const schedule = await db.onCallSchedule.findUnique({
+          where: { id: req.params.id },
+        });
+
+        if (!schedule || schedule.organizationId !== req.organizationId) {
+          throw new NotFoundError(`On-call schedule ${req.params.id} not found`);
+        }
+
+        const override = await db.onCallOverride.create({
+          data: {
+            scheduleId: schedule.id,
+            userId: parsed.data.userId,
+            startTime: new Date(parsed.data.startTime),
+            endTime: new Date(parsed.data.endTime),
+          },
+        });
+
+        res.status(201).json({ success: true, override });
+      } catch (err) {
+        next(err);
       }
-
-      const schedule = await db.onCallSchedule.findUnique({
-        where: { id: req.params.id },
-      });
-
-      if (!schedule || schedule.organizationId !== req.organizationId) {
-        throw new NotFoundError(`On-call schedule ${req.params.id} not found`);
-      }
-
-      const override = await db.onCallOverride.create({
-        data: {
-          scheduleId: schedule.id,
-          userId: parsed.data.userId,
-          startTime: new Date(parsed.data.startTime),
-          endTime: new Date(parsed.data.endTime),
-        },
-      });
-
-      res.status(201).json({ success: true, override });
-    } catch (err) {
-      next(err);
     }
-  });
+  );
 
   // ==========================================
   // MAINTENANCE WINDOWS
@@ -744,99 +764,111 @@ export function createAlertingRouter({
   });
 
   // POST /maintenance-windows - Create maintenance window
-  router.post('/maintenance-windows', requirePermission('monitors:create'), async (req, res, next) => {
-    try {
-      const parsed = createMaintenanceWindowSchema.safeParse(req.body);
-      if (!parsed.success) {
-        throw new BadRequestError('Validation failed', parsed.error.format());
-      }
+  router.post(
+    '/maintenance-windows',
+    requirePermission('monitors:create'),
+    async (req, res, next) => {
+      try {
+        const parsed = createMaintenanceWindowSchema.safeParse(req.body);
+        if (!parsed.success) {
+          throw new BadRequestError('Validation failed', parsed.error.format());
+        }
 
-      const window = await db.maintenanceWindow.create({
-        data: {
+        const window = await db.maintenanceWindow.create({
+          data: {
+            organizationId: req.organizationId,
+            ...parsed.data,
+          },
+        });
+
+        await auditService.log({
           organizationId: req.organizationId,
-          ...parsed.data,
-        },
-      });
+          userId: req.user.id,
+          action: 'maintenance_window.create',
+          entityType: 'MaintenanceWindow',
+          entityId: window.id,
+          after: { name: window.name, startTime: window.startTime, endTime: window.endTime },
+          req,
+        });
 
-      await auditService.log({
-        organizationId: req.organizationId,
-        userId: req.user.id,
-        action: 'maintenance_window.create',
-        entityType: 'MaintenanceWindow',
-        entityId: window.id,
-        after: { name: window.name, startTime: window.startTime, endTime: window.endTime },
-        req,
-      });
-
-      res.status(201).json({ success: true, maintenanceWindow: window });
-    } catch (err) {
-      next(err);
+        res.status(201).json({ success: true, maintenanceWindow: window });
+      } catch (err) {
+        next(err);
+      }
     }
-  });
+  );
 
   // PATCH /maintenance-windows/:id - Update maintenance window
-  router.patch('/maintenance-windows/:id', requirePermission('monitors:update'), async (req, res, next) => {
-    try {
-      const parsed = updateMaintenanceWindowSchema.safeParse(req.body);
-      if (!parsed.success) {
-        throw new BadRequestError('Validation failed', parsed.error.format());
+  router.patch(
+    '/maintenance-windows/:id',
+    requirePermission('monitors:update'),
+    async (req, res, next) => {
+      try {
+        const parsed = updateMaintenanceWindowSchema.safeParse(req.body);
+        if (!parsed.success) {
+          throw new BadRequestError('Validation failed', parsed.error.format());
+        }
+
+        const existing = await db.maintenanceWindow.findUnique({
+          where: { id: req.params.id },
+        });
+
+        if (!existing || existing.organizationId !== req.organizationId) {
+          throw new NotFoundError(`Maintenance window ${req.params.id} not found`);
+        }
+
+        const updated = await db.maintenanceWindow.update({
+          where: { id: req.params.id },
+          data: parsed.data,
+        });
+
+        await auditService.log({
+          organizationId: req.organizationId,
+          userId: req.user.id,
+          action: 'maintenance_window.update',
+          entityType: 'MaintenanceWindow',
+          entityId: updated.id,
+          req,
+        });
+
+        res.json({ success: true, maintenanceWindow: updated });
+      } catch (err) {
+        next(err);
       }
-
-      const existing = await db.maintenanceWindow.findUnique({
-        where: { id: req.params.id },
-      });
-
-      if (!existing || existing.organizationId !== req.organizationId) {
-        throw new NotFoundError(`Maintenance window ${req.params.id} not found`);
-      }
-
-      const updated = await db.maintenanceWindow.update({
-        where: { id: req.params.id },
-        data: parsed.data,
-      });
-
-      await auditService.log({
-        organizationId: req.organizationId,
-        userId: req.user.id,
-        action: 'maintenance_window.update',
-        entityType: 'MaintenanceWindow',
-        entityId: updated.id,
-        req,
-      });
-
-      res.json({ success: true, maintenanceWindow: updated });
-    } catch (err) {
-      next(err);
     }
-  });
+  );
 
   // DELETE /maintenance-windows/:id - Delete maintenance window
-  router.delete('/maintenance-windows/:id', requirePermission('monitors:delete'), async (req, res, next) => {
-    try {
-      const window = await db.maintenanceWindow.findUnique({
-        where: { id: req.params.id },
-      });
+  router.delete(
+    '/maintenance-windows/:id',
+    requirePermission('monitors:delete'),
+    async (req, res, next) => {
+      try {
+        const window = await db.maintenanceWindow.findUnique({
+          where: { id: req.params.id },
+        });
 
-      if (!window || window.organizationId !== req.organizationId) {
-        throw new NotFoundError(`Maintenance window ${req.params.id} not found`);
+        if (!window || window.organizationId !== req.organizationId) {
+          throw new NotFoundError(`Maintenance window ${req.params.id} not found`);
+        }
+
+        await db.maintenanceWindow.delete({ where: { id: window.id } });
+
+        await auditService.log({
+          organizationId: req.organizationId,
+          userId: req.user.id,
+          action: 'maintenance_window.delete',
+          entityType: 'MaintenanceWindow',
+          entityId: window.id,
+          req,
+        });
+
+        res.json({ success: true, message: 'Maintenance window deleted successfully' });
+      } catch (err) {
+        next(err);
       }
-
-      await db.maintenanceWindow.delete({ where: { id: window.id } });
-
-      await auditService.log({
-        organizationId: req.organizationId,
-        userId: req.user.id,
-        action: 'maintenance_window.delete',
-        entityType: 'MaintenanceWindow',
-        entityId: window.id,
-        req,
-      });
-
-      res.json({ success: true, message: 'Maintenance window deleted successfully' });
-    } catch (err) {
-      next(err);
     }
-  });
+  );
 
   // ==========================================
   // NOTIFICATION DELIVERIES

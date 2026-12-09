@@ -125,7 +125,8 @@ export function PublicStatusViewPage() {
               {data?.title || 'Private Status Page'}
             </h2>
             <p className="text-xs text-slate-500 mt-1">
-              This status page is restricted. Please enter the access password to view uptime and incidents.
+              This status page is restricted. Please enter the access password to view uptime and
+              incidents.
             </p>
           </div>
 
@@ -157,14 +158,25 @@ export function PublicStatusViewPage() {
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4 text-center">
         <div className="space-y-3">
           <XCircle className="w-12 h-12 text-red-500 mx-auto" />
-          <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Status Page Not Found</h2>
-          <p className="text-xs text-slate-500 max-w-sm">{error || 'The requested status page does not exist.'}</p>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+            Status Page Not Found
+          </h2>
+          <p className="text-xs text-slate-500 max-w-sm">
+            {error || 'The requested status page does not exist.'}
+          </p>
         </div>
       </div>
     );
   }
 
-  const { statusPage, systemStatus, componentGroups, ungroupedComponents, activeAnnouncements, resolvedAnnouncements } = data;
+  const {
+    statusPage,
+    systemStatus,
+    componentGroups,
+    ungroupedComponents,
+    activeAnnouncements,
+    resolvedAnnouncements,
+  } = data;
   const branding = statusPage?.branding || {};
   const primaryColor = branding.primaryColor || '#4f46e5';
 
@@ -212,8 +224,8 @@ export function PublicStatusViewPage() {
             isOperational
               ? 'bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900 text-emerald-800 dark:text-emerald-200'
               : isMajorOutage
-              ? 'bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-900 text-red-800 dark:text-red-200'
-              : 'bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900 text-amber-800 dark:text-amber-200'
+                ? 'bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-900 text-red-800 dark:text-red-200'
+                : 'bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900 text-amber-800 dark:text-amber-200'
           }`}
         >
           <div className="flex items-center space-x-3">
@@ -229,8 +241,8 @@ export function PublicStatusViewPage() {
                 {isOperational
                   ? 'All Systems Operational'
                   : isMajorOutage
-                  ? 'Major System Outage'
-                  : 'Active System Degradation'}
+                    ? 'Major System Outage'
+                    : 'Active System Degradation'}
               </h2>
               <p className="text-xs opacity-80 mt-0.5">
                 {isOperational
@@ -266,7 +278,8 @@ export function PublicStatusViewPage() {
                         </h4>
                       </div>
                       <span className="text-[11px] text-red-700/80 dark:text-red-300 mt-1 block">
-                        Status: <strong className="uppercase">{ann.status}</strong> • Started {new Date(ann.createdAt).toLocaleString()}
+                        Status: <strong className="uppercase">{ann.status}</strong> • Started{' '}
+                        {new Date(ann.createdAt).toLocaleString()}
                       </span>
                     </div>
                   </div>
@@ -353,7 +366,9 @@ export function PublicStatusViewPage() {
                 >
                   <div className="flex justify-between font-bold text-slate-800 dark:text-slate-200">
                     <span>{ann.title}</span>
-                    <Badge variant="outline" className="text-[10px]">{ann.status}</Badge>
+                    <Badge variant="outline" className="text-[10px]">
+                      {ann.status}
+                    </Badge>
                   </div>
                   <p className="text-[11px] text-slate-400">
                     Resolved {new Date(ann.updatedAt).toLocaleDateString()}
@@ -445,7 +460,9 @@ export function PublicStatusViewPage() {
               <Input
                 label={subType === 'EMAIL' ? 'Email Address' : 'Webhook Endpoint URL'}
                 type={subType === 'EMAIL' ? 'email' : 'url'}
-                placeholder={subType === 'EMAIL' ? 'you@company.com' : 'https://api.example.com/status-webhook'}
+                placeholder={
+                  subType === 'EMAIL' ? 'you@company.com' : 'https://api.example.com/status-webhook'
+                }
                 value={destination}
                 onChange={(e) => setDestination(e.target.value)}
                 required
@@ -468,7 +485,8 @@ export function PublicStatusViewPage() {
 function ComponentUptimeRow({ comp, hoveredBar, setHoveredBar }) {
   const uptime = comp.uptime || {};
   const days = uptime.days || [];
-  const overall = uptime.overallUptimePercentage !== undefined ? uptime.overallUptimePercentage : 100.0;
+  const overall =
+    uptime.overallUptimePercentage !== undefined ? uptime.overallUptimePercentage : 100.0;
   const isCompHovered = hoveredBar?.compId === comp.id;
 
   return (
@@ -476,7 +494,9 @@ function ComponentUptimeRow({ comp, hoveredBar, setHoveredBar }) {
       <div className="flex items-center justify-between text-xs">
         <div>
           <span className="font-bold text-slate-800 dark:text-slate-200">{comp.name}</span>
-          {comp.description && <span className="text-[11px] text-slate-400 ml-2">({comp.description})</span>}
+          {comp.description && (
+            <span className="text-[11px] text-slate-400 ml-2">({comp.description})</span>
+          )}
         </div>
         <div className="flex items-center space-x-3">
           <span className="font-extrabold text-emerald-600 dark:text-emerald-400">
@@ -499,7 +519,8 @@ function ComponentUptimeRow({ comp, hoveredBar, setHoveredBar }) {
             let barColor = 'bg-emerald-500 hover:bg-emerald-400';
             if (day.status === 'MAJOR_OUTAGE') barColor = 'bg-red-500 hover:bg-red-400';
             else if (day.status === 'PARTIAL_OUTAGE') barColor = 'bg-amber-500 hover:bg-amber-400';
-            else if (day.status === 'DEGRADED_PERFORMANCE') barColor = 'bg-amber-400 hover:bg-amber-300';
+            else if (day.status === 'DEGRADED_PERFORMANCE')
+              barColor = 'bg-amber-400 hover:bg-amber-300';
 
             return (
               <div
@@ -519,7 +540,8 @@ function ComponentUptimeRow({ comp, hoveredBar, setHoveredBar }) {
           <span>90 days ago</span>
           {isCompHovered && hoveredBar?.day && (
             <span className="font-semibold text-indigo-600 dark:text-indigo-400">
-              {hoveredBar.day.date}: {hoveredBar.day.uptimePercentage}% ({hoveredBar.day.status.replace('_', ' ')})
+              {hoveredBar.day.date}: {hoveredBar.day.uptimePercentage}% (
+              {hoveredBar.day.status.replace('_', ' ')})
             </span>
           )}
           <span>Today</span>

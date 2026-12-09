@@ -1,12 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  AlertTriangle,
-  CheckCircle2,
-  ExternalLink,
-  GitCommit,
-  Server,
-} from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ExternalLink, GitCommit, Server } from 'lucide-react';
 import {
   Area,
   AreaChart,
@@ -25,11 +19,20 @@ import { ContextMenu } from '../../../components/ui/ContextMenu.jsx';
 function StatusDot({ status }) {
   const s = (status || '').toUpperCase();
   const color =
-    s === 'OPERATIONAL' || s === 'ACTIVE' || s === 'SUCCEEDED' || s === 'RESOLVED' || s === 'HEALTHY'
+    s === 'OPERATIONAL' ||
+    s === 'ACTIVE' ||
+    s === 'SUCCEEDED' ||
+    s === 'RESOLVED' ||
+    s === 'HEALTHY'
       ? 'bg-emerald-500'
       : s === 'DEGRADED' || s === 'ACKNOWLEDGED' || s === 'STARTED'
         ? 'bg-amber-500'
-        : s === 'DOWN' || s === 'FAILED' || s === 'CRITICAL' || s === 'OPEN' || s === 'DETECTED' || s === 'BREACHED'
+        : s === 'DOWN' ||
+            s === 'FAILED' ||
+            s === 'CRITICAL' ||
+            s === 'OPEN' ||
+            s === 'DETECTED' ||
+            s === 'BREACHED'
           ? 'bg-red-500'
           : 'bg-slate-400';
   return <span className={`inline-block w-2 h-2 rounded-full ${color} shrink-0`} />;
@@ -118,16 +121,27 @@ export function WidgetRenderer({ widget, queryResult, isLoading, onAcknowledgeIn
                 {data.value ?? '—'}
               </span>
               {data.unit && (
-                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{data.unit}</span>
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  {data.unit}
+                </span>
               )}
             </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{data.label || cfg.metric}</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              {data.label || cfg.metric}
+            </p>
           </div>
           {sparkData.length > 1 && (
             <div className="h-10 w-full mt-1">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={sparkData}>
-                  <Area type="monotone" dataKey="v" stroke="#6366f1" fill="#6366f1" fillOpacity={0.18} strokeWidth={1.5} />
+                  <Area
+                    type="monotone"
+                    dataKey="v"
+                    stroke="#6366f1"
+                    fill="#6366f1"
+                    fillOpacity={0.18}
+                    strokeWidth={1.5}
+                  />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -142,7 +156,11 @@ export function WidgetRenderer({ widget, queryResult, isLoading, onAcknowledgeIn
         value: p.value,
       }));
       if (series.length === 0) {
-        return <p className="text-xs text-slate-400 text-center py-6">No time-series aggregate data in range.</p>;
+        return (
+          <p className="text-xs text-slate-400 text-center py-6">
+            No time-series aggregate data in range.
+          </p>
+        );
       }
       const ChartComp = data.chartStyle === 'line' ? LineChart : AreaChart;
       return (
@@ -161,9 +179,22 @@ export function WidgetRenderer({ widget, queryResult, isLoading, onAcknowledgeIn
                 }}
               />
               {data.chartStyle === 'line' ? (
-                <Line type="monotone" dataKey="value" stroke="#6366f1" strokeWidth={2} dot={false} />
+                <Line
+                  type="monotone"
+                  dataKey="value"
+                  stroke="#6366f1"
+                  strokeWidth={2}
+                  dot={false}
+                />
               ) : (
-                <Area type="monotone" dataKey="value" stroke="#6366f1" fill="#6366f1" fillOpacity={0.2} strokeWidth={2} />
+                <Area
+                  type="monotone"
+                  dataKey="value"
+                  stroke="#6366f1"
+                  fill="#6366f1"
+                  fillOpacity={0.2}
+                  strokeWidth={2}
+                />
               )}
             </ChartComp>
           </ResponsiveContainer>
@@ -174,7 +205,9 @@ export function WidgetRenderer({ widget, queryResult, isLoading, onAcknowledgeIn
     case 'bar_chart': {
       const bars = data.bars || [];
       if (bars.length === 0) {
-        return <p className="text-xs text-slate-400 text-center py-6">No categorical data available.</p>;
+        return (
+          <p className="text-xs text-slate-400 text-center py-6">No categorical data available.</p>
+        );
       }
       return (
         <div className="h-full w-full min-h-[120px]">
@@ -204,17 +237,23 @@ export function WidgetRenderer({ widget, queryResult, isLoading, onAcknowledgeIn
       return (
         <>
           <div className="h-full flex flex-col">
-            <div className="grid gap-2 px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200 dark:border-slate-800"
-                 style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}>
+            <div
+              className="grid gap-2 px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200 dark:border-slate-800"
+              style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}
+            >
               {cols.map((c) => (
-                <span key={c} className="truncate">{c}</span>
+                <span key={c} className="truncate">
+                  {c}
+                </span>
               ))}
             </div>
             <div className="flex-1 min-h-0">
               <VirtualList
                 items={rows}
                 estimateSize={36}
-                emptyState={<p className="text-xs text-slate-400 text-center py-6">No rows found.</p>}
+                emptyState={
+                  <p className="text-xs text-slate-400 text-center py-6">No rows found.</p>
+                }
                 renderItem={(row) => (
                   <div
                     tabIndex={0}
@@ -226,7 +265,8 @@ export function WidgetRenderer({ widget, queryResult, isLoading, onAcknowledgeIn
                           onClick: () => {
                             if (data.dataset === 'services') navigate(`/services/${row.id}`);
                             else if (data.dataset === 'incidents') navigate(`/incidents/${row.id}`);
-                            else if (data.dataset === 'deployments') navigate(`/deployments/${row.id}`);
+                            else if (data.dataset === 'deployments')
+                              navigate(`/deployments/${row.id}`);
                           },
                         },
                       ])
@@ -235,7 +275,10 @@ export function WidgetRenderer({ widget, queryResult, isLoading, onAcknowledgeIn
                     style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}
                   >
                     {cols.map((c) => (
-                      <span key={c} className="truncate flex items-center gap-1.5 text-slate-700 dark:text-slate-200">
+                      <span
+                        key={c}
+                        className="truncate flex items-center gap-1.5 text-slate-700 dark:text-slate-200"
+                      >
                         {c === 'status' && <StatusDot status={row[c]} />}
                         <span className="truncate">{String(row[c] ?? '—')}</span>
                       </span>
@@ -268,9 +311,21 @@ export function WidgetRenderer({ widget, queryResult, isLoading, onAcknowledgeIn
                 tabIndex={0}
                 onContextMenu={(e) =>
                   openMenu(e, [
-                    { label: 'View Incident', icon: ExternalLink, onClick: () => navigate(`/incidents/${inc.id}`) },
-                    ...(inc.status !== 'ACKNOWLEDGED' && inc.status !== 'RESOLVED' && onAcknowledgeIncident
-                      ? [{ label: 'Acknowledge Incident', icon: CheckCircle2, onClick: () => onAcknowledgeIncident(inc.id) }]
+                    {
+                      label: 'View Incident',
+                      icon: ExternalLink,
+                      onClick: () => navigate(`/incidents/${inc.id}`),
+                    },
+                    ...(inc.status !== 'ACKNOWLEDGED' &&
+                    inc.status !== 'RESOLVED' &&
+                    onAcknowledgeIncident
+                      ? [
+                          {
+                            label: 'Acknowledge Incident',
+                            icon: CheckCircle2,
+                            onClick: () => onAcknowledgeIncident(inc.id),
+                          },
+                        ]
                       : []),
                   ])
                 }
@@ -280,7 +335,9 @@ export function WidgetRenderer({ widget, queryResult, isLoading, onAcknowledgeIn
                 <div className="min-w-0 flex items-center gap-2">
                   <StatusDot status={inc.status} />
                   <div className="min-w-0">
-                    <p className="text-xs font-medium text-slate-800 dark:text-slate-100 truncate">{inc.title}</p>
+                    <p className="text-xs font-medium text-slate-800 dark:text-slate-100 truncate">
+                      {inc.title}
+                    </p>
                     <p className="text-[10px] text-slate-400 truncate">
                       {inc.severity} • {inc.serviceName || 'Platform'}
                     </p>
@@ -301,7 +358,11 @@ export function WidgetRenderer({ widget, queryResult, isLoading, onAcknowledgeIn
       const items = data.items || [];
       const cols = Math.min(Math.max(Number(data.columns || cfg.columns || 3), 1), 6);
       if (items.length === 0) {
-        return <p className="text-xs text-slate-400 text-center py-6">No services match current filters.</p>;
+        return (
+          <p className="text-xs text-slate-400 text-center py-6">
+            No services match current filters.
+          </p>
+        );
       }
       return (
         <>
@@ -316,13 +377,19 @@ export function WidgetRenderer({ widget, queryResult, isLoading, onAcknowledgeIn
                 onClick={() => navigate(`/services/${svc.id}`)}
                 onContextMenu={(e) =>
                   openMenu(e, [
-                    { label: 'Inspect Service', icon: Server, onClick: () => navigate(`/services/${svc.id}`) },
+                    {
+                      label: 'Inspect Service',
+                      icon: Server,
+                      onClick: () => navigate(`/services/${svc.id}`),
+                    },
                   ])
                 }
                 className="flex flex-col justify-between p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 hover:border-indigo-500/60 text-left transition-colors"
               >
                 <div className="flex items-center justify-between gap-1.5 w-full">
-                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">{svc.name}</span>
+                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">
+                    {svc.name}
+                  </span>
                   <StatusDot status={svc.status} />
                 </div>
                 <span className="text-[10px] text-slate-400 mt-1">{svc.environment}</span>
@@ -336,7 +403,8 @@ export function WidgetRenderer({ widget, queryResult, isLoading, onAcknowledgeIn
 
     case 'slo_gauge': {
       const budget = Math.max(0, Math.min(100, Number(data.errorBudgetRemainingPct ?? 95)));
-      const color = budget > 50 ? 'text-emerald-500' : budget > 20 ? 'text-amber-500' : 'text-red-500';
+      const color =
+        budget > 50 ? 'text-emerald-500' : budget > 20 ? 'text-amber-500' : 'text-red-500';
       return (
         <div className="h-full flex flex-col items-center justify-center text-center">
           <div className={`text-3xl font-bold ${color}`}>{budget.toFixed(1)}%</div>
@@ -344,7 +412,8 @@ export function WidgetRenderer({ widget, queryResult, isLoading, onAcknowledgeIn
             {data.name || 'Error Budget Remaining'}
           </p>
           <p className="text-[10px] text-slate-400 mt-0.5">
-            SLI {data.currentSli ?? 99.95}% / Target {data.target ?? 99.9}% • {data.burnRate ?? 0.4}x burn
+            SLI {data.currentSli ?? 99.95}% / Target {data.target ?? 99.9}% • {data.burnRate ?? 0.4}
+            x burn
           </p>
         </div>
       );
@@ -384,7 +453,9 @@ export function WidgetRenderer({ widget, queryResult, isLoading, onAcknowledgeIn
         <VirtualList
           items={items}
           estimateSize={46}
-          emptyState={<p className="text-xs text-slate-400 text-center py-6">No deployments in range.</p>}
+          emptyState={
+            <p className="text-xs text-slate-400 text-center py-6">No deployments in range.</p>
+          }
           renderItem={(dep) => (
             <div
               onClick={() => navigate(`/deployments/${dep.id}`)}
@@ -411,7 +482,9 @@ export function WidgetRenderer({ widget, queryResult, isLoading, onAcknowledgeIn
     case 'top_n': {
       const items = data.items || [];
       if (items.length === 0) {
-        return <p className="text-xs text-slate-400 text-center py-6">No ranking data available.</p>;
+        return (
+          <p className="text-xs text-slate-400 text-center py-6">No ranking data available.</p>
+        );
       }
       const max = Math.max(...items.map((i) => i.value || 0), 1);
       return (

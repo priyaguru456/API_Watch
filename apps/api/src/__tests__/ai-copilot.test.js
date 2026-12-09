@@ -205,7 +205,13 @@ describe('AI Investigation Copilot API, RBAC, Caching & Tenant Isolation', () =>
               text: JSON.stringify({
                 summary: 'Payments API experiencing 504 timeouts after v3.4.1.',
                 impact: 'Checkout payments degraded.',
-                timeline: [{ timestamp: '2026-12-04T10:00:00Z', event: 'Deploy v3.4.1', evidenceRefs: ['E1'] }],
+                timeline: [
+                  {
+                    timestamp: '2026-12-04T10:00:00Z',
+                    event: 'Deploy v3.4.1',
+                    evidenceRefs: ['E1'],
+                  },
+                ],
                 hypotheses: [
                   {
                     title: 'Deployment v3.4.1 regression',
@@ -215,7 +221,14 @@ describe('AI Investigation Copilot API, RBAC, Caching & Tenant Isolation', () =>
                     whatWouldConfirm: 'Check v3.4.1 diff.',
                   },
                 ],
-                nextSteps: [{ action: 'Rollback v3.4.1', rationale: 'Restore baseline', risk: 'HIGH', requiresApproval: true }],
+                nextSteps: [
+                  {
+                    action: 'Rollback v3.4.1',
+                    rationale: 'Restore baseline',
+                    risk: 'HIGH',
+                    requiresApproval: true,
+                  },
+                ],
                 customerUpdateDraft: 'Investigating payments latency.',
                 openQuestions: [],
               }),

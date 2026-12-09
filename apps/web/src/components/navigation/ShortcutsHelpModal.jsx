@@ -14,7 +14,9 @@ export function ShortcutsHelpModal({ open, onClose }) {
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2">
             <Keyboard className="w-4 h-4 text-indigo-500" />
-            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Keyboard Shortcuts</h2>
+            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              Keyboard Shortcuts
+            </h2>
           </div>
           <button
             type="button"

@@ -124,7 +124,8 @@ export function AutomationsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Automations</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Safe, observable event-driven runbooks with loop protection, dry-run, and approval gates.
+            Safe, observable event-driven runbooks with loop protection, dry-run, and approval
+            gates.
           </p>
         </div>
         <div className="flex items-center space-x-3">
@@ -154,7 +155,8 @@ export function AutomationsPage() {
         <div className="flex items-center space-x-3 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-800 dark:text-rose-200">
           <AlertOctagon className="h-5 w-5 shrink-0" />
           <div className="text-sm">
-            <strong>Global Kill Switch is active.</strong> All live automation executions are paused until disabled.
+            <strong>Global Kill Switch is active.</strong> All live automation executions are paused
+            until disabled.
           </div>
         </div>
       )}
@@ -170,8 +172,14 @@ export function AutomationsPage() {
         {[
           { id: 'rules', label: `Rules (${automations.length})` },
           { id: 'recipes', label: `Recipes Library (${recipes.length})` },
-          { id: 'executions', label: `Executions${failedExecutionsCount ? ` (${failedExecutionsCount} failed)` : ''}` },
-          { id: 'approvals', label: `Approvals${pendingApprovalsCount ? ` (${pendingApprovalsCount})` : ''}` },
+          {
+            id: 'executions',
+            label: `Executions${failedExecutionsCount ? ` (${failedExecutionsCount} failed)` : ''}`,
+          },
+          {
+            id: 'approvals',
+            label: `Approvals${pendingApprovalsCount ? ` (${pendingApprovalsCount})` : ''}`,
+          },
         ].map((t) => (
           <button
             key={t.id}
@@ -360,8 +368,8 @@ export function AutomationsPage() {
                       <div className="pl-3 border-l-2 border-slate-200 dark:border-slate-700 space-y-1">
                         {ex.actionLogs.map((log) => (
                           <div key={log.id} className="text-xs text-slate-600 dark:text-slate-300">
-                            <span className="font-mono font-semibold">{log.actionType}</span> [{log.status}]:{' '}
-                            {log.explanation || log.error}
+                            <span className="font-mono font-semibold">{log.actionType}</span> [
+                            {log.status}]: {log.explanation || log.error}
                           </div>
                         ))}
                       </div>

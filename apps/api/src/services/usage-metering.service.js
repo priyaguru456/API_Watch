@@ -28,9 +28,9 @@ function redisHashKey(organizationId, date) {
 function isRedisReady(redis) {
   return Boolean(
     redis &&
-      typeof redis.hincrby === 'function' &&
-      typeof redis.hgetall === 'function' &&
-      (!redis.status || redis.status === 'ready' || redis.status === 'connect')
+    typeof redis.hincrby === 'function' &&
+    typeof redis.hgetall === 'function' &&
+    (!redis.status || redis.status === 'ready' || redis.status === 'connect')
   );
 }
 
@@ -269,7 +269,11 @@ export async function flushUsageToPostgres({
 /**
  * Returns monthly usage totals + daily time series for an organization (DB + unflushed today).
  */
-export async function getOrgMonthlyUsage(db, organizationId, { redis = null, now = new Date() } = {}) {
+export async function getOrgMonthlyUsage(
+  db,
+  organizationId,
+  { redis = null, now = new Date() } = {}
+) {
   const yearMonth = now.toISOString().slice(0, 7); // YYYY-MM
   const today = todayUtc(now);
 
@@ -331,7 +335,9 @@ export async function getOrgMonthlyUsage(db, organizationId, { redis = null, now
  */
 export function computeProjectedOverage(totals, entitlements, now = new Date()) {
   const dayOfMonth = Math.max(1, now.getUTCDate());
-  const daysInMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
+  const daysInMonth = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)
+  ).getUTCDate();
   const scale = daysInMonth / dayOfMonth;
 
   const buildMetricProjection = (used, limit) => {

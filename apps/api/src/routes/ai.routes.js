@@ -219,7 +219,8 @@ export function createAiRouter({
             success: true,
             fallback: true,
             fallbackReason: 'AI_OPT_IN_REQUIRED',
-            reply: 'AI Copilot is disabled for this organization. Enable AI Copilot in settings to use interactive chat.',
+            reply:
+              'AI Copilot is disabled for this organization. Enable AI Copilot in settings to use interactive chat.',
             toolCalls: [],
           });
         }
@@ -252,7 +253,8 @@ export function createAiRouter({
             success: true,
             fallback: true,
             fallbackReason: 'AI_NOT_CONFIGURED',
-            reply: 'Claude API key is not configured. Use the plain evidence view or natural-language metrics query.',
+            reply:
+              'Claude API key is not configured. Use the plain evidence view or natural-language metrics query.',
             toolCalls: [],
           });
         }
@@ -281,7 +283,10 @@ export function createAiRouter({
             inputTokens: chatRes.usage.inputTokens,
             outputTokens: chatRes.usage.outputTokens,
             totalTokens: chatRes.usage.totalTokens,
-            estimatedCostUsd: estimateCostUsd(chatRes.usage.inputTokens, chatRes.usage.outputTokens),
+            estimatedCostUsd: estimateCostUsd(
+              chatRes.usage.inputTokens,
+              chatRes.usage.outputTokens
+            ),
             cached: false,
           },
         });

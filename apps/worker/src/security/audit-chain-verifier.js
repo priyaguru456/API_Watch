@@ -89,7 +89,11 @@ export class AuditChainVerifier {
       }
     }
 
-    if (this.db.membership && this.db.notification && typeof this.db.notification.create === 'function') {
+    if (
+      this.db.membership &&
+      this.db.notification &&
+      typeof this.db.notification.create === 'function'
+    ) {
       try {
         const admins = await this.db.membership.findMany({
           where: { organizationId },

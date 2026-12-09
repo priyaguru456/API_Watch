@@ -42,7 +42,11 @@ export function applyQuotaHeaders(res, checkResult) {
 /**
  * Checks per-org API rate limit using a 60s window.
  */
-export async function checkOrgRateLimit(organizationId, limitPerMin, { redis = null, nowMs = Date.now() } = {}) {
+export async function checkOrgRateLimit(
+  organizationId,
+  limitPerMin,
+  { redis = null, nowMs = Date.now() } = {}
+) {
   const limit = Math.max(1, Number(limitPerMin || 60));
   const windowSec = 60;
   const bucket = Math.floor(nowMs / (windowSec * 1000));
@@ -109,10 +113,10 @@ export function createOrgEntitlementMiddleware(options = {}) {
 
       if (resolved.isSuspended) {
         return next(
-          new OrgSuspendedError(
-            resolved.suspendedReason || 'Organization is suspended',
-            { organizationId: req.organizationId, suspendedAt: resolved.suspendedAt }
-          )
+          new OrgSuspendedError(resolved.suspendedReason || 'Organization is suspended', {
+            organizationId: req.organizationId,
+            suspendedAt: resolved.suspendedAt,
+          })
         );
       }
 
@@ -154,7 +158,7 @@ export function requireEntitlement(resource, options = {}) {
       const requestedValue =
         typeof options.getRequestedValue === 'function'
           ? options.getRequestedValue(req)
-          : options.requestedValue ?? 1;
+          : (options.requestedValue ?? 1);
 
       const result = await checkEntitlement({
         db,

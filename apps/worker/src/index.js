@@ -19,7 +19,11 @@ import {
   checkMaintenanceWindowSuppression,
   checkQuietHoursSuppression,
 } from './alerting/alert-processor.js';
-import { deliverChannelNotification, buildAckUrl, generateWebhookSignature } from './alerting/delivery.js';
+import {
+  deliverChannelNotification,
+  buildAckUrl,
+  generateWebhookSignature,
+} from './alerting/delivery.js';
 import { EscalationEngine } from './alerting/escalation-engine.js';
 import { resolveOnCallUser } from './alerting/on-call.js';
 import { PartitionManager } from './rollups/partition-manager.js';
@@ -68,16 +72,21 @@ let driftDetector = null;
 export async function startWorkerService(options = {}) {
   const redisUrl = options.redisUrl || env.REDIS_URL || 'redis://localhost:6380';
   // BullMQ joins prefix with ':' internally, so strip trailing ':' to produce apiwatch:<queue>:... keys.
-  const bullmqPrefix = (options.bullmqPrefix || env.REDIS_KEY_PREFIX || 'apiwatch:').replace(/:+$/, '') || 'apiwatch';
-  redisConnection = options.connection || new Redis(redisUrl, {
-    maxRetriesPerRequest: null,
-    enableReadyCheck: false,
-  });
+  const bullmqPrefix =
+    (options.bullmqPrefix || env.REDIS_KEY_PREFIX || 'apiwatch:').replace(/:+$/, '') || 'apiwatch';
+  redisConnection =
+    options.connection ||
+    new Redis(redisUrl, {
+      maxRetriesPerRequest: null,
+      enableReadyCheck: false,
+    });
 
-  const queue = options.queue || new Queue(SERVICE_CHECKS_QUEUE, {
-    connection: redisConnection,
-    prefix: bullmqPrefix,
-  });
+  const queue =
+    options.queue ||
+    new Queue(SERVICE_CHECKS_QUEUE, {
+      connection: redisConnection,
+      prefix: bullmqPrefix,
+    });
 
   // 1. Leader election for the scheduler
   leaderElector = new LeaderElector({
@@ -148,7 +157,10 @@ export async function startWorkerService(options = {}) {
 }
 
 // Graceful worker shutdown handler
-export async function handleShutdown(signal = 'SIGTERM', { exit = process.env.NODE_ENV !== 'test', skipDbDisconnect = false } = {}) {
+export async function handleShutdown(
+  signal = 'SIGTERM',
+  { exit = process.env.NODE_ENV !== 'test', skipDbDisconnect = false } = {}
+) {
   logger.info(`Received ${signal}. Shutting down worker and scheduler gracefully...`);
   try {
     if (outboxRelay) {
@@ -243,8 +255,14 @@ export function createApp(options = {}) {
         JSON.stringify({
           status: ready ? 'ready' : 'unhealthy',
           checks: {
-            database: { status: dbResult.isHealthy ? 'healthy' : 'unhealthy', ...(dbResult.error ? { error: dbResult.error } : {}) },
-            redis: { status: redisHealthy ? 'healthy' : 'unhealthy', ...(redisError ? { error: redisError } : {}) },
+            database: {
+              status: dbResult.isHealthy ? 'healthy' : 'unhealthy',
+              ...(dbResult.error ? { error: dbResult.error } : {}),
+            },
+            redis: {
+              status: redisHealthy ? 'healthy' : 'unhealthy',
+              ...(redisError ? { error: redisError } : {}),
+            },
           },
           timestamp: new Date().toISOString(),
         })

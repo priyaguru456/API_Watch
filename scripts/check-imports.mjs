@@ -44,7 +44,8 @@ async function main() {
   // Ensure test defaults so modules that read env at import time don't fail on missing .env in CI
   process.env.NODE_ENV = process.env.NODE_ENV || 'test';
   process.env.DATABASE_URL =
-    process.env.DATABASE_URL || 'postgresql://postgres:postgrespassword@localhost:5432/apiwatch_test';
+    process.env.DATABASE_URL ||
+    'postgresql://postgres:postgrespassword@localhost:5432/apiwatch_test';
   process.env.REDIS_URL = process.env.REDIS_URL || 'redis://localhost:6380';
 
   const files = [];
@@ -72,7 +73,9 @@ async function main() {
   }
 
   if (failures.length > 0) {
-    console.error(`\n[check-imports] FAILED: ${failures.length} of ${files.length} module(s) failed to import:\n`);
+    console.error(
+      `\n[check-imports] FAILED: ${failures.length} of ${files.length} module(s) failed to import:\n`
+    );
     for (const { file, err } of failures) {
       console.error(`  ✗ ${file}`);
       console.error(`    ${err?.stack || err?.message || err}\n`);

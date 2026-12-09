@@ -28,7 +28,11 @@ describe('Workflows & Postman Studio API (apps/api)', () => {
 
     // Seed test user & organization
     user = await db.user.create({
-      data: { email: `studio-test-${Date.now()}@example.com`, passwordHash: 'hash', name: 'Studio Tester' },
+      data: {
+        email: `studio-test-${Date.now()}@example.com`,
+        passwordHash: 'hash',
+        name: 'Studio Tester',
+      },
     });
     org = await db.organization.create({
       data: { name: 'Studio Test Organization', slug: `studio-org-${Date.now()}` },
@@ -341,7 +345,11 @@ describe('Workflows & Postman Studio API (apps/api)', () => {
       // Create Tenant B
       db.setTenantOrgId(null);
       const userB = await db.user.create({
-        data: { email: `tenant-b-${Date.now()}@example.com`, passwordHash: 'hash', name: 'Tenant B User' },
+        data: {
+          email: `tenant-b-${Date.now()}@example.com`,
+          passwordHash: 'hash',
+          name: 'Tenant B User',
+        },
       });
       const orgB = await db.organization.create({
         data: { name: 'Tenant B Organization', slug: `tenant-b-${Date.now()}` },

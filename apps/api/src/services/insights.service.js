@@ -67,15 +67,13 @@ export async function computeServiceReliabilityScores({
     const svcAggs = aggregates.filter((a) => a.serviceId === svc.id);
     const svcIncidents = incidents.filter((i) => i.serviceId === svc.id);
     const svcActions = actionItems.filter(
-      (a) =>
-        a.serviceId === svc.id &&
-        (a.priority === 'CRITICAL' || a.priority === 'HIGH')
+      (a) => a.serviceId === svc.id && (a.priority === 'CRITICAL' || a.priority === 'HIGH')
     );
 
     let sloCompliancePct = 100;
     if (svcSlos.length > 0) {
       const sum = svcSlos.reduce(
-        (acc, s) => acc + (Number(s.currentCompliance ?? s.targetPercentage ?? 100)),
+        (acc, s) => acc + Number(s.currentCompliance ?? s.targetPercentage ?? 100),
         0
       );
       sloCompliancePct = sum / svcSlos.length;
@@ -96,16 +94,13 @@ export async function computeServiceReliabilityScores({
       .map((i) => i.mttrSeconds)
       .filter((v) => v !== null && v !== undefined);
     const avgMttrSeconds =
-      mttrValues.length > 0
-        ? mttrValues.reduce((a, b) => a + b, 0) / mttrValues.length
-        : 0;
+      mttrValues.length > 0 ? mttrValues.reduce((a, b) => a + b, 0) / mttrValues.length : 0;
 
     const svcSloIds = new Set(svcSlos.map((s) => s.id));
     const svcBurnRates = sloBurnAlerts
       .filter((b) => svcSloIds.has(b.sloId))
       .map((b) => Number(b.burnRate) || 0);
-    const maxErrorBudgetBurnRate =
-      svcBurnRates.length > 0 ? Math.max(...svcBurnRates) : 0;
+    const maxErrorBudgetBurnRate = svcBurnRates.length > 0 ? Math.max(...svcBurnRates) : 0;
 
     const computed = computeServiceReliabilityScore({
       sloCompliancePct,
@@ -188,9 +183,7 @@ export async function getRecurringFailureAnalysis({
         })
       : [],
     db.service.findMany({ where: { organizationId } }),
-    db.postmortemIncident
-      ? db.postmortemIncident.findMany({ where: { organizationId } })
-      : [],
+    db.postmortemIncident ? db.postmortemIncident.findMany({ where: { organizationId } }) : [],
   ]);
 
   const serviceNameMap = new Map(services.map((s) => [s.id, s.name]));
@@ -198,16 +191,14 @@ export async function getRecurringFailureAnalysis({
 
   const enrichCluster = (c) => ({
     ...c,
-    serviceName: c.serviceId ? serviceNameMap.get(c.serviceId) || c.serviceId : 'Multiple / Unassigned',
+    serviceName: c.serviceId
+      ? serviceNameMap.get(c.serviceId) || c.serviceId
+      : 'Multiple / Unassigned',
   });
 
   const coveredIncidentIds = new Set(postmortemIncidents.map((pi) => pi.incidentId));
-  const sev12Incidents = incidents.filter(
-    (i) => i.severity === 'SEV1' || i.severity === 'SEV2'
-  );
-  const missingPostmortemIncidents = sev12Incidents.filter(
-    (i) => !coveredIncidentIds.has(i.id)
-  );
+  const sev12Incidents = incidents.filter((i) => i.severity === 'SEV1' || i.severity === 'SEV2');
+  const missingPostmortemIncidents = sev12Incidents.filter((i) => !coveredIncidentIds.has(i.id));
 
   return {
     windowDays,
@@ -246,27 +237,19 @@ export async function generateWeeklyInsightsDigest({
   const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   const twoWeeksAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
 
-  const [
-    allIncidents,
-    actionStats,
-    actionItems,
-    postmortems,
-    scoresRes,
-    recurringRes,
-  ] = await Promise.all([
-    db.incident.findMany({
-      where: { organizationId, createdAt: { gte: twoWeeksAgo } },
-    }),
-    getActionItemStats({ db, organizationId }),
-    db.postmortemActionItem
-      ? db.postmortemActionItem.findMany({ where: { organizationId } })
-      : [],
-    db.postmortem
-      ? db.postmortem.findMany({ where: { organizationId } })
-      : [],
-    computeServiceReliabilityScores({ db, organizationId, windowDays: 7, now }),
-    getRecurringFailureAnalysis({ db, organizationId, windowDays: 14, now }),
-  ]);
+  const [allIncidents, actionStats, actionItems, postmortems, scoresRes, recurringRes] =
+    await Promise.all([
+      db.incident.findMany({
+        where: { organizationId, createdAt: { gte: twoWeeksAgo } },
+      }),
+      getActionItemStats({ db, organizationId }),
+      db.postmortemActionItem
+        ? db.postmortemActionItem.findMany({ where: { organizationId } })
+        : [],
+      db.postmortem ? db.postmortem.findMany({ where: { organizationId } }) : [],
+      computeServiceReliabilityScores({ db, organizationId, windowDays: 7, now }),
+      getRecurringFailureAnalysis({ db, organizationId, windowDays: 14, now }),
+    ]);
 
   const thisWeekIncidents = allIncidents.filter(
     (i) => new Date(i.createdAt).getTime() >= oneWeekAgo.getTime()
@@ -323,14 +306,10 @@ export async function generateWeeklyInsightsDigest({
     (i) => i.severity === 'SEV1' || i.severity === 'SEV2'
   );
   if (sev12ThisWeek.length > 0) {
-    regressions.push(
-      `${sev12ThisWeek.length} SEV1/SEV2 incident(s) occurred this week.`
-    );
+    regressions.push(`${sev12ThisWeek.length} SEV1/SEV2 incident(s) occurred this week.`);
   }
   if (actionStats.overdue > 0) {
-    regressions.push(
-      `${actionStats.overdue} postmortem action item(s) are currently overdue.`
-    );
+    regressions.push(`${actionStats.overdue} postmortem action item(s) are currently overdue.`);
   }
   for (const svc of scoresRes.services.filter((s) => s.trend === 'DECLINING').slice(0, 3)) {
     regressions.push(

@@ -291,7 +291,10 @@ describe('Automation Engine, Outbox Relay & Safety Guarantees', () => {
         id: 'evt-dry-1',
         organizationId: org.id,
         eventType: TRIGGER_TYPES.INCIDENT_CREATED,
-        payload: { service: { id: svc.id, name: 'checkout-api' }, incident: { id: 'inc-9', severity: 'SEV1' } },
+        payload: {
+          service: { id: svc.id, name: 'checkout-api' },
+          incident: { id: 'inc-9', severity: 'SEV1' },
+        },
       },
     ]);
 
@@ -316,7 +319,10 @@ describe('Automation Engine, Outbox Relay & Safety Guarantees', () => {
       ],
     };
     expect(
-      evaluateConditionAst(ast, { service: { name: 'payment-api' }, check: { consecutiveFailures: 3 } })
+      evaluateConditionAst(ast, {
+        service: { name: 'payment-api' },
+        check: { consecutiveFailures: 3 },
+      })
     ).toBe(false); // __proto__ is blocked
 
     const validAst = {
@@ -327,7 +333,10 @@ describe('Automation Engine, Outbox Relay & Safety Guarantees', () => {
       ],
     };
     expect(
-      evaluateConditionAst(validAst, { service: { name: 'payment-api' }, check: { consecutiveFailures: 3 } })
+      evaluateConditionAst(validAst, {
+        service: { name: 'payment-api' },
+        check: { consecutiveFailures: 3 },
+      })
     ).toBe(true);
 
     // Redaction check in ActionLog

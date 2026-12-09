@@ -14,7 +14,9 @@ function schemaToTsType(schema) {
     return schema.$ref.split('/').pop();
   }
   if (Array.isArray(schema.type)) {
-    return schema.type.map((t) => (t === 'null' ? 'null' : schemaToTsType({ ...schema, type: t }))).join(' | ');
+    return schema.type
+      .map((t) => (t === 'null' ? 'null' : schemaToTsType({ ...schema, type: t })))
+      .join(' | ');
   }
   switch (schema.type) {
     case 'string':
@@ -45,11 +47,7 @@ async function main() {
   await fs.mkdir(srcDir, { recursive: true });
 
   // 1. Write openapi.json snapshot inside packages/client
-  await fs.writeFile(
-    path.join(clientDir, 'openapi.json'),
-    JSON.stringify(spec, null, 2),
-    'utf8'
-  );
+  await fs.writeFile(path.join(clientDir, 'openapi.json'), JSON.stringify(spec, null, 2), 'utf8');
 
   // 2. Write package.json
   const pkg = {

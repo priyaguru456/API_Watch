@@ -6,19 +6,19 @@
 export function buildOpenApiSpec(serverUrl = '/v1') {
   const problemRef = { $ref: '#/components/schemas/ProblemDetails' };
   const errorResponses = {
-    '400': {
+    400: {
       description: 'Bad Request / Validation Error',
       content: { 'application/problem+json': { schema: problemRef } },
     },
-    '401': {
+    401: {
       description: 'Unauthorized',
       content: { 'application/problem+json': { schema: problemRef } },
     },
-    '403': {
+    403: {
       description: 'Forbidden (insufficient API key scope)',
       content: { 'application/problem+json': { schema: problemRef } },
     },
-    '429': {
+    429: {
       description: 'Rate Limit Exceeded',
       content: { 'application/problem+json': { schema: problemRef } },
     },
@@ -54,7 +54,8 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
     info: {
       title: 'APIWatch Public REST API',
       version: '1.0.0',
-      summary: 'Programmatic platform API for services, incidents, deployments, webhooks, integrations, and reports.',
+      summary:
+        'Programmatic platform API for services, incidents, deployments, webhooks, integrations, and reports.',
       description:
         'APIWatch Public REST API v1. Supports API-key scopes, cursor pagination, Idempotency-Key, ETags, rate-limit headers, and RFC 7807 Problem Details errors. See docs/developer/versioning-and-deprecation.md for our versioning and 12-month deprecation policy.',
       contact: {
@@ -72,10 +73,23 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
       { name: 'Incidents', description: 'Read, acknowledge, and resolve incidents' },
       { name: 'Deployments', description: 'Record and inspect deployment events' },
       { name: 'SLOs', description: 'Service Level Objectives' },
-      { name: 'Analytics', description: 'Pre-aggregated availability, latency, and error-rate metrics' },
-      { name: 'Webhooks', description: 'Outgoing webhook registry, secret rotation, and delivery logs' },
-      { name: 'Integrations', description: 'Slack OAuth, PagerDuty, GitHub, Jira, and Linear integrations' },
-      { name: 'Reports', description: 'Scheduled and on-demand reliability, SLA, SLO, incident, performance, and security reports' },
+      {
+        name: 'Analytics',
+        description: 'Pre-aggregated availability, latency, and error-rate metrics',
+      },
+      {
+        name: 'Webhooks',
+        description: 'Outgoing webhook registry, secret rotation, and delivery logs',
+      },
+      {
+        name: 'Integrations',
+        description: 'Slack OAuth, PagerDuty, GitHub, Jira, and Linear integrations',
+      },
+      {
+        name: 'Reports',
+        description:
+          'Scheduled and on-demand reliability, SLA, SLO, incident, performance, and security reports',
+      },
     ],
     paths: {
       '/services': {
@@ -90,7 +104,7 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
             { name: 'status', in: 'query', schema: { type: 'string' } },
           ],
           responses: {
-            '200': {
+            200: {
               description: 'Paginated list of services',
               content: {
                 'application/json': {
@@ -123,7 +137,7 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
             },
           },
           responses: {
-            '201': {
+            201: {
               description: 'Service created',
               content: {
                 'application/json': {
@@ -147,7 +161,7 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
           security: [{ ApiKeyAuth: ['services:read'] }, { BearerAuth: ['services:read'] }],
           parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
           responses: {
-            '200': {
+            200: {
               description: 'Service details',
               content: {
                 'application/json': {
@@ -180,7 +194,7 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
             },
           },
           responses: {
-            '200': {
+            200: {
               description: 'Service updated',
               content: {
                 'application/json': {
@@ -202,7 +216,7 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
           security: [{ ApiKeyAuth: ['services:write'] }, { BearerAuth: ['services:write'] }],
           parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
           responses: {
-            '200': {
+            200: {
               description: 'Service deleted',
               content: {
                 'application/json': {
@@ -229,7 +243,7 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
             { name: 'severity', in: 'query', schema: { type: 'string' } },
           ],
           responses: {
-            '200': {
+            200: {
               description: 'Paginated list of incidents',
               content: {
                 'application/json': {
@@ -256,7 +270,7 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
           security: [{ ApiKeyAuth: ['incidents:read'] }, { BearerAuth: ['incidents:read'] }],
           parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
           responses: {
-            '200': {
+            200: {
               description: 'Incident details',
               content: {
                 'application/json': {
@@ -283,7 +297,7 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
             idempotencyHeader,
           ],
           responses: {
-            '200': {
+            200: {
               description: 'Incident acknowledged',
               content: {
                 'application/json': {
@@ -309,7 +323,7 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
             idempotencyHeader,
           ],
           responses: {
-            '200': {
+            200: {
               description: 'Incident resolved',
               content: {
                 'application/json': {
@@ -330,9 +344,12 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
           summary: 'List deployments',
           tags: ['Deployments'],
           security: [{ ApiKeyAuth: ['deployments:read'] }, { BearerAuth: ['deployments:read'] }],
-          parameters: [...cursorParams, { name: 'serviceId', in: 'query', schema: { type: 'string' } }],
+          parameters: [
+            ...cursorParams,
+            { name: 'serviceId', in: 'query', schema: { type: 'string' } },
+          ],
           responses: {
-            '200': {
+            200: {
               description: 'Paginated list of deployments',
               content: {
                 'application/json': {
@@ -363,7 +380,7 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
             },
           },
           responses: {
-            '201': {
+            201: {
               description: 'Deployment recorded',
               content: {
                 'application/json': {
@@ -386,7 +403,7 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
           security: [{ ApiKeyAuth: ['slos:read'] }, { BearerAuth: ['slos:read'] }],
           parameters: cursorParams,
           responses: {
-            '200': {
+            200: {
               description: 'Paginated list of SLOs',
               content: {
                 'application/json': {
@@ -411,11 +428,15 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
           tags: ['Analytics'],
           security: [{ ApiKeyAuth: ['analytics:read'] }, { BearerAuth: ['analytics:read'] }],
           parameters: [
-            { name: 'range', in: 'query', schema: { type: 'string', enum: ['1h', '24h', '7d', '30d', '90d'] } },
+            {
+              name: 'range',
+              in: 'query',
+              schema: { type: 'string', enum: ['1h', '24h', '7d', '30d', '90d'] },
+            },
             { name: 'serviceId', in: 'query', schema: { type: 'string' } },
           ],
           responses: {
-            '200': {
+            200: {
               description: 'Availability aggregates',
               content: { 'application/json': { schema: { type: 'object' } } },
             },
@@ -431,14 +452,17 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
           security: [{ ApiKeyAuth: ['webhooks:read'] }, { BearerAuth: ['webhooks:read'] }],
           parameters: cursorParams,
           responses: {
-            '200': {
+            200: {
               description: 'Paginated webhook endpoints',
               content: {
                 'application/json': {
                   schema: {
                     type: 'object',
                     properties: {
-                      data: { type: 'array', items: { $ref: '#/components/schemas/WebhookEndpoint' } },
+                      data: {
+                        type: 'array',
+                        items: { $ref: '#/components/schemas/WebhookEndpoint' },
+                      },
                       pagination: { $ref: '#/components/schemas/Pagination' },
                     },
                   },
@@ -461,7 +485,7 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
             },
           },
           responses: {
-            '201': {
+            201: {
               description: 'Webhook endpoint created',
               content: {
                 'application/json': {
@@ -484,7 +508,7 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
           security: [{ ApiKeyAuth: ['webhooks:write'] }, { BearerAuth: ['webhooks:write'] }],
           parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
           responses: {
-            '200': { description: 'Secret rotated' },
+            200: { description: 'Secret rotated' },
             ...errorResponses,
           },
         },
@@ -495,9 +519,12 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
           summary: 'List webhook delivery logs',
           tags: ['Webhooks'],
           security: [{ ApiKeyAuth: ['webhooks:read'] }, { BearerAuth: ['webhooks:read'] }],
-          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }, ...cursorParams],
+          parameters: [
+            { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+            ...cursorParams,
+          ],
           responses: {
-            '200': { description: 'Delivery logs' },
+            200: { description: 'Delivery logs' },
             ...errorResponses,
           },
         },
@@ -513,7 +540,7 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
             { name: 'deliveryId', in: 'path', required: true, schema: { type: 'string' } },
           ],
           responses: {
-            '200': { description: 'Replay attempted' },
+            200: { description: 'Replay attempted' },
             ...errorResponses,
           },
         },
@@ -525,7 +552,7 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
           tags: ['Integrations'],
           security: [{ ApiKeyAuth: ['integrations:read'] }, { BearerAuth: ['integrations:read'] }],
           responses: {
-            '200': { description: 'Integrations list' },
+            200: { description: 'Integrations list' },
             ...errorResponses,
           },
         },
@@ -535,10 +562,13 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
           operationId: 'checkIntegrationHealth',
           summary: 'Run health check on an integration',
           tags: ['Integrations'],
-          security: [{ ApiKeyAuth: ['integrations:write'] }, { BearerAuth: ['integrations:write'] }],
+          security: [
+            { ApiKeyAuth: ['integrations:write'] },
+            { BearerAuth: ['integrations:write'] },
+          ],
           parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
           responses: {
-            '200': { description: 'Health check result' },
+            200: { description: 'Health check result' },
             ...errorResponses,
           },
         },
@@ -548,10 +578,13 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
           operationId: 'disconnectIntegration',
           summary: 'Disconnect integration and revoke tokens',
           tags: ['Integrations'],
-          security: [{ ApiKeyAuth: ['integrations:write'] }, { BearerAuth: ['integrations:write'] }],
+          security: [
+            { ApiKeyAuth: ['integrations:write'] },
+            { BearerAuth: ['integrations:write'] },
+          ],
           parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
           responses: {
-            '200': { description: 'Integration disconnected' },
+            200: { description: 'Integration disconnected' },
             ...errorResponses,
           },
         },
@@ -564,7 +597,7 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
           security: [{ ApiKeyAuth: ['reports:read'] }, { BearerAuth: ['reports:read'] }],
           parameters: cursorParams,
           responses: {
-            '200': { description: 'Report history' },
+            200: { description: 'Report history' },
             ...errorResponses,
           },
         },
@@ -583,7 +616,7 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
             },
           },
           responses: {
-            '201': { description: 'Report generated' },
+            201: { description: 'Report generated' },
             ...errorResponses,
           },
         },
@@ -595,7 +628,7 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
           tags: ['Reports'],
           security: [{ ApiKeyAuth: ['reports:read'] }, { BearerAuth: ['reports:read'] }],
           responses: {
-            '200': { description: 'Report schedules' },
+            200: { description: 'Report schedules' },
             ...errorResponses,
           },
         },
@@ -612,7 +645,7 @@ export function buildOpenApiSpec(serverUrl = '/v1') {
             },
           },
           responses: {
-            '201': { description: 'Schedule created' },
+            201: { description: 'Schedule created' },
             ...errorResponses,
           },
         },

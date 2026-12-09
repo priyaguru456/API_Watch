@@ -46,7 +46,10 @@ export function TraceWaterfallPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link to={ROUTES.TRACES} className="text-xs text-indigo-600 hover:underline inline-flex items-center gap-1 mb-1">
+          <Link
+            to={ROUTES.TRACES}
+            className="text-xs text-indigo-600 hover:underline inline-flex items-center gap-1 mb-1"
+          >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Traces
           </Link>
@@ -63,11 +66,15 @@ export function TraceWaterfallPage() {
         </div>
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3">
           <div className="text-xs text-slate-500">Spans / Services</div>
-          <div className="text-lg font-bold">{trace.spanCount} / {trace.serviceCount}</div>
+          <div className="text-lg font-bold">
+            {trace.spanCount} / {trace.serviceCount}
+          </div>
         </div>
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3">
           <div className="text-xs text-slate-500">Error Spans</div>
-          <div className={`text-lg font-bold ${trace.errorCount > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+          <div
+            className={`text-lg font-bold ${trace.errorCount > 0 ? 'text-rose-600' : 'text-emerald-600'}`}
+          >
             {trace.errorCount}
           </div>
         </div>
@@ -99,7 +106,9 @@ export function TraceWaterfallPage() {
                   style={{ width: `${Math.max(2, svc.pctOfTrace)}%` }}
                 />
               </div>
-              <span className="w-28 text-right font-mono">{svc.selfMs} ms ({svc.pctOfTrace}%)</span>
+              <span className="w-28 text-right font-mono">
+                {svc.selfMs} ms ({svc.pctOfTrace}%)
+              </span>
             </div>
           ))}
         </div>
@@ -121,16 +130,31 @@ export function TraceWaterfallPage() {
                   key={span.spanId}
                   onClick={() => setSelectedSpan(span)}
                   className={`flex items-center gap-3 px-4 py-2 cursor-pointer text-xs ${
-                    isSelected ? 'bg-indigo-50/70 dark:bg-indigo-950/40' : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                    isSelected
+                      ? 'bg-indigo-50/70 dark:bg-indigo-950/40'
+                      : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
                   }`}
                 >
-                  <div className="w-1/2 flex items-center gap-1.5 truncate" style={{ paddingLeft: `${span.depth * 16}px` }}>
-                    <span className="font-semibold text-indigo-600 dark:text-indigo-400 shrink-0">{span.serviceName}</span>
+                  <div
+                    className="w-1/2 flex items-center gap-1.5 truncate"
+                    style={{ paddingLeft: `${span.depth * 16}px` }}
+                  >
+                    <span className="font-semibold text-indigo-600 dark:text-indigo-400 shrink-0">
+                      {span.serviceName}
+                    </span>
                     <span className="truncate">{span.name}</span>
-                    {span.onCriticalPath && <Zap className="h-3 w-3 text-amber-500 shrink-0" title="Critical Path" />}
-                    {span.isDb && <Database className="h-3 w-3 text-sky-500 shrink-0" title="Database Span" />}
-                    {span.isExternal && <Globe className="h-3 w-3 text-emerald-500 shrink-0" title="External Call" />}
-                    {span.isError && <AlertCircle className="h-3 w-3 text-rose-500 shrink-0" title="Error Span" />}
+                    {span.onCriticalPath && (
+                      <Zap className="h-3 w-3 text-amber-500 shrink-0" title="Critical Path" />
+                    )}
+                    {span.isDb && (
+                      <Database className="h-3 w-3 text-sky-500 shrink-0" title="Database Span" />
+                    )}
+                    {span.isExternal && (
+                      <Globe className="h-3 w-3 text-emerald-500 shrink-0" title="External Call" />
+                    )}
+                    {span.isError && (
+                      <AlertCircle className="h-3 w-3 text-rose-500 shrink-0" title="Error Span" />
+                    )}
                   </div>
                   <div className="w-1/2 flex items-center gap-2">
                     <div className="flex-1 h-4 bg-slate-100 dark:bg-slate-800 rounded relative">
@@ -142,10 +166,15 @@ export function TraceWaterfallPage() {
                               ? 'bg-amber-500'
                               : 'bg-indigo-500'
                         }`}
-                        style={{ left: `${leftPct}%`, width: `${Math.min(100 - leftPct, widthPct)}%` }}
+                        style={{
+                          left: `${leftPct}%`,
+                          width: `${Math.min(100 - leftPct, widthPct)}%`,
+                        }}
                       />
                     </div>
-                    <span className="w-16 text-right font-mono text-[11px]">{span.durationMs}ms</span>
+                    <span className="w-16 text-right font-mono text-[11px]">
+                      {span.durationMs}ms
+                    </span>
                   </div>
                 </div>
               );
@@ -160,10 +189,14 @@ export function TraceWaterfallPage() {
             <div className="space-y-3 text-xs">
               <div>
                 <div className="font-semibold">{selectedSpan.name}</div>
-                <div className="text-slate-500 font-mono">{selectedSpan.serviceName} • {selectedSpan.kind}</div>
+                <div className="text-slate-500 font-mono">
+                  {selectedSpan.serviceName} • {selectedSpan.kind}
+                </div>
               </div>
               <div className="flex flex-wrap gap-1">
-                <Badge variant={selectedSpan.isError ? 'danger' : 'success'}>{selectedSpan.statusCode}</Badge>
+                <Badge variant={selectedSpan.isError ? 'danger' : 'success'}>
+                  {selectedSpan.statusCode}
+                </Badge>
                 {selectedSpan.onCriticalPath && <Badge variant="warning">Critical Path</Badge>}
                 {selectedSpan.isDb && <Badge variant="info">DB</Badge>}
                 {selectedSpan.isExternal && <Badge variant="neutral">External</Badge>}
@@ -194,9 +227,16 @@ export function TraceWaterfallPage() {
         ) : (
           <div className="space-y-1.5 font-mono text-xs">
             {logs.map((l) => (
-              <div key={l.id} className="flex items-start gap-3 py-1 border-b border-slate-100 dark:border-slate-800">
-                <span className="text-slate-400 shrink-0">{new Date(l.ts).toISOString().slice(11, 23)}</span>
-                <Badge variant={l.level === 'ERROR' || l.level === 'FATAL' ? 'danger' : 'neutral'}>{l.level}</Badge>
+              <div
+                key={l.id}
+                className="flex items-start gap-3 py-1 border-b border-slate-100 dark:border-slate-800"
+              >
+                <span className="text-slate-400 shrink-0">
+                  {new Date(l.ts).toISOString().slice(11, 23)}
+                </span>
+                <Badge variant={l.level === 'ERROR' || l.level === 'FATAL' ? 'danger' : 'neutral'}>
+                  {l.level}
+                </Badge>
                 <span className="text-indigo-600 shrink-0">{l.serviceName}</span>
                 <span className="break-all">{l.message}</span>
               </div>

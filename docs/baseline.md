@@ -6,7 +6,7 @@ Measured on branch `local/ultra-hardening` before hardening changes. All numbers
 
 - **Commit Hash**: `a6d93267d4a08bd275de03c847adc258d7a5d2f4` (`a6d9326`)
 - **Branch**: `local/ultra-hardening` (created from `a6d9326`)
-- **Git Remotes (`git remote -v`)** *(unchanged)*:
+- **Git Remotes (`git remote -v`)** _(unchanged)_:
   ```
   origin	https://github.com/priyaguru456/API_Watch.git (fetch)
   origin	https://github.com/priyaguru456/API_Watch.git (push)
@@ -16,12 +16,12 @@ Measured on branch `local/ultra-hardening` before hardening changes. All numbers
 
 ## Tool Versions
 
-| Tool | Version |
-| --- | --- |
-| Node.js | `v26.13.1` |
-| npm | `12.2.3` |
-| Git | `2.48.1.windows.1` |
-| Docker | `29.9.3` (build `5457199`) |
+| Tool    | Version                    |
+| ------- | -------------------------- |
+| Node.js | `v26.13.1`                 |
+| npm     | `12.2.3`                   |
+| Git     | `2.48.1.windows.1`         |
+| Docker  | `29.9.3` (build `5457199`) |
 
 ## Test Counts (Vitest: `npm test`)
 
@@ -33,12 +33,12 @@ Command: `npm test` (`vitest run`, `v3.2.7`)
 
 ### Split: Mock-Based vs Real-Database
 
-| Category | Files | Tests | Passed | Failed | Notes |
-| --- | ---: | ---: | ---: | ---: | --- |
-| **Real-database tests** | 0 | 0 | 0 | 0 | No test file connects to a live PostgreSQL database. Even `packages/db/src/__tests__/rls.test.js` uses `createMockPrisma`. |
-| **Mock-DB tests** (`createMockPrisma` / `mock-db.js`) | 39 | 273 | 269 | 4 | Failures: `auth.test.js` (1 timeout), `status-page-and-public.test.js` (1 timeout + 1 latency assertion `1273ms < 1000ms`), `status-app.test.js` (1 latency assertion `2707ms < 2000ms`). |
-| **Unit / In-memory tests** (no DB) | 13 | 78 | 78 | 0 | Pure unit, schema, crypto, SSRF, evidence, CLI, and env validation tests. |
-| **Playwright E2E picked up by Vitest** | 1 | 0 | 0 | 0 | `tests/e2e/dashboard-and-palette.spec.js` failed to load under Vitest (`Playwright Test did not expect test.describe() to be called here`). |
+| Category                                              | Files | Tests | Passed | Failed | Notes                                                                                                                                                                                     |
+| ----------------------------------------------------- | ----: | ----: | -----: | -----: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Real-database tests**                               |     0 |     0 |      0 |      0 | No test file connects to a live PostgreSQL database. Even `packages/db/src/__tests__/rls.test.js` uses `createMockPrisma`.                                                                |
+| **Mock-DB tests** (`createMockPrisma` / `mock-db.js`) |    39 |   273 |    269 |      4 | Failures: `auth.test.js` (1 timeout), `status-page-and-public.test.js` (1 timeout + 1 latency assertion `1273ms < 1000ms`), `status-app.test.js` (1 latency assertion `2707ms < 2000ms`). |
+| **Unit / In-memory tests** (no DB)                    |    13 |    78 |     78 |      0 | Pure unit, schema, crypto, SSRF, evidence, CLI, and env validation tests.                                                                                                                 |
+| **Playwright E2E picked up by Vitest**                |     1 |     0 |      0 |      0 | `tests/e2e/dashboard-and-palette.spec.js` failed to load under Vitest (`Playwright Test did not expect test.describe() to be called here`).                                               |
 
 ## Lint (`npm run lint`)
 

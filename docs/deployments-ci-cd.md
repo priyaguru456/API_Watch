@@ -8,12 +8,14 @@ Endpoint: `POST /hooks/deployments/:source`
 Supported `:source` values: `github`, `gitlab`, `jenkins`, `vercel`.
 
 ### Signature Verification Headers
+
 - **GitHub (`github`)**: `X-Hub-Signature-256: sha256=<hmac_sha256_hex>` + `X-GitHub-Delivery: <uuid>`
 - **GitLab (`gitlab`)**: `X-Gitlab-Token: <secret>` + `X-Gitlab-Event-UUID: <uuid>`
 - **Jenkins (`jenkins`)**: `X-Jenkins-Secret: <secret>` (or `sha256=<hmac>`) + `X-Jenkins-Delivery: <id>`
 - **Vercel (`vercel`)**: `X-Vercel-Signature: <hmac_sha1_or_sha256_hex>` + `X-Vercel-Delivery: <id>`
 
 Optional headers:
+
 - `X-Webhook-Timestamp`: Unix epoch seconds/ms or ISO-8601 timestamp (must be within ±5 minutes).
 - `X-Organization-Id`: Target organization UUID (recommended when multiple organizations share a source).
 

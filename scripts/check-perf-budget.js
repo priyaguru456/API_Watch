@@ -7,7 +7,9 @@ const MAX_GZIP_JS_KB = 650; // Performance budget for dashboard route bundle (gz
 const MAX_GZIP_CSS_KB = 50;
 
 if (!fs.existsSync(DIST_ASSETS)) {
-  console.error('apps/web/dist/assets not found. Run npm --workspace=@apiwatch/web run build first.');
+  console.error(
+    'apps/web/dist/assets not found. Run npm --workspace=@apiwatch/web run build first.'
+  );
   process.exit(1);
 }
 
@@ -25,7 +27,9 @@ for (const file of fs.readdirSync(DIST_ASSETS)) {
 const jsKb = Number((totalJsGzip / 1024).toFixed(2));
 const cssKb = Number((totalCssGzip / 1024).toFixed(2));
 
-console.log(`Dashboard Route Performance Budget: JS=${jsKb} KB gzip (limit ${MAX_GZIP_JS_KB} KB), CSS=${cssKb} KB gzip (limit ${MAX_GZIP_CSS_KB} KB)`);
+console.log(
+  `Dashboard Route Performance Budget: JS=${jsKb} KB gzip (limit ${MAX_GZIP_JS_KB} KB), CSS=${cssKb} KB gzip (limit ${MAX_GZIP_CSS_KB} KB)`
+);
 
 if (jsKb > MAX_GZIP_JS_KB || cssKb > MAX_GZIP_CSS_KB) {
   console.error('Performance budget exceeded!');

@@ -157,13 +157,7 @@ describe('Postmortems, Action Items, Clustering & Reliability Insights', () => {
       incidentIds: [inc.id],
     });
 
-    expect(timeline.map((e) => e.refId)).toEqual([
-      dep.id,
-      anom.id,
-      ev1.id,
-      notif.id,
-      ev2.id,
-    ]);
+    expect(timeline.map((e) => e.refId)).toEqual([dep.id, anom.id, ev1.id, notif.id, ev2.id]);
     expect(timeline.map((e) => e.source)).toEqual([
       'DEPLOYMENT',
       'ANOMALY',

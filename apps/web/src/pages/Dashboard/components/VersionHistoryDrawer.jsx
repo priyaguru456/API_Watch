@@ -51,10 +51,16 @@ export function VersionHistoryDrawer({ open, dashboardId, onRestore, onClose }) 
           >
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400">v{v.version}</span>
-                <span className="text-xs font-medium text-slate-800 dark:text-slate-100 truncate">{v.name}</span>
+                <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                  v{v.version}
+                </span>
+                <span className="text-xs font-medium text-slate-800 dark:text-slate-100 truncate">
+                  {v.name}
+                </span>
               </div>
-              <p className="text-[11px] text-slate-500 truncate">{v.changeNote || 'Saved snapshot'}</p>
+              <p className="text-[11px] text-slate-500 truncate">
+                {v.changeNote || 'Saved snapshot'}
+              </p>
               <p className="text-[10px] text-slate-400">{new Date(v.createdAt).toLocaleString()}</p>
             </div>
             <button

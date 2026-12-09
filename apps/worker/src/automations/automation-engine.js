@@ -300,11 +300,7 @@ export class AutomationEngine {
       return { execution: updated, actionLogs: logs, approval: pipelineResult.approval };
     }
 
-    const finalStatus = isDryRun
-      ? 'DRY_RUN'
-      : pipelineResult.failed
-        ? 'FAILED'
-        : 'SUCCEEDED';
+    const finalStatus = isDryRun ? 'DRY_RUN' : pipelineResult.failed ? 'FAILED' : 'SUCCEEDED';
 
     const updated = await this.db.automationExecution.update({
       where: { id: execution.id },
@@ -349,7 +345,13 @@ export class AutomationEngine {
         const subActions = matched
           ? action.config?.thenActions || []
           : action.config?.elseActions || [];
-        const subResult = await this._runActionSequence(subActions, execution, ctx, logs, actionIndex);
+        const subResult = await this._runActionSequence(
+          subActions,
+          execution,
+          ctx,
+          logs,
+          actionIndex
+        );
         actionIndex = subResult.nextIndex;
         if (subResult.pausedForApproval || subResult.failed) {
           return subResult;
@@ -571,7 +573,7 @@ export class AutomationEngine {
     };
 
     const logs = [];
-    const nextIdx = (execution.actionLogs?.length || 0);
+    const nextIdx = execution.actionLogs?.length || 0;
 
     if (normalized === 'APPROVED') {
       const startIndex = approval.fallbackAction?.remainingActionsIndex ?? 0;

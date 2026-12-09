@@ -115,11 +115,14 @@ export async function runSslCheck(service, { db = null, mockCert = null } = {}) 
   }
 
   // 2. Chain Validity
-  const isChainValid = cert.authorized !== false && (cert.authError === undefined || cert.authError === null);
+  const isChainValid =
+    cert.authorized !== false && (cert.authError === undefined || cert.authError === null);
   if (!isChainValid || now < validFromMs) {
     isSuccess = false;
     errorType = errorType || 'SSL_CHAIN_INVALID';
-    errorMessage = errorMessage || `SSL Certificate chain is invalid: ${cert.authError || 'Certificate not yet valid or untrusted root'}`;
+    errorMessage =
+      errorMessage ||
+      `SSL Certificate chain is invalid: ${cert.authError || 'Certificate not yet valid or untrusted root'}`;
     securityEvents.push({
       eventType: 'SSL_CHAIN_INVALID',
       severity: 'HIGH',
@@ -236,7 +239,8 @@ export async function runDnsCheck(service, { db = null, dnsResolver = null } = {
       else if (recordType === 'AAAA') resolvedRecords = await dns.resolve6(domain);
       else if (recordType === 'CNAME') resolvedRecords = await dns.resolveCname(domain);
       else if (recordType === 'TXT') resolvedRecords = (await dns.resolveTxt(domain)).flat();
-      else if (recordType === 'MX') resolvedRecords = (await dns.resolveMx(domain)).map((m) => m.exchange);
+      else if (recordType === 'MX')
+        resolvedRecords = (await dns.resolveMx(domain)).map((m) => m.exchange);
     }
 
     // Validate expected records if configured
@@ -313,7 +317,7 @@ export async function runDnsCheck(service, { db = null, dnsResolver = null } = {
 export async function runTcpCheck(service, { db = null, tcpConnector = null } = {}) {
   const domain = extractDomain(service.url);
   const port = service.checkConfig?.port || parseInt(new URL(service.url).port || '80', 10);
-  const timeoutMs = (service.checkConfig?.timeoutMs || (service.timeout || 10) * 1000);
+  const timeoutMs = service.checkConfig?.timeoutMs || (service.timeout || 10) * 1000;
   const startTime = Date.now();
 
   let isSuccess = true;
@@ -325,7 +329,9 @@ export async function runTcpCheck(service, { db = null, tcpConnector = null } = 
     // 1. SSRF Safety check before attempting raw TCP connect
     const ips = await dns.resolve4(domain).catch(() => []);
     if (ips.some((ip) => isPrivateIp(ip))) {
-      throw new Error(`SSRF Blocked: Destination IP belongs to a private, loopback, or reserved subnet`);
+      throw new Error(
+        `SSRF Blocked: Destination IP belongs to a private, loopback, or reserved subnet`
+      );
     }
 
     if (tcpConnector) {
@@ -418,7 +424,8 @@ export async function runRedirectCheck(service, { db = null } = {}) {
       timeoutMs: (service.timeout || 15) * 1000,
     });
 
-    const isSecureProtocol = res.finalUrl?.startsWith('https://') || targetUrl.startsWith('https://');
+    const isSecureProtocol =
+      res.finalUrl?.startsWith('https://') || targetUrl.startsWith('https://');
     if (!isSecureProtocol) {
       isSuccess = false;
       errorType = 'REDIRECT_INSECURE_PROTOCOL';
@@ -548,8 +555,10 @@ export async function runSecurityHeadersCheck(service, { db = null, mockHeaders 
   // 3. Exposed server headers
   const exposed = [];
   if (normalizedHeaders['server']) exposed.push(`Server: ${normalizedHeaders['server']}`);
-  if (normalizedHeaders['x-powered-by']) exposed.push(`X-Powered-By: ${normalizedHeaders['x-powered-by']}`);
-  if (normalizedHeaders['x-aspnet-version']) exposed.push(`X-AspNet-Version: ${normalizedHeaders['x-aspnet-version']}`);
+  if (normalizedHeaders['x-powered-by'])
+    exposed.push(`X-Powered-By: ${normalizedHeaders['x-powered-by']}`);
+  if (normalizedHeaders['x-aspnet-version'])
+    exposed.push(`X-AspNet-Version: ${normalizedHeaders['x-aspnet-version']}`);
 
   if (exposed.length > 0) {
     isSuccess = false;

@@ -98,35 +98,39 @@ export function createAnomalyRouter({ db = prisma } = {}) {
   // ==========================================
   // 3. RECORD FEEDBACK (USEFUL OR NOISE)
   // ==========================================
-  router.post('/events/:id/feedback', requirePermission('monitors:write'), async (req, res, next) => {
-    try {
-      const event = await db.anomalyEvent.findUnique({
-        where: { id: req.params.id },
-      });
+  router.post(
+    '/events/:id/feedback',
+    requirePermission('monitors:write'),
+    async (req, res, next) => {
+      try {
+        const event = await db.anomalyEvent.findUnique({
+          where: { id: req.params.id },
+        });
 
-      if (!event || event.organizationId !== req.organizationId) {
-        throw new NotFoundError('Anomaly event not found');
+        if (!event || event.organizationId !== req.organizationId) {
+          throw new NotFoundError('Anomaly event not found');
+        }
+
+        const { feedback } = anomalyFeedbackSchema.parse(req.body);
+
+        const updated = await db.anomalyEvent.update({
+          where: { id: event.id },
+          data: {
+            feedback,
+            feedbackAt: new Date(),
+            feedbackBy: req.user?.id || 'user',
+          },
+        });
+
+        res.json({
+          success: true,
+          data: updated,
+        });
+      } catch (err) {
+        next(err);
       }
-
-      const { feedback } = anomalyFeedbackSchema.parse(req.body);
-
-      const updated = await db.anomalyEvent.update({
-        where: { id: event.id },
-        data: {
-          feedback,
-          feedbackAt: new Date(),
-          feedbackBy: req.user?.id || 'user',
-        },
-      });
-
-      res.json({
-        success: true,
-        data: updated,
-      });
-    } catch (err) {
-      next(err);
     }
-  });
+  );
 
   // ==========================================
   // 4. GET ORGANIZATION SENSITIVITY SETTINGS
@@ -235,7 +239,8 @@ export function createAnomalyRouter({ db = prisma } = {}) {
           precision: `${benchmarkResult.precision}%`,
           recall: `${benchmarkResult.recall}%`,
           falsePositiveRate: `${benchmarkResult.falsePositiveRate}%`,
-          noiseRejection: 'Transient single-sample blips (e.g. 850ms) are filtered by sustainedPeriods >= 2 and minimum sample size.',
+          noiseRejection:
+            'Transient single-sample blips (e.g. 850ms) are filtered by sustainedPeriods >= 2 and minimum sample size.',
         },
       });
     } catch (err) {

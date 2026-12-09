@@ -1,5 +1,14 @@
 import React, { useState } from 'react';
-import { Globe2, ShieldCheck, Activity, Wifi, WifiOff, AlertTriangle, CheckCircle, Server } from 'lucide-react';
+import {
+  Globe2,
+  ShieldCheck,
+  Activity,
+  Wifi,
+  WifiOff,
+  AlertTriangle,
+  CheckCircle,
+  Server,
+} from 'lucide-react';
 import Badge from '../../../components/ui/Badge.jsx';
 
 /**
@@ -10,17 +19,106 @@ import Badge from '../../../components/ui/Badge.jsx';
 export function RegionHealthMap({ regions = [], summary = null }) {
   const [selectedRegion, setSelectedRegion] = useState(null);
 
-  const regionList = regions.length > 0 ? regions : [
-    { code: 'us-east-1', name: 'US East (N. Virginia)', latitude: 38.13, longitude: -78.45, country: 'US', status: 'HEALTHY', availability: 99.98, avgLatencyMs: 42.1, p95Ms: 78, activeProbes: 3, totalProbes: 3 },
-    { code: 'us-west-2', name: 'US West (Oregon)', latitude: 45.84, longitude: -119.70, country: 'US', status: 'HEALTHY', availability: 99.95, avgLatencyMs: 68.4, p95Ms: 110, activeProbes: 2, totalProbes: 2 },
-    { code: 'eu-west-1', name: 'Europe (Ireland)', latitude: 53.33, longitude: -6.25, country: 'IE', status: 'HEALTHY', availability: 99.92, avgLatencyMs: 88.0, p95Ms: 135, activeProbes: 2, totalProbes: 2 },
-    { code: 'eu-central-1', name: 'Europe (Frankfurt)', latitude: 50.11, longitude: 8.68, country: 'DE', status: 'HEALTHY', availability: 99.89, avgLatencyMs: 94.2, p95Ms: 142, activeProbes: 2, totalProbes: 2 },
-    { code: 'ap-southeast-1', name: 'Asia Pacific (Singapore)', latitude: 1.35, longitude: 103.82, country: 'SG', status: 'HEALTHY', availability: 99.85, avgLatencyMs: 175.5, p95Ms: 220, activeProbes: 2, totalProbes: 2 },
-    { code: 'ap-northeast-1', name: 'Asia Pacific (Tokyo)', latitude: 35.68, longitude: 139.77, country: 'JP', status: 'HEALTHY', availability: 99.88, avgLatencyMs: 162.0, p95Ms: 205, activeProbes: 2, totalProbes: 2 },
-    { code: 'sa-east-1', name: 'South America (São Paulo)', latitude: -23.55, longitude: -46.63, country: 'BR', status: 'HEALTHY', availability: 99.70, avgLatencyMs: 145.8, p95Ms: 195, activeProbes: 1, totalProbes: 1 },
-  ];
+  const regionList =
+    regions.length > 0
+      ? regions
+      : [
+          {
+            code: 'us-east-1',
+            name: 'US East (N. Virginia)',
+            latitude: 38.13,
+            longitude: -78.45,
+            country: 'US',
+            status: 'HEALTHY',
+            availability: 99.98,
+            avgLatencyMs: 42.1,
+            p95Ms: 78,
+            activeProbes: 3,
+            totalProbes: 3,
+          },
+          {
+            code: 'us-west-2',
+            name: 'US West (Oregon)',
+            latitude: 45.84,
+            longitude: -119.7,
+            country: 'US',
+            status: 'HEALTHY',
+            availability: 99.95,
+            avgLatencyMs: 68.4,
+            p95Ms: 110,
+            activeProbes: 2,
+            totalProbes: 2,
+          },
+          {
+            code: 'eu-west-1',
+            name: 'Europe (Ireland)',
+            latitude: 53.33,
+            longitude: -6.25,
+            country: 'IE',
+            status: 'HEALTHY',
+            availability: 99.92,
+            avgLatencyMs: 88.0,
+            p95Ms: 135,
+            activeProbes: 2,
+            totalProbes: 2,
+          },
+          {
+            code: 'eu-central-1',
+            name: 'Europe (Frankfurt)',
+            latitude: 50.11,
+            longitude: 8.68,
+            country: 'DE',
+            status: 'HEALTHY',
+            availability: 99.89,
+            avgLatencyMs: 94.2,
+            p95Ms: 142,
+            activeProbes: 2,
+            totalProbes: 2,
+          },
+          {
+            code: 'ap-southeast-1',
+            name: 'Asia Pacific (Singapore)',
+            latitude: 1.35,
+            longitude: 103.82,
+            country: 'SG',
+            status: 'HEALTHY',
+            availability: 99.85,
+            avgLatencyMs: 175.5,
+            p95Ms: 220,
+            activeProbes: 2,
+            totalProbes: 2,
+          },
+          {
+            code: 'ap-northeast-1',
+            name: 'Asia Pacific (Tokyo)',
+            latitude: 35.68,
+            longitude: 139.77,
+            country: 'JP',
+            status: 'HEALTHY',
+            availability: 99.88,
+            avgLatencyMs: 162.0,
+            p95Ms: 205,
+            activeProbes: 2,
+            totalProbes: 2,
+          },
+          {
+            code: 'sa-east-1',
+            name: 'South America (São Paulo)',
+            latitude: -23.55,
+            longitude: -46.63,
+            country: 'BR',
+            status: 'HEALTHY',
+            availability: 99.7,
+            avgLatencyMs: 145.8,
+            p95Ms: 195,
+            activeProbes: 1,
+            totalProbes: 1,
+          },
+        ];
 
-  const activeRegion = selectedRegion ? regionList.find((r) => r.code === selectedRegion) : regionList[0];
+  const activeRegion = selectedRegion
+    ? regionList.find((r) => r.code === selectedRegion)
+    : regionList[0];
 
   return (
     <div className="p-6 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
@@ -37,7 +135,8 @@ export function RegionHealthMap({ regions = [], summary = null }) {
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Real-time status across multi-region probe workers. Outages in a single region degrade health without falsely declaring global DOWN.
+            Real-time status across multi-region probe workers. Outages in a single region degrade
+            health without falsely declaring global DOWN.
           </p>
         </div>
 
@@ -77,8 +176,8 @@ export function RegionHealthMap({ regions = [], summary = null }) {
             const dotColor = isDown
               ? 'bg-red-500 text-red-300 ring-red-400/50'
               : isDegraded
-              ? 'bg-amber-500 text-amber-300 ring-amber-400/50'
-              : 'bg-emerald-500 text-emerald-300 ring-emerald-400/50';
+                ? 'bg-amber-500 text-amber-300 ring-amber-400/50'
+                : 'bg-emerald-500 text-emerald-300 ring-emerald-400/50';
 
             return (
               <button
@@ -116,8 +215,8 @@ export function RegionHealthMap({ regions = [], summary = null }) {
                 activeRegion.status === 'DOWN'
                   ? 'bg-red-500'
                   : activeRegion.status === 'DEGRADED'
-                  ? 'bg-amber-500'
-                  : 'bg-emerald-500'
+                    ? 'bg-amber-500'
+                    : 'bg-emerald-500'
               }`}
             />
             <div>
@@ -125,9 +224,16 @@ export function RegionHealthMap({ regions = [], summary = null }) {
               <span className="text-slate-400 ml-1.5 font-mono">({activeRegion.code})</span>
             </div>
             <div className="text-slate-400 border-l border-slate-800 pl-3 flex space-x-3">
-              <span>SLA: <strong className="text-emerald-400">{activeRegion.availability}%</strong></span>
-              <span>Latency: <strong className="text-indigo-400">{activeRegion.avgLatencyMs}ms</strong></span>
-              <span>Probes: <strong className="text-white">{activeRegion.activeProbes || 1} online</strong></span>
+              <span>
+                SLA: <strong className="text-emerald-400">{activeRegion.availability}%</strong>
+              </span>
+              <span>
+                Latency: <strong className="text-indigo-400">{activeRegion.avgLatencyMs}ms</strong>
+              </span>
+              <span>
+                Probes:{' '}
+                <strong className="text-white">{activeRegion.activeProbes || 1} online</strong>
+              </span>
             </div>
           </div>
         )}
@@ -156,19 +262,24 @@ export function RegionHealthMap({ regions = [], summary = null }) {
                     r.status === 'DOWN'
                       ? 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-400'
                       : r.status === 'DEGRADED'
-                      ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-400'
-                      : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-400'
+                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-400'
+                        : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-400'
                   }`}
                 >
                   {r.status}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 truncate mb-2">
-                {r.name}
-              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate mb-2">{r.name}</p>
               <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
-                <span className="text-slate-500">Latency: <strong>{r.avgLatencyMs}ms</strong></span>
-                <span className="text-slate-500">SLA: <strong className="text-emerald-600 dark:text-emerald-400">{r.availability}%</strong></span>
+                <span className="text-slate-500">
+                  Latency: <strong>{r.avgLatencyMs}ms</strong>
+                </span>
+                <span className="text-slate-500">
+                  SLA:{' '}
+                  <strong className="text-emerald-600 dark:text-emerald-400">
+                    {r.availability}%
+                  </strong>
+                </span>
               </div>
             </div>
           );

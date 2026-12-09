@@ -169,7 +169,9 @@ export function createAnalyticsRouter({ db = prisma } = {}) {
           pt.p90 = Math.max(pt.p90, agg.p90Ms || 0);
           pt.p95 = Math.max(pt.p95, agg.p95Ms || 0);
           pt.p99 = Math.max(pt.p99, agg.p99Ms || 0);
-          pt.avg = Math.round(((pt.avg * pt.count + (agg.avgResponseTimeMs || 0)) / (pt.count + 1)) * 10) / 10;
+          pt.avg =
+            Math.round(((pt.avg * pt.count + (agg.avgResponseTimeMs || 0)) / (pt.count + 1)) * 10) /
+            10;
           pt.count++;
         }
       }
@@ -223,9 +225,7 @@ export function createAnalyticsRouter({ db = prisma } = {}) {
         pt.totalChecks += agg.totalChecks || 0;
         pt.failedChecks += agg.failedChecks || 0;
         pt.errorRate =
-          pt.totalChecks > 0
-            ? Math.round((pt.failedChecks / pt.totalChecks) * 10000) / 100
-            : 0;
+          pt.totalChecks > 0 ? Math.round((pt.failedChecks / pt.totalChecks) * 10000) / 100 : 0;
 
         totalAll += agg.totalChecks || 0;
         failedAll += agg.failedChecks || 0;
@@ -288,9 +288,7 @@ export function createAnalyticsRouter({ db = prisma } = {}) {
         .map((s) => ({
           ...s,
           failureRate:
-            s.totalChecks > 0
-              ? Math.round((s.failedChecks / s.totalChecks) * 10000) / 100
-              : 0,
+            s.totalChecks > 0 ? Math.round((s.failedChecks / s.totalChecks) * 10000) / 100 : 0,
         }))
         .filter((s) => s.failedChecks > 0)
         .sort((a, b) => b.failedChecks - a.failedChecks || b.failureRate - a.failureRate)
@@ -418,12 +416,9 @@ export function createAnalyticsRouter({ db = prisma } = {}) {
 
       const ranked = Array.from(serviceStats.values())
         .map((s) => {
-          const failureRate =
-            s.totalChecks > 0 ? (s.failedChecks / s.totalChecks) * 100 : 0;
+          const failureRate = s.totalChecks > 0 ? (s.failedChecks / s.totalChecks) * 100 : 0;
           const latencySpread =
-            s.maxLatency > s.minLatency && s.minLatency < 999999
-              ? s.maxLatency - s.minLatency
-              : 0;
+            s.maxLatency > s.minLatency && s.minLatency < 999999 ? s.maxLatency - s.minLatency : 0;
 
           // Compute variance in success rate across buckets
           const meanSuccess =
@@ -435,7 +430,9 @@ export function createAnalyticsRouter({ db = prisma } = {}) {
 
           // Composite instability score (higher = more unstable)
           const instabilityScore =
-            Math.round((failureRate * 2 + volatility * 1.5 + Math.min(latencySpread / 50, 50)) * 10) / 10;
+            Math.round(
+              (failureRate * 2 + volatility * 1.5 + Math.min(latencySpread / 50, 50)) * 10
+            ) / 10;
 
           return {
             serviceId: s.serviceId,
@@ -480,7 +477,8 @@ export function createAnalyticsRouter({ db = prisma } = {}) {
       const regionStats = new Map();
 
       for (const agg of aggregates) {
-        const regions = Array.isArray(agg.regions) && agg.regions.length > 0 ? agg.regions : ['us-east-1'];
+        const regions =
+          Array.isArray(agg.regions) && agg.regions.length > 0 ? agg.regions : ['us-east-1'];
         for (const r of regions) {
           if (!regionStats.has(r)) {
             regionStats.set(r, {
@@ -548,7 +546,8 @@ export function createAnalyticsRouter({ db = prisma } = {}) {
       // Aggregate metrics per region
       const regionMetrics = new Map();
       for (const agg of aggregates) {
-        const regions = Array.isArray(agg.regions) && agg.regions.length > 0 ? agg.regions : ['us-east-1'];
+        const regions =
+          Array.isArray(agg.regions) && agg.regions.length > 0 ? agg.regions : ['us-east-1'];
         for (const r of regions) {
           if (!regionMetrics.has(r)) {
             regionMetrics.set(r, {
@@ -577,14 +576,20 @@ export function createAnalyticsRouter({ db = prisma } = {}) {
 
         const availability =
           stats.totalChecks > 0
-            ? Math.round(((stats.totalChecks - stats.failedChecks) / stats.totalChecks) * 10000) / 100
+            ? Math.round(((stats.totalChecks - stats.failedChecks) / stats.totalChecks) * 10000) /
+              100
             : 100.0;
 
         const avgLatencyMs =
-          stats.totalChecks > 0 ? Math.round((stats.totalLatency / stats.totalChecks) * 10) / 10 : 0;
+          stats.totalChecks > 0
+            ? Math.round((stats.totalLatency / stats.totalChecks) * 10) / 10
+            : 0;
 
         const activeProbes = (pr.probes || []).filter(
-          (p) => p.status === 'ONLINE' && p.lastHeartbeat && (now - new Date(p.lastHeartbeat).getTime()) < 60000
+          (p) =>
+            p.status === 'ONLINE' &&
+            p.lastHeartbeat &&
+            now - new Date(p.lastHeartbeat).getTime() < 60000
         ).length;
 
         let status = 'HEALTHY';
@@ -639,66 +644,70 @@ export function createAnalyticsRouter({ db = prisma } = {}) {
   // ==========================================
   // 8. ENVIRONMENT COMPARISON
   // ==========================================
-  router.get('/environment-comparison', requirePermission('monitors:read'), async (req, res, next) => {
-    try {
-      const parsed = analyticsRangeSchema.safeParse(req.query);
-      const range = parsed.success ? parsed.data.range : '24h';
-      const startDate = getStartDateForRange(range);
+  router.get(
+    '/environment-comparison',
+    requirePermission('monitors:read'),
+    async (req, res, next) => {
+      try {
+        const parsed = analyticsRangeSchema.safeParse(req.query);
+        const range = parsed.success ? parsed.data.range : '24h';
+        const startDate = getStartDateForRange(range);
 
-      // Dashboards read aggregates only
-      const aggregates = await db.metricAggregate.findMany({
-        where: {
-          organizationId: req.organizationId,
-          bucketStart: { gte: startDate },
-        },
-      });
+        // Dashboards read aggregates only
+        const aggregates = await db.metricAggregate.findMany({
+          where: {
+            organizationId: req.organizationId,
+            bucketStart: { gte: startDate },
+          },
+        });
 
-      const servicesMap = await getServicesMap(req.organizationId);
-      const envStats = new Map();
+        const servicesMap = await getServicesMap(req.organizationId);
+        const envStats = new Map();
 
-      for (const agg of aggregates) {
-        const service = servicesMap.get(agg.serviceId);
-        const envName = service?.environment || 'prod';
+        for (const agg of aggregates) {
+          const service = servicesMap.get(agg.serviceId);
+          const envName = service?.environment || 'prod';
 
-        if (!envStats.has(envName)) {
-          envStats.set(envName, {
-            environment: envName,
-            totalChecks: 0,
-            failedChecks: 0,
-            totalLatency: 0,
-            serviceCount: new Set(),
-          });
+          if (!envStats.has(envName)) {
+            envStats.set(envName, {
+              environment: envName,
+              totalChecks: 0,
+              failedChecks: 0,
+              totalLatency: 0,
+              serviceCount: new Set(),
+            });
+          }
+
+          const envObj = envStats.get(envName);
+          envObj.totalChecks += agg.totalChecks || 0;
+          envObj.failedChecks += agg.failedChecks || 0;
+          envObj.totalLatency += (agg.avgResponseTimeMs || 0) * (agg.totalChecks || 1);
+          envObj.serviceCount.add(agg.serviceId);
         }
 
-        const envObj = envStats.get(envName);
-        envObj.totalChecks += agg.totalChecks || 0;
-        envObj.failedChecks += agg.failedChecks || 0;
-        envObj.totalLatency += (agg.avgResponseTimeMs || 0) * (agg.totalChecks || 1);
-        envObj.serviceCount.add(agg.serviceId);
+        const comparison = Array.from(envStats.values()).map((e) => ({
+          environment: e.environment,
+          servicesCount: e.serviceCount.size,
+          totalChecks: e.totalChecks,
+          failedChecks: e.failedChecks,
+          availability:
+            e.totalChecks > 0
+              ? Math.round(((e.totalChecks - e.failedChecks) / e.totalChecks) * 10000) / 100
+              : 100.0,
+          avgLatencyMs:
+            e.totalChecks > 0 ? Math.round((e.totalLatency / e.totalChecks) * 10) / 10 : 0,
+        }));
+
+        res.json({
+          success: true,
+          range,
+          environments: comparison,
+        });
+      } catch (err) {
+        next(err);
       }
-
-      const comparison = Array.from(envStats.values()).map((e) => ({
-        environment: e.environment,
-        servicesCount: e.serviceCount.size,
-        totalChecks: e.totalChecks,
-        failedChecks: e.failedChecks,
-        availability:
-          e.totalChecks > 0
-            ? Math.round(((e.totalChecks - e.failedChecks) / e.totalChecks) * 10000) / 100
-            : 100.0,
-        avgLatencyMs:
-          e.totalChecks > 0 ? Math.round((e.totalLatency / e.totalChecks) * 10) / 10 : 0,
-      }));
-
-      res.json({
-        success: true,
-        range,
-        environments: comparison,
-      });
-    } catch (err) {
-      next(err);
     }
-  });
+  );
 
   // ==========================================
   // 9. EXPLAIN ANALYZE BENCHMARK PROOF

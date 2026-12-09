@@ -170,7 +170,12 @@ export async function executePrimitiveAction(action, ctx) {
             causeChainId,
             causeDepth: nextCauseDepth,
             payload: {
-              incident: { id: inc.id, title: inc.title, severity: inc.severity, status: inc.status },
+              incident: {
+                id: inc.id,
+                title: inc.title,
+                severity: inc.severity,
+                status: inc.status,
+              },
               service: event?.payload?.service,
             },
           });
@@ -298,8 +303,7 @@ export async function executePrimitiveAction(action, ctx) {
       let channel = null;
       if (db?.alertChannel?.findMany) {
         const channels = await db.alertChannel.findMany({ where: { organizationId } });
-        channel =
-          channels.find((c) => c.id === cfg.channelId || c.name === channelName) || null;
+        channel = channels.find((c) => c.id === cfg.channelId || c.name === channelName) || null;
       }
 
       if (channel && db?.notificationDelivery?.create) {
@@ -575,7 +579,10 @@ export async function executePrimitiveAction(action, ctx) {
     }
 
     case ACTION_TYPES.DELAY: {
-      const durationMs = Math.min(Number(cfg.durationMs ?? (cfg.durationSeconds || 0) * 1000), 10000);
+      const durationMs = Math.min(
+        Number(cfg.durationMs ?? (cfg.durationSeconds || 0) * 1000),
+        10000
+      );
       if (isDryRun) {
         return {
           output: { simulated: true, durationMs },

@@ -24,7 +24,8 @@ export function extractSpecFromRecord(type, record, lookups) {
         description: record.description ?? null,
       };
     case 'services': {
-      const refs = record.secretRefs && typeof record.secretRefs === 'object' ? record.secretRefs : {};
+      const refs =
+        record.secretRefs && typeof record.secretRefs === 'object' ? record.secretRefs : {};
       return {
         key: record.syncKey || serviceIdToKey.get(record.id),
         name: record.name,
@@ -34,7 +35,7 @@ export function extractSpecFromRecord(type, record, lookups) {
         headers:
           refs.headers ??
           (record.headers && Object.keys(record.headers).length > 0 ? record.headers : null),
-        query: refs.query ?? (record.query ?? null),
+        query: refs.query ?? record.query ?? null,
         body: record.body ?? null,
         authType: record.authType || 'none',
         credentials: refs.credentials ?? null,
@@ -58,7 +59,8 @@ export function extractSpecFromRecord(type, record, lookups) {
       };
     }
     case 'workflows': {
-      const refs = record.secretRefs && typeof record.secretRefs === 'object' ? record.secretRefs : {};
+      const refs =
+        record.secretRefs && typeof record.secretRefs === 'object' ? record.secretRefs : {};
       return {
         key: record.syncKey || workflowIdToKey.get(record.id),
         name: record.name,
@@ -72,12 +74,10 @@ export function extractSpecFromRecord(type, record, lookups) {
             ? record.regions
             : ['us-east-1'],
         steps: refs.steps ?? (Array.isArray(record.steps) ? record.steps : []),
-        authConfig: refs.authConfig ?? (record.authConfig ?? null),
+        authConfig: refs.authConfig ?? record.authConfig ?? null,
         variables:
           refs.variables ??
-          (record.variables && Object.keys(record.variables).length > 0
-            ? record.variables
-            : null),
+          (record.variables && Object.keys(record.variables).length > 0 ? record.variables : null),
         failureThreshold: record.failureThreshold ?? 3,
         successThreshold: record.successThreshold ?? 2,
       };

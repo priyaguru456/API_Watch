@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { encrypt, decrypt, maskSecret, generateProbeToken, verifyProbeToken, hashToken } from '../crypto.js';
+import {
+  encrypt,
+  decrypt,
+  maskSecret,
+  generateProbeToken,
+  verifyProbeToken,
+  hashToken,
+} from '../crypto.js';
 
 describe('AES-256-GCM Encryption (@apiwatch/shared/crypto)', () => {
   const validKey = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
@@ -56,7 +63,9 @@ describe('AES-256-GCM Encryption (@apiwatch/shared/crypto)', () => {
     it('rejects tampered probe tokens', () => {
       const token = generateProbeToken(probePayload, secret);
       const parts = token.split('.');
-      parts[1] = Buffer.from(JSON.stringify({ ...probePayload, probeId: 'hacked' })).toString('base64url');
+      parts[1] = Buffer.from(JSON.stringify({ ...probePayload, probeId: 'hacked' })).toString(
+        'base64url'
+      );
       const tampered = parts.join('.');
 
       expect(() => verifyProbeToken(tampered, secret)).toThrow('Invalid probe token signature');

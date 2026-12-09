@@ -325,8 +325,8 @@ describe('Worker Scheduler & Check Worker Pipeline', () => {
 
       for (const job of enqueuedJobs) {
         expect(job.opts.jobId).toBeDefined();
-        // Check pattern serviceId:bucket
-        expect(job.opts.jobId).toMatch(/^[0-9a-fA-F-]+:\d+$/);
+        // Check pattern serviceId_bucket (BullMQ v5 forbids ':' in custom jobId)
+        expect(job.opts.jobId).toMatch(/^[0-9a-fA-F-]+_\d+$/);
         expect(job.opts.delay).toBeGreaterThanOrEqual(0);
 
         // Ensure no duplicate IDs exist among enqueued jobs

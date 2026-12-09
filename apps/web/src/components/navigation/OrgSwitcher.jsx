@@ -84,7 +84,9 @@ export function OrgSwitcher() {
                     <Building2 className="w-3.5 h-3.5 text-slate-400" />
                     <span className="truncate">{org.name}</span>
                   </div>
-                  {isSelected && <Check className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />}
+                  {isSelected && (
+                    <Check className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                  )}
                 </button>
               );
             })}

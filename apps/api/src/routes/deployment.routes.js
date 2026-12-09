@@ -36,15 +36,20 @@ const DEFAULT_TIMESTAMP_TOLERANCE_SECONDS = 300; // 5 minutes
 
 function normalizeWebhookStatus(rawStatus) {
   const s = String(rawStatus || '').toUpperCase();
-  if (['SUCCESS', 'SUCCEEDED', 'READY', 'COMPLETED', 'PASSED', 'ACTIVE'].includes(s)) return 'SUCCEEDED';
-  if (['FAILURE', 'FAILED', 'ERROR', 'ABORTED', 'CANCELED', 'CANCELLED'].includes(s)) return 'FAILED';
+  if (['SUCCESS', 'SUCCEEDED', 'READY', 'COMPLETED', 'PASSED', 'ACTIVE'].includes(s))
+    return 'SUCCEEDED';
+  if (['FAILURE', 'FAILED', 'ERROR', 'ABORTED', 'CANCELED', 'CANCELLED'].includes(s))
+    return 'FAILED';
   if (['ROLLED_BACK', 'ROLLBACK', 'REVERTED'].includes(s)) return 'ROLLED_BACK';
-  if (['STARTED', 'IN_PROGRESS', 'PENDING', 'QUEUED', 'BUILDING', 'RUNNING'].includes(s)) return 'STARTED';
+  if (['STARTED', 'IN_PROGRESS', 'PENDING', 'QUEUED', 'BUILDING', 'RUNNING'].includes(s))
+    return 'STARTED';
   return 'SUCCEEDED';
 }
 
 function normalizeWebhookEnvironment(rawEnv) {
-  const e = String(rawEnv || 'prod').toLowerCase().trim();
+  const e = String(rawEnv || 'prod')
+    .toLowerCase()
+    .trim();
   if (['production', 'prod', 'live'].includes(e)) return 'prod';
   if (['staging', 'stage', 'preprod'].includes(e)) return 'staging';
   if (['preview', 'pr', 'review'].includes(e)) return 'preview';
@@ -79,21 +84,47 @@ function normalizeWebhookPayload(source, body) {
     const repo = body.repository || {};
     project = body.project || repo.full_name || repo.name || null;
     commitSha = body.commitSha || dep.sha || body.after || body.head_commit?.id || null;
-    version = body.version || dep.ref || (commitSha ? commitSha.slice(0, 12) : null) || dep.id?.toString() || null;
-    branch = body.branch || dep.ref || (body.ref ? String(body.ref).replace(/^refs\/heads\//, '') : null);
-    author = body.author || dep.creator?.login || body.sender?.login || body.head_commit?.author?.email || null;
-    environment = normalizeWebhookEnvironment(body.environment || dep.environment || depStatus.environment || 'prod');
-    status = normalizeWebhookStatus(body.status || depStatus.state || (body.action === 'created' ? 'STARTED' : 'SUCCEEDED'));
-    url = body.url || depStatus.target_url || depStatus.deployment_url || dep.url || repo.html_url || null;
+    version =
+      body.version ||
+      dep.ref ||
+      (commitSha ? commitSha.slice(0, 12) : null) ||
+      dep.id?.toString() ||
+      null;
+    branch =
+      body.branch || dep.ref || (body.ref ? String(body.ref).replace(/^refs\/heads\//, '') : null);
+    author =
+      body.author ||
+      dep.creator?.login ||
+      body.sender?.login ||
+      body.head_commit?.author?.email ||
+      null;
+    environment = normalizeWebhookEnvironment(
+      body.environment || dep.environment || depStatus.environment || 'prod'
+    );
+    status = normalizeWebhookStatus(
+      body.status || depStatus.state || (body.action === 'created' ? 'STARTED' : 'SUCCEEDED')
+    );
+    url =
+      body.url ||
+      depStatus.target_url ||
+      depStatus.deployment_url ||
+      dep.url ||
+      repo.html_url ||
+      null;
     startedAt = body.startedAt || dep.created_at || null;
     finishedAt = body.finishedAt || depStatus.updated_at || null;
     commitTimestamp = body.commitTimestamp || body.head_commit?.timestamp || null;
   } else if (source === 'GITLAB') {
     const proj = body.project || {};
     const commit = body.commit || {};
-    project = body.project_name || proj.path_with_namespace || proj.name || (typeof body.project === 'string' ? body.project : null);
+    project =
+      body.project_name ||
+      proj.path_with_namespace ||
+      proj.name ||
+      (typeof body.project === 'string' ? body.project : null);
     commitSha = body.commitSha || body.commit_sha || commit.id || body.checkout_sha || null;
-    version = body.version || body.deployment_id?.toString() || (commitSha ? commitSha.slice(0, 12) : null);
+    version =
+      body.version || body.deployment_id?.toString() || (commitSha ? commitSha.slice(0, 12) : null);
     branch = body.branch || body.ref || null;
     author = body.author || body.user?.username || body.user_name || commit.author?.name || null;
     environment = normalizeWebhookEnvironment(body.environment || 'prod');
@@ -106,7 +137,10 @@ function normalizeWebhookPayload(source, body) {
     const build = body.build || {};
     project = body.project || body.name || body.jobName || null;
     commitSha = body.commitSha || build.scm?.commit || body.gitCommit || null;
-    version = body.version || (build.number !== undefined ? `build-${build.number}` : null) || (commitSha ? commitSha.slice(0, 12) : null);
+    version =
+      body.version ||
+      (build.number !== undefined ? `build-${build.number}` : null) ||
+      (commitSha ? commitSha.slice(0, 12) : null);
     branch = body.branch || build.scm?.branch || null;
     author = body.author || body.triggeredBy || null;
     environment = normalizeWebhookEnvironment(body.environment || 'prod');
@@ -124,9 +158,14 @@ function normalizeWebhookPayload(source, body) {
     version = body.version || dep.id || dep.uid || (commitSha ? commitSha.slice(0, 12) : null);
     branch = body.branch || meta.githubCommitRef || meta.gitlabCommitRef || null;
     author = body.author || meta.githubCommitAuthorLogin || meta.githubCommitAuthorName || null;
-    environment = normalizeWebhookEnvironment(body.environment || payload.target || dep.target || 'prod');
-    status = normalizeWebhookStatus(body.status || body.type?.split('.')?.[1] || dep.readyState || 'SUCCEEDED');
-    url = body.url || (dep.url ? (dep.url.startsWith('http') ? dep.url : `https://${dep.url}`) : null);
+    environment = normalizeWebhookEnvironment(
+      body.environment || payload.target || dep.target || 'prod'
+    );
+    status = normalizeWebhookStatus(
+      body.status || body.type?.split('.')?.[1] || dep.readyState || 'SUCCEEDED'
+    );
+    url =
+      body.url || (dep.url ? (dep.url.startsWith('http') ? dep.url : `https://${dep.url}`) : null);
     startedAt = body.startedAt || (dep.createdAt ? new Date(dep.createdAt).toISOString() : null);
     finishedAt = body.finishedAt || null;
     commitTimestamp = body.commitTimestamp || null;
@@ -150,7 +189,7 @@ function normalizeWebhookPayload(source, body) {
     url,
     project,
     startedAt: startedAt ? new Date(startedAt) : new Date(),
-    finishedAt: finishedAt ? new Date(finishedAt) : (status === 'STARTED' ? null : new Date()),
+    finishedAt: finishedAt ? new Date(finishedAt) : status === 'STARTED' ? null : new Date(),
     commitTimestamp: commitTimestamp ? new Date(commitTimestamp) : null,
   };
 }
@@ -192,7 +231,9 @@ export function createDeploymentWebhookRouter({
       if (tsHeader !== undefined) {
         const parsedTs = Number(tsHeader);
         const tsMs = Number.isFinite(parsedTs)
-          ? (parsedTs < 1e12 ? parsedTs * 1000 : parsedTs)
+          ? parsedTs < 1e12
+            ? parsedTs * 1000
+            : parsedTs
           : new Date(String(tsHeader)).getTime();
         if (Number.isNaN(tsMs)) {
           throw new BadRequestError('Invalid webhook timestamp header');
@@ -204,7 +245,8 @@ export function createDeploymentWebhookRouter({
       }
 
       const orgIdFilter =
-        (typeof req.headers['x-organization-id'] === 'string' && req.headers['x-organization-id'].trim()) ||
+        (typeof req.headers['x-organization-id'] === 'string' &&
+          req.headers['x-organization-id'].trim()) ||
         (typeof req.query.orgId === 'string' && req.query.orgId.trim()) ||
         null;
 
@@ -240,14 +282,16 @@ export function createDeploymentWebhookRouter({
 
       if (!matchedKey) {
         if (orgIdFilter) {
-          await auditService.log({
-            organizationId: orgIdFilter,
-            action: 'deployment.webhook_rejected',
-            entityType: 'Deployment',
-            ipAddress: req.ip,
-            userAgent: req.headers['user-agent'],
-            details: { source, reason: lastReason },
-          }).catch(() => {});
+          await auditService
+            .log({
+              organizationId: orgIdFilter,
+              action: 'deployment.webhook_rejected',
+              entityType: 'Deployment',
+              ipAddress: req.ip,
+              userAgent: req.headers['user-agent'],
+              details: { source, reason: lastReason },
+            })
+            .catch(() => {});
         }
         throw new UnauthorizedError(`Webhook signature verification failed: ${lastReason}`);
       }
@@ -334,7 +378,11 @@ export function createDeploymentWebhookRouter({
           metadata: {
             mappedServices: mapped,
             frozenAtDeployTime: freezeStatus.frozen,
-            rawEvent: req.headers['x-github-event'] || req.headers['x-gitlab-event'] || req.body?.type || null,
+            rawEvent:
+              req.headers['x-github-event'] ||
+              req.headers['x-gitlab-event'] ||
+              req.body?.type ||
+              null,
           },
         },
       });
@@ -390,249 +438,297 @@ export function createDeploymentRouter({
   // ==========================================
   // DORA METRICS PER TEAM & ENVIRONMENT
   // ==========================================
-  router.get('/dora', requirePermission('deployments:read', 'monitors:read'), async (req, res, next) => {
-    try {
-      const rangeParam = String(req.query.range || '30d');
-      const rangeDays = rangeParam === '7d' ? 7 : rangeParam === '90d' ? 90 : 30;
-      const environment = req.query.environment || null;
-      const team = req.query.team || null;
-      const failureWindowMinutes = Number(req.query.failureWindowMinutes) || 60;
+  router.get(
+    '/dora',
+    requirePermission('deployments:read', 'monitors:read'),
+    async (req, res, next) => {
+      try {
+        const rangeParam = String(req.query.range || '30d');
+        const rangeDays = rangeParam === '7d' ? 7 : rangeParam === '90d' ? 90 : 30;
+        const environment = req.query.environment || null;
+        const team = req.query.team || null;
+        const failureWindowMinutes = Number(req.query.failureWindowMinutes) || 60;
 
-      const dora = await computeDoraMetrics(db, {
-        organizationId: req.organizationId,
-        rangeDays,
-        environment,
-        team,
-        failureWindowMinutes,
-      });
+        const dora = await computeDoraMetrics(db, {
+          organizationId: req.organizationId,
+          rangeDays,
+          environment,
+          team,
+          failureWindowMinutes,
+        });
 
-      res.json({ success: true, ...dora });
-    } catch (err) {
-      next(err);
+        res.json({ success: true, ...dora });
+      } catch (err) {
+        next(err);
+      }
     }
-  });
+  );
 
   // ==========================================
   // DEPLOYMENT FREEZE FLAGS
   // ==========================================
-  router.get('/freeze', requirePermission('deployments:read', 'monitors:read'), async (req, res, next) => {
-    try {
-      const result = await isDeploymentFrozen(db, {
-        organizationId: req.organizationId,
-        environment: req.query.environment || null,
-        serviceId: req.query.serviceId || null,
-      });
-      res.json({ success: true, ...result });
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  router.post('/freeze', requirePermission('deployments:write', 'monitors:write'), async (req, res, next) => {
-    try {
-      const data = createDeploymentFreezeSchema.parse(req.body);
-      const freeze = await setDeploymentFreeze(db, {
-        organizationId: req.organizationId,
-        environment: data.environment || null,
-        serviceId: data.serviceId || null,
-        reason: data.reason,
-        source: data.source,
-        createdBy: req.user?.id || null,
-        expiresAt: data.expiresAt || null,
-      });
-
-      await auditService.log({
-        organizationId: req.organizationId,
-        userId: req.user?.id,
-        action: 'deployment.freeze_created',
-        entityType: 'DeploymentFreeze',
-        entityId: freeze.id,
-        after: freeze,
-      });
-
-      res.status(201).json({ success: true, freeze });
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  router.delete('/freeze/:freezeId', requirePermission('deployments:write', 'monitors:write'), async (req, res, next) => {
-    try {
-      const existing = await db.deploymentFreeze.findUnique({ where: { id: req.params.freezeId } });
-      if (!existing || existing.organizationId !== req.organizationId) {
-        throw new NotFoundError('Deployment freeze not found');
+  router.get(
+    '/freeze',
+    requirePermission('deployments:read', 'monitors:read'),
+    async (req, res, next) => {
+      try {
+        const result = await isDeploymentFrozen(db, {
+          organizationId: req.organizationId,
+          environment: req.query.environment || null,
+          serviceId: req.query.serviceId || null,
+        });
+        res.json({ success: true, ...result });
+      } catch (err) {
+        next(err);
       }
-
-      const released = await releaseDeploymentFreeze(db, { freezeId: existing.id });
-
-      await auditService.log({
-        organizationId: req.organizationId,
-        userId: req.user?.id,
-        action: 'deployment.freeze_released',
-        entityType: 'DeploymentFreeze',
-        entityId: existing.id,
-        before: existing,
-        after: released,
-      });
-
-      res.json({ success: true, freeze: released });
-    } catch (err) {
-      next(err);
     }
-  });
+  );
+
+  router.post(
+    '/freeze',
+    requirePermission('deployments:write', 'monitors:write'),
+    async (req, res, next) => {
+      try {
+        const data = createDeploymentFreezeSchema.parse(req.body);
+        const freeze = await setDeploymentFreeze(db, {
+          organizationId: req.organizationId,
+          environment: data.environment || null,
+          serviceId: data.serviceId || null,
+          reason: data.reason,
+          source: data.source,
+          createdBy: req.user?.id || null,
+          expiresAt: data.expiresAt || null,
+        });
+
+        await auditService.log({
+          organizationId: req.organizationId,
+          userId: req.user?.id,
+          action: 'deployment.freeze_created',
+          entityType: 'DeploymentFreeze',
+          entityId: freeze.id,
+          after: freeze,
+        });
+
+        res.status(201).json({ success: true, freeze });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.delete(
+    '/freeze/:freezeId',
+    requirePermission('deployments:write', 'monitors:write'),
+    async (req, res, next) => {
+      try {
+        const existing = await db.deploymentFreeze.findUnique({
+          where: { id: req.params.freezeId },
+        });
+        if (!existing || existing.organizationId !== req.organizationId) {
+          throw new NotFoundError('Deployment freeze not found');
+        }
+
+        const released = await releaseDeploymentFreeze(db, { freezeId: existing.id });
+
+        await auditService.log({
+          organizationId: req.organizationId,
+          userId: req.user?.id,
+          action: 'deployment.freeze_released',
+          entityType: 'DeploymentFreeze',
+          entityId: existing.id,
+          before: existing,
+          after: released,
+        });
+
+        res.json({ success: true, freeze: released });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
 
   // ==========================================
   // DEPLOYMENT MAPPINGS CRUD
   // ==========================================
-  router.get('/mappings', requirePermission('deployments:read', 'monitors:read'), async (req, res, next) => {
-    try {
-      const mappings = await db.deploymentMapping.findMany({
-        where: { organizationId: req.organizationId },
-        orderBy: { priority: 'asc' },
-      });
-      res.json({ success: true, data: mappings });
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  router.post('/mappings', requirePermission('deployments:write', 'monitors:write'), async (req, res, next) => {
-    try {
-      const data = createDeploymentMappingSchema.parse(req.body);
-      const mapping = await db.deploymentMapping.create({
-        data: {
-          organizationId: req.organizationId,
-          source: data.source || null,
-          pattern: data.pattern,
-          serviceId: data.serviceId || null,
-          serviceGroupId: data.serviceGroupId || null,
-          tags: data.tags || [],
-          environment: data.environment || null,
-          priority: data.priority ?? 100,
-        },
-      });
-      res.status(201).json({ success: true, mapping });
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  router.delete('/mappings/:mappingId', requirePermission('deployments:write', 'monitors:write'), async (req, res, next) => {
-    try {
-      const existing = await db.deploymentMapping.findUnique({ where: { id: req.params.mappingId } });
-      if (!existing || existing.organizationId !== req.organizationId) {
-        throw new NotFoundError('Deployment mapping not found');
+  router.get(
+    '/mappings',
+    requirePermission('deployments:read', 'monitors:read'),
+    async (req, res, next) => {
+      try {
+        const mappings = await db.deploymentMapping.findMany({
+          where: { organizationId: req.organizationId },
+          orderBy: { priority: 'asc' },
+        });
+        res.json({ success: true, data: mappings });
+      } catch (err) {
+        next(err);
       }
-      await db.deploymentMapping.delete({ where: { id: existing.id } });
-      res.json({ success: true, message: 'Deployment mapping deleted' });
-    } catch (err) {
-      next(err);
     }
-  });
+  );
+
+  router.post(
+    '/mappings',
+    requirePermission('deployments:write', 'monitors:write'),
+    async (req, res, next) => {
+      try {
+        const data = createDeploymentMappingSchema.parse(req.body);
+        const mapping = await db.deploymentMapping.create({
+          data: {
+            organizationId: req.organizationId,
+            source: data.source || null,
+            pattern: data.pattern,
+            serviceId: data.serviceId || null,
+            serviceGroupId: data.serviceGroupId || null,
+            tags: data.tags || [],
+            environment: data.environment || null,
+            priority: data.priority ?? 100,
+          },
+        });
+        res.status(201).json({ success: true, mapping });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.delete(
+    '/mappings/:mappingId',
+    requirePermission('deployments:write', 'monitors:write'),
+    async (req, res, next) => {
+      try {
+        const existing = await db.deploymentMapping.findUnique({
+          where: { id: req.params.mappingId },
+        });
+        if (!existing || existing.organizationId !== req.organizationId) {
+          throw new NotFoundError('Deployment mapping not found');
+        }
+        await db.deploymentMapping.delete({ where: { id: existing.id } });
+        res.json({ success: true, message: 'Deployment mapping deleted' });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
 
   // ==========================================
   // DELIVERY KEYS (WEBHOOK SECRETS) CRUD
   // ==========================================
-  router.get('/keys', requirePermission('deployments:read', 'api_keys:read'), async (req, res, next) => {
-    try {
-      const keys = await db.deliveryKey.findMany({
-        where: { organizationId: req.organizationId },
-      });
-      const safeKeys = keys.map(({ encryptedSecret: _s, ...rest }) => rest);
-      res.json({ success: true, data: safeKeys });
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  router.post('/keys', requirePermission('deployments:write', 'api_keys:create'), async (req, res, next) => {
-    try {
-      const data = createDeliveryKeySchema.parse(req.body);
-      const rawSecret = data.secret || `whsec_${crypto.randomBytes(24).toString('hex')}`;
-      const encryptedSecret = await vault.encrypt(req.organizationId, rawSecret);
-      const secretPrefix = `${rawSecret.slice(0, 8)}...`;
-
-      const created = await db.deliveryKey.create({
-        data: {
-          organizationId: req.organizationId,
-          name: data.name,
-          source: data.source,
-          encryptedSecret,
-          secretPrefix,
-          isActive: data.isActive ?? true,
-        },
-      });
-
-      const { encryptedSecret: _s, ...safeKey } = created;
-      res.status(201).json({
-        success: true,
-        deliveryKey: safeKey,
-        // Return plaintext secret once on creation (just like ApiKey)
-        secret: data.secret ? undefined : rawSecret,
-      });
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  router.delete('/keys/:keyId', requirePermission('deployments:write', 'api_keys:delete'), async (req, res, next) => {
-    try {
-      const existing = await db.deliveryKey.findUnique({ where: { id: req.params.keyId } });
-      if (!existing || existing.organizationId !== req.organizationId) {
-        throw new NotFoundError('Delivery key not found');
+  router.get(
+    '/keys',
+    requirePermission('deployments:read', 'api_keys:read'),
+    async (req, res, next) => {
+      try {
+        const keys = await db.deliveryKey.findMany({
+          where: { organizationId: req.organizationId },
+        });
+        const safeKeys = keys.map(({ encryptedSecret: _s, ...rest }) => rest);
+        res.json({ success: true, data: safeKeys });
+      } catch (err) {
+        next(err);
       }
-      await db.deliveryKey.delete({ where: { id: existing.id } });
-      res.json({ success: true, message: 'Delivery key deleted' });
-    } catch (err) {
-      next(err);
     }
-  });
+  );
+
+  router.post(
+    '/keys',
+    requirePermission('deployments:write', 'api_keys:create'),
+    async (req, res, next) => {
+      try {
+        const data = createDeliveryKeySchema.parse(req.body);
+        const rawSecret = data.secret || `whsec_${crypto.randomBytes(24).toString('hex')}`;
+        const encryptedSecret = await vault.encrypt(req.organizationId, rawSecret);
+        const secretPrefix = `${rawSecret.slice(0, 8)}...`;
+
+        const created = await db.deliveryKey.create({
+          data: {
+            organizationId: req.organizationId,
+            name: data.name,
+            source: data.source,
+            encryptedSecret,
+            secretPrefix,
+            isActive: data.isActive ?? true,
+          },
+        });
+
+        const { encryptedSecret: _s, ...safeKey } = created;
+        res.status(201).json({
+          success: true,
+          deliveryKey: safeKey,
+          // Return plaintext secret once on creation (just like ApiKey)
+          secret: data.secret ? undefined : rawSecret,
+        });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.delete(
+    '/keys/:keyId',
+    requirePermission('deployments:write', 'api_keys:delete'),
+    async (req, res, next) => {
+      try {
+        const existing = await db.deliveryKey.findUnique({ where: { id: req.params.keyId } });
+        if (!existing || existing.organizationId !== req.organizationId) {
+          throw new NotFoundError('Delivery key not found');
+        }
+        await db.deliveryKey.delete({ where: { id: existing.id } });
+        res.json({ success: true, message: 'Delivery key deleted' });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
 
   // ==========================================
   // LIST DEPLOYMENTS
   // ==========================================
-  router.get('/', requirePermission('deployments:read', 'monitors:read'), async (req, res, next) => {
-    try {
-      const filters = deploymentQuerySchema.parse(req.query);
-      const skip = (filters.page - 1) * filters.limit;
+  router.get(
+    '/',
+    requirePermission('deployments:read', 'monitors:read'),
+    async (req, res, next) => {
+      try {
+        const filters = deploymentQuerySchema.parse(req.query);
+        const skip = (filters.page - 1) * filters.limit;
 
-      const where = { organizationId: req.organizationId };
-      if (filters.environment) where.environment = filters.environment;
-      if (filters.source) where.source = filters.source;
-      if (filters.status) where.status = filters.status;
-      if (filters.serviceId) where.serviceId = filters.serviceId;
-      if (filters.startDate || filters.endDate) {
-        where.startedAt = {
-          ...(filters.startDate ? { gte: new Date(filters.startDate) } : {}),
-          ...(filters.endDate ? { lte: new Date(filters.endDate) } : {}),
-        };
+        const where = { organizationId: req.organizationId };
+        if (filters.environment) where.environment = filters.environment;
+        if (filters.source) where.source = filters.source;
+        if (filters.status) where.status = filters.status;
+        if (filters.serviceId) where.serviceId = filters.serviceId;
+        if (filters.startDate || filters.endDate) {
+          where.startedAt = {
+            ...(filters.startDate ? { gte: new Date(filters.startDate) } : {}),
+            ...(filters.endDate ? { lte: new Date(filters.endDate) } : {}),
+          };
+        }
+
+        const [total, deployments] = await Promise.all([
+          db.deployment.count({ where }),
+          db.deployment.findMany({
+            where,
+            skip,
+            take: filters.limit,
+            orderBy: { startedAt: 'desc' },
+            include: { service: true },
+          }),
+        ]);
+
+        res.json({
+          success: true,
+          data: deployments,
+          pagination: {
+            page: filters.page,
+            limit: filters.limit,
+            total,
+            totalPages: Math.ceil(total / filters.limit),
+          },
+        });
+      } catch (err) {
+        next(err);
       }
-
-      const [total, deployments] = await Promise.all([
-        db.deployment.count({ where }),
-        db.deployment.findMany({
-          where,
-          skip,
-          take: filters.limit,
-          orderBy: { startedAt: 'desc' },
-          include: { service: true },
-        }),
-      ]);
-
-      res.json({
-        success: true,
-        data: deployments,
-        pagination: {
-          page: filters.page,
-          limit: filters.limit,
-          total,
-          totalPages: Math.ceil(total / filters.limit),
-        },
-      });
-    } catch (err) {
-      next(err);
     }
-  });
+  );
 
   // ==========================================
   // CREATE DEPLOYMENT (MANUAL OR API KEY: deployments:write)
@@ -692,7 +788,9 @@ export function createDeploymentRouter({
           startedAt: data.startedAt ? new Date(data.startedAt) : new Date(),
           finishedAt: data.finishedAt
             ? new Date(data.finishedAt)
-            : (data.status === 'STARTED' ? null : new Date()),
+            : data.status === 'STARTED'
+              ? null
+              : new Date(),
           commitTimestamp: data.commitTimestamp ? new Date(data.commitTimestamp) : null,
           source: data.source,
           url: data.url || null,
@@ -739,81 +837,89 @@ export function createDeploymentRouter({
   // ==========================================
   // GET DEPLOYMENT DETAIL (WITH LINKED INCIDENTS & COMPARE)
   // ==========================================
-  router.get('/:id', requirePermission('deployments:read', 'monitors:read'), async (req, res, next) => {
-    try {
-      const deployment = await db.deployment.findUnique({
-        where: { id: req.params.id },
-        include: { service: true },
-      });
+  router.get(
+    '/:id',
+    requirePermission('deployments:read', 'monitors:read'),
+    async (req, res, next) => {
+      try {
+        const deployment = await db.deployment.findUnique({
+          where: { id: req.params.id },
+          include: { service: true },
+        });
 
-      if (!deployment || deployment.organizationId !== req.organizationId) {
-        throw new NotFoundError('Deployment not found');
-      }
-
-      const [links, comparison] = await Promise.all([
-        db.incidentLink.findMany({
-          where: {
-            organizationId: req.organizationId,
-            deploymentId: deployment.id,
-          },
-        }),
-        computeBeforeAfterComparison(db, {
-          deployment,
-          windowMinutes: Number(req.query.windowMinutes) || 60,
-          warmupMinutes: Number(req.query.warmupMinutes) || 5,
-        }),
-      ]);
-
-      const linkedIncidents = [];
-      for (const link of links) {
-        const inc = await db.incident.findUnique({ where: { id: link.incidentId } });
-        if (inc && inc.organizationId === req.organizationId) {
-          linkedIncidents.push({
-            ...inc,
-            linkTitle: link.title,
-            linkMetadata: link.metadata,
-          });
+        if (!deployment || deployment.organizationId !== req.organizationId) {
+          throw new NotFoundError('Deployment not found');
         }
-      }
 
-      res.json({
-        success: true,
-        deployment,
-        linkedIncidents,
-        comparison,
-      });
-    } catch (err) {
-      next(err);
+        const [links, comparison] = await Promise.all([
+          db.incidentLink.findMany({
+            where: {
+              organizationId: req.organizationId,
+              deploymentId: deployment.id,
+            },
+          }),
+          computeBeforeAfterComparison(db, {
+            deployment,
+            windowMinutes: Number(req.query.windowMinutes) || 60,
+            warmupMinutes: Number(req.query.warmupMinutes) || 5,
+          }),
+        ]);
+
+        const linkedIncidents = [];
+        for (const link of links) {
+          const inc = await db.incident.findUnique({ where: { id: link.incidentId } });
+          if (inc && inc.organizationId === req.organizationId) {
+            linkedIncidents.push({
+              ...inc,
+              linkTitle: link.title,
+              linkMetadata: link.metadata,
+            });
+          }
+        }
+
+        res.json({
+          success: true,
+          deployment,
+          linkedIncidents,
+          comparison,
+        });
+      } catch (err) {
+        next(err);
+      }
     }
-  });
+  );
 
   // ==========================================
   // BEFORE / AFTER COMPARISON
   // ==========================================
-  router.get('/:id/compare', requirePermission('deployments:read', 'monitors:read'), async (req, res, next) => {
-    try {
-      const deployment = await db.deployment.findUnique({
-        where: { id: req.params.id },
-      });
+  router.get(
+    '/:id/compare',
+    requirePermission('deployments:read', 'monitors:read'),
+    async (req, res, next) => {
+      try {
+        const deployment = await db.deployment.findUnique({
+          where: { id: req.params.id },
+        });
 
-      if (!deployment || deployment.organizationId !== req.organizationId) {
-        throw new NotFoundError('Deployment not found');
+        if (!deployment || deployment.organizationId !== req.organizationId) {
+          throw new NotFoundError('Deployment not found');
+        }
+
+        const windowMinutes = Math.min(1440, Math.max(5, Number(req.query.windowMinutes) || 60));
+        const warmupMinutes = Math.min(120, Math.max(0, Number(req.query.warmupMinutes) || 5));
+
+        const comparison = await computeBeforeAfterComparison(db, {
+          deployment,
+          windowMinutes,
+          warmupMinutes,
+        });
+
+        res.json({ success: true, ...comparison });
+      } catch (err) {
+        next(err);
       }
-
-      const windowMinutes = Math.min(1440, Math.max(5, Number(req.query.windowMinutes) || 60));
-      const warmupMinutes = Math.min(120, Math.max(0, Number(req.query.warmupMinutes) || 5));
-
-      const comparison = await computeBeforeAfterComparison(db, {
-        deployment,
-        windowMinutes,
-        warmupMinutes,
-      });
-
-      res.json({ success: true, ...comparison });
-    } catch (err) {
-      next(err);
     }
-  });
+  );
 
   // ==========================================
   // UPDATE DEPLOYMENT STATUS / ROLLBACK
@@ -841,7 +947,9 @@ export function createDeploymentRouter({
             ? { finishedAt: data.finishedAt ? new Date(data.finishedAt) : null }
             : {}),
           ...(data.url !== undefined ? { url: data.url } : {}),
-          ...(data.metadata ? { metadata: { ...(existing.metadata || {}), ...data.metadata } } : {}),
+          ...(data.metadata
+            ? { metadata: { ...(existing.metadata || {}), ...data.metadata } }
+            : {}),
           isRollback,
           ...(data.rollbackReason !== undefined ? { rollbackReason: data.rollbackReason } : {}),
         },

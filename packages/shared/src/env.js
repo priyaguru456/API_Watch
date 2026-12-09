@@ -94,7 +94,9 @@ export function validateEnv(schema = envSchema, source = process.env) {
 export function validateEnvOrExit(serviceName, schema = envSchema, source = process.env) {
   const res = validateEnv(schema, source);
   if (!res.ok) {
-    console.error(`[${serviceName}] Startup environment validation failed:\n${res.issues.join('\n')}`);
+    console.error(
+      `[${serviceName}] Startup environment validation failed:\n${res.issues.join('\n')}`
+    );
     process.exit(1);
   }
   return res.data;

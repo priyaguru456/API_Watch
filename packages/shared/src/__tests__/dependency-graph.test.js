@@ -154,7 +154,9 @@ describe('Dependency Graph Engine (Pure)', () => {
       expect(resultsByServiceId.get('db').effectiveStatus).toBe('DOWN');
       expect(resultsByServiceId.get('auth').effectiveStatus).toBe('DEGRADED');
       expect(resultsByServiceId.get('auth').propagated).toBe(true);
-      expect(resultsByServiceId.get('auth').propagationReason.causes[0].rule).toBe('HARD_DEPENDENCY_DOWN');
+      expect(resultsByServiceId.get('auth').propagationReason.causes[0].rule).toBe(
+        'HARD_DEPENDENCY_DOWN'
+      );
       expect(resultsByServiceId.get('gw').effectiveStatus).toBe('DEGRADED');
       expect(resultsByServiceId.get('gw').propagated).toBe(true);
     });

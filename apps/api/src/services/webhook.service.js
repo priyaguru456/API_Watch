@@ -207,7 +207,8 @@ export async function deliverWebhook({
   const payloadObj = {
     id: delivery.eventId,
     type: delivery.eventType,
-    createdAt: delivery.createdAt instanceof Date ? delivery.createdAt.toISOString() : delivery.createdAt,
+    createdAt:
+      delivery.createdAt instanceof Date ? delivery.createdAt.toISOString() : delivery.createdAt,
     data: delivery.payload,
   };
   const payloadString = JSON.stringify(payloadObj);
@@ -242,8 +243,13 @@ export async function deliverWebhook({
       headers: requestSummary.headers,
       body: payloadString,
     });
-    responseStatus = response.status;
-    const text = typeof response.text === 'function' ? await response.text() : '';
+    responseStatus = response.statusCode ?? response.status;
+    const text =
+      typeof response.text === 'function'
+        ? await response.text()
+        : typeof response.body === 'string'
+          ? response.body
+          : '';
     responsePreview = text.slice(0, 500);
     success = response.ok || (responseStatus >= 200 && responseStatus < 300);
     if (!success) {
@@ -412,7 +418,11 @@ export async function replayWebhookDelivery({
   }
 
   const delivery = await db.webhookDelivery.findUnique({ where: { id: deliveryId } });
-  if (!delivery || delivery.organizationId !== organizationId || delivery.endpointId !== endpointId) {
+  if (
+    !delivery ||
+    delivery.organizationId !== organizationId ||
+    delivery.endpointId !== endpointId
+  ) {
     throw new NotFoundError('Webhook delivery not found');
   }
 

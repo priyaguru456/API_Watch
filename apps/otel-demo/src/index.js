@@ -1,7 +1,10 @@
 import crypto from 'node:crypto';
 import http from 'node:http';
 
-const INGEST_ENDPOINT = (process.env.OTEL_EXPORTER_OTLP_ENDPOINT || 'http://ingest:5001').replace(/\/$/, '');
+const INGEST_ENDPOINT = (process.env.OTEL_EXPORTER_OTLP_ENDPOINT || 'http://ingest:5001').replace(
+  /\/$/,
+  ''
+);
 const INGEST_API_KEY = process.env.APIWATCH_INGEST_KEY || 'ak_ingest_prod_demo_key';
 const ENVIRONMENT = process.env.OTEL_ENVIRONMENT || 'prod';
 const INTERVAL_MS = Number(process.env.DEMO_INTERVAL_MS || 5000);
@@ -128,7 +131,9 @@ export function buildDemoTelemetryBatch({ failing = false } = {}) {
                 kv('http.url', 'https://psp.example.com/v1/charges'),
                 kv('http.status_code', failing ? 504 : 200),
               ],
-              status: failing ? { code: 2, message: 'PSP upstream timeout after 850ms' } : { code: 1 },
+              status: failing
+                ? { code: 2, message: 'PSP upstream timeout after 850ms' }
+                : { code: 1 },
             },
           ],
         },
@@ -190,7 +195,9 @@ async function emitCycle(counter) {
       postOtlp('/v1/traces', batch.tracesPayload),
       postOtlp('/v1/logs', batch.logsPayload),
     ]);
-    console.info(`[otel-demo] emitted ${failing ? 'FAILING' : 'NORMAL'} trace=${batch.traceId} traces=${tStatus} logs=${lStatus}`);
+    console.info(
+      `[otel-demo] emitted ${failing ? 'FAILING' : 'NORMAL'} trace=${batch.traceId} traces=${tStatus} logs=${lStatus}`
+    );
   } catch (err) {
     console.warn(`[otel-demo] emit failed: ${err.message}`);
   }

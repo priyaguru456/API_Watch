@@ -49,7 +49,15 @@ const DEFAULT_ROLE_PERMISSIONS = {
     'api_keys:read',
     'api_keys:create',
   ],
-  VIEWER: ['monitors:read', 'services:read', 'service_groups:read', 'deployments:read', 'incidents:read', 'members:read', 'audit:read'],
+  VIEWER: [
+    'monitors:read',
+    'services:read',
+    'service_groups:read',
+    'deployments:read',
+    'incidents:read',
+    'members:read',
+    'audit:read',
+  ],
 };
 
 /**

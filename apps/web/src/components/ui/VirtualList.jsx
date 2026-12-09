@@ -26,11 +26,7 @@ export function VirtualList({
   }
 
   return (
-    <div
-      ref={parentRef}
-      style={{ height }}
-      className={`overflow-y-auto relative ${className}`}
-    >
+    <div ref={parentRef} style={{ height }} className={`overflow-y-auto relative ${className}`}>
       <div
         style={{
           height: `${virtualizer.getTotalSize()}px`,

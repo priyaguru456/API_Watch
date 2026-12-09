@@ -15,15 +15,7 @@ import {
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-} from 'recharts';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { insightsApi } from '../../services/insights.api.js';
 import { postmortemsApi } from '../../services/postmortems.api.js';
 import { Badge } from '../../components/ui/Badge.jsx';
@@ -112,7 +104,8 @@ export function InsightsPage() {
             Reliability Insights & Learning
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Service reliability scores, recurring failure clusters, action item completion, and weekly digests.
+            Service reliability scores, recurring failure clusters, action item completion, and
+            weekly digests.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -145,7 +138,10 @@ export function InsightsPage() {
           <p className="text-indigo-800 dark:text-indigo-300">{formula.description}</p>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
             {Object.entries(formula.weights).map(([k, w]) => (
-              <div key={k} className="bg-white dark:bg-slate-900 p-2 rounded-lg border border-indigo-100 dark:border-slate-800">
+              <div
+                key={k}
+                className="bg-white dark:bg-slate-900 p-2 rounded-lg border border-indigo-100 dark:border-slate-800"
+              >
                 <div className="font-semibold text-slate-700 dark:text-slate-200">{k}</div>
                 <div className="text-indigo-600 font-bold">{Math.round(w * 100)}%</div>
               </div>
@@ -162,7 +158,9 @@ export function InsightsPage() {
             {sev12Coverage ? `${sev12Coverage.coveragePct}%` : '—'}
           </p>
           <p className="text-[11px] text-slate-500 mt-1">
-            {sev12Coverage ? `${sev12Coverage.covered}/${sev12Coverage.total} incidents covered` : ''}
+            {sev12Coverage
+              ? `${sev12Coverage.covered}/${sev12Coverage.total} incidents covered`
+              : ''}
           </p>
         </div>
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
@@ -180,7 +178,9 @@ export function InsightsPage() {
             {actionStatsData ? `${actionStatsData.completionRate}%` : '—'}
           </p>
           <p className="text-[11px] text-slate-500 mt-1">
-            {actionStatsData ? `${actionStatsData.done} done / ${actionStatsData.open + actionStatsData.inProgress} open` : ''}
+            {actionStatsData
+              ? `${actionStatsData.done} done / ${actionStatsData.open + actionStatsData.inProgress} open`
+              : ''}
           </p>
         </div>
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
@@ -195,7 +195,9 @@ export function InsightsPage() {
             <Bell className="h-3 w-3" />
             Send overdue reminders
           </button>
-          {reminderStatus && <p className="text-[10px] text-emerald-600 mt-0.5">{reminderStatus}</p>}
+          {reminderStatus && (
+            <p className="text-[10px] text-emerald-600 mt-0.5">{reminderStatus}</p>
+          )}
         </div>
       </div>
 
@@ -230,7 +232,10 @@ export function InsightsPage() {
               </thead>
               <tbody>
                 {services.map((svc) => (
-                  <tr key={svc.serviceId} className="border-b border-slate-100 dark:border-slate-800/60">
+                  <tr
+                    key={svc.serviceId}
+                    className="border-b border-slate-100 dark:border-slate-800/60"
+                  >
                     <td className="py-2.5 pr-4 font-semibold">
                       <Link to={`/services/${svc.serviceId}`} className="hover:text-indigo-600">
                         {svc.serviceName}
@@ -283,7 +288,9 @@ export function InsightsPage() {
           {loadingRecurring ? (
             <Skeleton className="h-40 w-full" />
           ) : repeatOffenders.length === 0 ? (
-            <p className="text-xs text-slate-500">No repeat offender clusters detected in this window.</p>
+            <p className="text-xs text-slate-500">
+              No repeat offender clusters detected in this window.
+            </p>
           ) : (
             <div className="space-y-3">
               {repeatOffenders.map((cluster) => (
@@ -335,7 +342,12 @@ export function InsightsPage() {
                   <XAxis dataKey="team" tick={{ fontSize: 11 }} />
                   <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
                   <Tooltip />
-                  <Bar dataKey="completionRate" name="Completion %" fill="#6366f1" radius={[4, 4, 0, 0]} />
+                  <Bar
+                    dataKey="completionRate"
+                    name="Completion %"
+                    fill="#6366f1"
+                    radius={[4, 4, 0, 0]}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>

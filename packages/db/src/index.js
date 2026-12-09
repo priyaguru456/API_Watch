@@ -42,10 +42,5 @@ export { createMockPrisma } from './mock-db.js';
 export { withTenantTransaction, tenantRlsExtension } from './extension.js';
 export { recordDomainEvent } from './outbox.js';
 export { DEFAULT_PLANS, DEFAULT_FEATURE_FLAGS, seedPlansAndFlags } from './seed-plans.js';
-export {
-  DEFAULT_PROBE_REGIONS,
-  ensureProbeRegion,
-  seedProbeRegions,
-  runSeed,
-} from './seed.js';
+export { DEFAULT_PROBE_REGIONS, ensureProbeRegion, seedProbeRegions, runSeed } from './seed.js';
 export * from '@prisma/client';

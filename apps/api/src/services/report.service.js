@@ -192,7 +192,8 @@ export function renderReportHtml(reportData) {
  * Renders a CSV representation of a report.
  */
 export function renderReportCsv(reportData) {
-  const header = 'serviceId,serviceName,environment,totalChecks,failedChecks,availability,errorRate';
+  const header =
+    'serviceId,serviceName,environment,totalChecks,failedChecks,availability,errorRate';
   const lines = (reportData.services || []).map(
     (s) =>
       `${JSON.stringify(s.serviceId)},${JSON.stringify(s.serviceName)},${JSON.stringify(s.environment)},${s.totalChecks},${s.failedChecks},${s.availability},${s.errorRate}`
@@ -274,8 +275,7 @@ export async function buildReportData({
     totalChecks > 0
       ? Math.round(((totalChecks - failedChecks) / totalChecks) * 10000) / 100
       : 100.0;
-  const errorRate =
-    totalChecks > 0 ? Math.round((failedChecks / totalChecks) * 10000) / 100 : 0.0;
+  const errorRate = totalChecks > 0 ? Math.round((failedChecks / totalChecks) * 10000) / 100 : 0.0;
 
   const count = aggregates.length || 1;
   const p50Ms = Math.round((p50Sum / count) * 100) / 100;
@@ -288,8 +288,7 @@ export async function buildReportData({
       s.totalChecks > 0
         ? Math.round(((s.totalChecks - s.failedChecks) / s.totalChecks) * 10000) / 100
         : 100.0,
-    errorRate:
-      s.totalChecks > 0 ? Math.round((s.failedChecks / s.totalChecks) * 10000) / 100 : 0.0,
+    errorRate: s.totalChecks > 0 ? Math.round((s.failedChecks / s.totalChecks) * 10000) / 100 : 0.0,
   }));
 
   const incidents = db.incident?.findMany

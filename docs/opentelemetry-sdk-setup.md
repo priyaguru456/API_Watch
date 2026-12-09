@@ -69,19 +69,21 @@ exporters:
   otlphttp/apiwatch:
     endpoint: http://ingest:5001
     headers:
-      Authorization: "Bearer ${APIWATCH_INGEST_KEY}"
+      Authorization: 'Bearer ${APIWATCH_INGEST_KEY}'
     compression: gzip
 ```
 
 ## 3. Sensitive Data Scrubbing & Quotas
 
 Before buffering in Redis Streams and batch-inserting into partitioned Postgres tables (`logs`, `spans`), `apps/ingest` automatically scrubs:
+
 - Sensitive headers (`Authorization`, `Cookie`, `Set-Cookie`, `X-Api-Key`)
 - Emails, Bearer/JWT tokens, 64-char hex keys
 - Luhn-validated credit/debit card numbers
 - Custom per-organization regex `ScrubbingRule`s
 
 Under load or quota exhaustion:
+
 - `429 Too Many Requests` + `Retry-After` when daily `eventsPerDay` or `bytesPerDay` plan quota is exceeded.
 - `503 Service Unavailable` + `Retry-After` when Redis stream backpressure is active.
 

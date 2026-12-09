@@ -1,11 +1,6 @@
 import crypto from 'node:crypto';
 import { prisma } from '@apiwatch/db';
-import {
-  BadRequestError,
-  ConflictError,
-  ForbiddenError,
-  NotFoundError,
-} from '@apiwatch/shared';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '@apiwatch/shared';
 import { AuditService } from './audit.service.js';
 
 const GRACE_PERIOD_DAYS = 14;
@@ -377,7 +372,10 @@ export class OrgDeletionService {
    * Step 3: Executes tenant purge after 14-day grace period, revoking keys/tokens
    * and verifying zero remaining rows by counting.
    */
-  async executePurge(organizationId, { atTime = new Date(), forceNow = false, ownerEmail = null } = {}) {
+  async executePurge(
+    organizationId,
+    { atTime = new Date(), forceNow = false, ownerEmail = null } = {}
+  ) {
     const org = await this.db.organization.findUnique({ where: { id: organizationId } });
     if (!org) {
       throw new NotFoundError('Organization not found');
@@ -441,7 +439,9 @@ export class OrgDeletionService {
         const otherMemberships = await this.db.membership.findMany({
           where: { userId: m.userId },
         });
-        const belongsElsewhere = otherMemberships.some((om) => om.organizationId !== organizationId);
+        const belongsElsewhere = otherMemberships.some(
+          (om) => om.organizationId !== organizationId
+        );
         if (!belongsElsewhere) {
           await this.db.refreshToken.updateMany({
             where: { userId: m.userId },

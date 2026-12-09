@@ -11,7 +11,9 @@ import { syncIncidentStatusToSlack } from './slack-sync.service.js';
  */
 export function parseDurationMs(input) {
   if (!input) return null;
-  const match = String(input).trim().match(/^(\d+)(m|h|d)$/i);
+  const match = String(input)
+    .trim()
+    .match(/^(\d+)(m|h|d)$/i);
   if (!match) return null;
   const value = Number(match[1]);
   const unit = match[2].toLowerCase();
@@ -99,7 +101,11 @@ export async function resolveTargetUser({ db, organizationId, slackTeamId, targe
 function resolveCurrentOnCallUserId(schedule, overrides = [], atTime = new Date()) {
   const targetMs = atTime.getTime();
   for (const ov of overrides) {
-    if (targetMs >= new Date(ov.startTime).getTime() && targetMs <= new Date(ov.endTime).getTime() && ov.userId) {
+    if (
+      targetMs >= new Date(ov.startTime).getTime() &&
+      targetMs <= new Date(ov.endTime).getTime() &&
+      ov.userId
+    ) {
       return { userId: ov.userId, isOverride: true };
     }
   }
@@ -109,7 +115,9 @@ function resolveCurrentOnCallUserId(schedule, overrides = [], atTime = new Date(
   const userIds = Array.isArray(rot.userIds) ? rot.userIds : [];
   if (userIds.length === 0) return { userId: null, isOverride: false };
   const periodMs = (rot.type || 'WEEKLY').toUpperCase() === 'DAILY' ? 86_400_000 : 7 * 86_400_000;
-  const startMs = rot.startDate ? new Date(rot.startDate).getTime() : new Date(schedule.createdAt || Date.now()).getTime();
+  const startMs = rot.startDate
+    ? new Date(rot.startDate).getTime()
+    : new Date(schedule.createdAt || Date.now()).getTime();
   const idx = Math.floor(Math.max(0, targetMs - startMs) / periodMs) % userIds.length;
   return { userId: userIds[idx], isOverride: false };
 }
@@ -200,7 +208,10 @@ export async function executeSlackCommand({
   aiFetchImpl = globalThis.fetch,
   aiApiKey = process.env.ANTHROPIC_API_KEY,
 }) {
-  const tokens = String(text || '').trim().split(/\s+/).filter(Boolean);
+  const tokens = String(text || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
   const subcommand = (tokens[0] || 'help').toLowerCase();
   const args = tokens.slice(1);
   const actorUser = identity.user;
@@ -288,7 +299,8 @@ export async function executeSlackCommand({
   if (subcommand === 'ack') {
     if (!hasSlackPermission(permissions, 'incidents:update')) return deny('incidents:update');
     const incident = await resolveIncidentRef({ db, organizationId, ref: args[0] });
-    if (!incident) return { response_type: 'ephemeral', text: `Incident \`${args[0] || ''}\` not found.` };
+    if (!incident)
+      return { response_type: 'ephemeral', text: `Incident \`${args[0] || ''}\` not found.` };
 
     const updated = await updateIncidentStatusFromSlack({
       db,
@@ -311,7 +323,8 @@ export async function executeSlackCommand({
   if (subcommand === 'resolve') {
     if (!hasSlackPermission(permissions, 'incidents:update')) return deny('incidents:update');
     const incident = await resolveIncidentRef({ db, organizationId, ref: args[0] });
-    if (!incident) return { response_type: 'ephemeral', text: `Incident \`${args[0] || ''}\` not found.` };
+    if (!incident)
+      return { response_type: 'ephemeral', text: `Incident \`${args[0] || ''}\` not found.` };
 
     const updated = await updateIncidentStatusFromSlack({
       db,
@@ -334,10 +347,19 @@ export async function executeSlackCommand({
   if (subcommand === 'assign') {
     if (!hasSlackPermission(permissions, 'incidents:update')) return deny('incidents:update');
     const incident = await resolveIncidentRef({ db, organizationId, ref: args[0] });
-    if (!incident) return { response_type: 'ephemeral', text: `Incident \`${args[0] || ''}\` not found.` };
-    const targetUser = await resolveTargetUser({ db, organizationId, slackTeamId, targetToken: args[1] });
+    if (!incident)
+      return { response_type: 'ephemeral', text: `Incident \`${args[0] || ''}\` not found.` };
+    const targetUser = await resolveTargetUser({
+      db,
+      organizationId,
+      slackTeamId,
+      targetToken: args[1],
+    });
     if (!targetUser) {
-      return { response_type: 'ephemeral', text: `Could not resolve user \`${args[1] || ''}\` in this organization.` };
+      return {
+        response_type: 'ephemeral',
+        text: `Could not resolve user \`${args[1] || ''}\` in this organization.`,
+      };
     }
 
     const updated = await db.incident.update({
@@ -387,7 +409,10 @@ export async function executeSlackCommand({
       details: { slackUserId },
     });
 
-    const schedules = await db.onCallSchedule.findMany({ where: { organizationId }, include: { overrides: true } });
+    const schedules = await db.onCallSchedule.findMany({
+      where: { organizationId },
+      include: { overrides: true },
+    });
     if (schedules.length === 0) {
       return { response_type: 'in_channel', text: '📅 No on-call schedules configured.' };
     }
@@ -397,7 +422,9 @@ export async function executeSlackCommand({
       let userLabel = 'Unassigned';
       if (resolved.userId) {
         const u = await db.user.findUnique({ where: { id: resolved.userId } });
-        userLabel = u ? `${u.name || u.email}${resolved.isOverride ? ' (Override)' : ''}` : resolved.userId;
+        userLabel = u
+          ? `${u.name || u.email}${resolved.isOverride ? ' (Override)' : ''}`
+          : resolved.userId;
       }
       lines.push(`• *${sched.name}*: ${userLabel}`);
     }
@@ -407,10 +434,14 @@ export async function executeSlackCommand({
   if (subcommand === 'silence') {
     if (!hasSlackPermission(permissions, 'monitors:update')) return deny('monitors:update');
     const service = await resolveServiceRef({ db, organizationId, ref: args[0] });
-    if (!service) return { response_type: 'ephemeral', text: `Service \`${args[0] || ''}\` not found.` };
+    if (!service)
+      return { response_type: 'ephemeral', text: `Service \`${args[0] || ''}\` not found.` };
     const durationMs = parseDurationMs(args[1] || '1h');
     if (!durationMs) {
-      return { response_type: 'ephemeral', text: 'Invalid duration. Use e.g. `30m`, `1h`, or `1d`.' };
+      return {
+        response_type: 'ephemeral',
+        text: 'Invalid duration. Use e.g. `30m`, `1h`, or `1d`.',
+      };
     }
 
     const startTime = new Date();
@@ -442,7 +473,8 @@ export async function executeSlackCommand({
   if (subcommand === 'check') {
     if (!hasSlackPermission(permissions, 'monitors:update')) return deny('monitors:update');
     const service = await resolveServiceRef({ db, organizationId, ref: args[0] });
-    if (!service) return { response_type: 'ephemeral', text: `Service \`${args[0] || ''}\` not found.` };
+    if (!service)
+      return { response_type: 'ephemeral', text: `Service \`${args[0] || ''}\` not found.` };
 
     const start = Date.now();
     let statusCode = 200;
@@ -451,7 +483,10 @@ export async function executeSlackCommand({
 
     if (process.env.NODE_ENV !== 'test' || fetchFn !== safeFetch) {
       try {
-        const res = await fetchFn(service.url, { method: service.method || 'GET', timeoutMs: 5000 });
+        const res = await fetchFn(service.url, {
+          method: service.method || 'GET',
+          timeoutMs: 5000,
+        });
         statusCode = res.status ?? res.statusCode ?? 200;
         isSuccess = statusCode >= 200 && statusCode < 400;
         if (!isSuccess) errorMessage = `HTTP ${statusCode}`;
@@ -496,7 +531,8 @@ export async function executeSlackCommand({
   if (subcommand === 'explain') {
     if (!hasSlackPermission(permissions, 'incidents:read')) return deny('incidents:read');
     const incident = await resolveIncidentRef({ db, organizationId, ref: args[0] });
-    if (!incident) return { response_type: 'ephemeral', text: `Incident \`${args[0] || ''}\` not found.` };
+    if (!incident)
+      return { response_type: 'ephemeral', text: `Incident \`${args[0] || ''}\` not found.` };
 
     const investigation = await investigateIncidentWithAi({
       db,
@@ -656,7 +692,12 @@ export async function executeSlackInteraction({
 
   if (actionId === 'incident_escalate') {
     const nextStep = (incident.currentEscalationStep || 0) + 1;
-    const nextSev = incident.severity === 'SEV3' ? 'SEV2' : incident.severity === 'SEV2' ? 'SEV1' : incident.severity;
+    const nextSev =
+      incident.severity === 'SEV3'
+        ? 'SEV2'
+        : incident.severity === 'SEV2'
+          ? 'SEV1'
+          : incident.severity;
     const updated = await db.incident.update({
       where: { id: incident.id },
       data: {

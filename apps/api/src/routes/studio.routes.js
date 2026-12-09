@@ -261,7 +261,10 @@ export function createStudioRouter({ db = prisma, vault } = {}) {
       });
 
       res.setHeader('Content-Type', 'application/json');
-      res.setHeader('Content-Disposition', `attachment; filename="${exported.info?.name || 'collection'}.postman_collection.json"`);
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="${exported.info?.name || 'collection'}.postman_collection.json"`
+      );
       res.json(exported);
     } catch (err) {
       next(err);
@@ -592,4 +595,3 @@ export function createStudioRouter({ db = prisma, vault } = {}) {
 }
 
 export const studioRouter = createStudioRouter();
-

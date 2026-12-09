@@ -78,7 +78,12 @@ export function validateJsonSchema(data, schema) {
       }
     }
 
-    if (s.properties && typeof s.properties === 'object' && typeof val === 'object' && val !== null) {
+    if (
+      s.properties &&
+      typeof s.properties === 'object' &&
+      typeof val === 'object' &&
+      val !== null
+    ) {
       for (const [propKey, propSchema] of Object.entries(s.properties)) {
         if (propKey in val) {
           check(val[propKey], propSchema, prefix ? `${prefix}.${propKey}` : propKey);
@@ -152,13 +157,7 @@ export function runSandboxedJsAssertion(code, context, { timeoutMs = 100 } = {})
  * @returns {object} Assertion result
  */
 export function evaluateAssertion(assertion, response, options = {}) {
-  const {
-    type,
-    target,
-    operator = 'equals',
-    expected,
-    code,
-  } = assertion;
+  const { type, target, operator = 'equals', expected, code } = assertion;
 
   const result = {
     type,
@@ -172,15 +171,17 @@ export function evaluateAssertion(assertion, response, options = {}) {
 
   const statusCode = response.statusCode || 0;
   const responseTimeMs = response.responseTimeMs || response.timing?.totalMs || 0;
-  const rawBody = typeof response.body === 'string' ? response.body : JSON.stringify(response.body || '');
+  const rawBody =
+    typeof response.body === 'string' ? response.body : JSON.stringify(response.body || '');
   const headers = response.headers || {};
   const responseSizeBytes = Buffer.byteLength(rawBody, 'utf8');
 
   let parsedJson = null;
   try {
-    parsedJson = typeof response.body === 'object' && response.body !== null
-      ? response.body
-      : JSON.parse(rawBody);
+    parsedJson =
+      typeof response.body === 'object' && response.body !== null
+        ? response.body
+        : JSON.parse(rawBody);
   } catch {
     parsedJson = null;
   }
@@ -190,16 +191,16 @@ export function evaluateAssertion(assertion, response, options = {}) {
     type === 'status_code'
       ? 'statusCode'
       : type === 'response_time'
-      ? 'responseTime'
-      : type === 'json_path'
-      ? 'jsonPath'
-      : type === 'json_schema'
-      ? 'jsonSchema'
-      : type === 'response_size'
-      ? 'responseSize'
-      : type === 'custom_js'
-      ? 'customJs'
-      : type;
+        ? 'responseTime'
+        : type === 'json_path'
+          ? 'jsonPath'
+          : type === 'json_schema'
+            ? 'jsonSchema'
+            : type === 'response_size'
+              ? 'responseSize'
+              : type === 'custom_js'
+                ? 'customJs'
+                : type;
 
   switch (normType) {
     // ==========================================
@@ -278,7 +279,9 @@ export function evaluateAssertion(assertion, response, options = {}) {
         }
       } else if (operator === 'equals') {
         result.passed = rawBody === String(expected);
-        result.message = result.passed ? 'Response body equals expected text' : 'Response body text mismatch';
+        result.message = result.passed
+          ? 'Response body equals expected text'
+          : 'Response body text mismatch';
       }
       break;
     }
@@ -304,12 +307,15 @@ export function evaluateAssertion(assertion, response, options = {}) {
           ? `Header "${target}" exists`
           : `Header "${target}" is missing from response`;
       } else if (operator === 'equals') {
-        result.passed = String(actualHeaderVal || '').toLowerCase() === String(expected).toLowerCase();
+        result.passed =
+          String(actualHeaderVal || '').toLowerCase() === String(expected).toLowerCase();
         result.message = result.passed
           ? `Header "${target}" equals "${expected}"`
           : `Header "${target}" expected "${expected}", received "${actualHeaderVal}"`;
       } else if (operator === 'contains') {
-        result.passed = String(actualHeaderVal || '').toLowerCase().includes(String(expected).toLowerCase());
+        result.passed = String(actualHeaderVal || '')
+          .toLowerCase()
+          .includes(String(expected).toLowerCase());
         result.message = result.passed
           ? `Header "${target}" contains "${expected}"`
           : `Header "${target}" (${actualHeaderVal}) does not contain "${expected}"`;
@@ -425,7 +431,8 @@ export function evaluateAssertion(assertion, response, options = {}) {
     // 8. Custom JS Sandboxed Assertion
     // ==========================================
     case 'customJs': {
-      const isJsEnabled = options.enableCustomJs ?? Boolean(process.env.ENABLE_CUSTOM_JS_ASSERTIONS);
+      const isJsEnabled =
+        options.enableCustomJs ?? Boolean(process.env.ENABLE_CUSTOM_JS_ASSERTIONS);
       if (!isJsEnabled) {
         result.passed = false;
         result.message = 'Custom JS assertions are disabled by feature flag';
@@ -470,15 +477,16 @@ export function evaluateAssertion(assertion, response, options = {}) {
  */
 export function evaluateAllAssertions(assertions = [], response, options = {}) {
   // If no assertions specified, default to expected status code check (HTTP 200 or response.expectedStatus)
-  const effectiveAssertions = Array.isArray(assertions) && assertions.length > 0
-    ? assertions
-    : [
-        {
-          type: 'statusCode',
-          operator: 'equals',
-          expected: response.expectedStatus || 200,
-        },
-      ];
+  const effectiveAssertions =
+    Array.isArray(assertions) && assertions.length > 0
+      ? assertions
+      : [
+          {
+            type: 'statusCode',
+            operator: 'equals',
+            expected: response.expectedStatus || 200,
+          },
+        ];
 
   const results = [];
   let isSuccess = true;

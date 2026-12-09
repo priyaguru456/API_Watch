@@ -38,12 +38,48 @@ function fuzzyScore(text, query) {
 }
 
 const SETTINGS_PAGES = [
-  { id: 'settings-general', title: 'Organization & General Settings', subtitle: 'Workspace name, plan, AI opt-in', path: '/settings?tab=general', permission: 'settings:read' },
-  { id: 'settings-members', title: 'Team & Members', subtitle: 'Manage members, invitations, and roles', path: '/settings?tab=members', permission: 'members:read' },
-  { id: 'settings-roles', title: 'Custom RBAC Roles', subtitle: 'Granular permissions and role assignments', path: '/settings?tab=roles', permission: 'roles:read' },
-  { id: 'settings-apikeys', title: 'API Keys & Tokens', subtitle: 'Scoped automation API keys', path: '/settings?tab=api-keys', permission: 'api_keys:read' },
-  { id: 'settings-audit', title: 'Audit Logs', subtitle: 'Security & compliance audit trail', path: '/settings?tab=audit', permission: 'audit:read' },
-  { id: 'settings-preferences', title: 'User Preferences', subtitle: 'Theme, density, timezone, default time range, reduced motion', path: '/settings?tab=preferences', permission: null },
+  {
+    id: 'settings-general',
+    title: 'Organization & General Settings',
+    subtitle: 'Workspace name, plan, AI opt-in',
+    path: '/settings?tab=general',
+    permission: 'settings:read',
+  },
+  {
+    id: 'settings-members',
+    title: 'Team & Members',
+    subtitle: 'Manage members, invitations, and roles',
+    path: '/settings?tab=members',
+    permission: 'members:read',
+  },
+  {
+    id: 'settings-roles',
+    title: 'Custom RBAC Roles',
+    subtitle: 'Granular permissions and role assignments',
+    path: '/settings?tab=roles',
+    permission: 'roles:read',
+  },
+  {
+    id: 'settings-apikeys',
+    title: 'API Keys & Tokens',
+    subtitle: 'Scoped automation API keys',
+    path: '/settings?tab=api-keys',
+    permission: 'api_keys:read',
+  },
+  {
+    id: 'settings-audit',
+    title: 'Audit Logs',
+    subtitle: 'Security & compliance audit trail',
+    path: '/settings?tab=audit',
+    permission: 'audit:read',
+  },
+  {
+    id: 'settings-preferences',
+    title: 'User Preferences',
+    subtitle: 'Theme, density, timezone, default time range, reduced motion',
+    path: '/settings?tab=preferences',
+    permission: null,
+  },
 ];
 
 export function createSearchRouter({ db = prisma } = {}) {
@@ -81,7 +117,11 @@ export function createSearchRouter({ db = prisma } = {}) {
             subtitle: `${s.environment} • ${s.status}`,
             path: `/services/${s.id}`,
             status: s.status,
-            score: Math.max(fuzzyScore(s.name, q), fuzzyScore(s.url, q), fuzzyScore((s.tags || []).join(' '), q)),
+            score: Math.max(
+              fuzzyScore(s.name, q),
+              fuzzyScore(s.url, q),
+              fuzzyScore((s.tags || []).join(' '), q)
+            ),
           }))
           .filter((item) => item.score > 0)
           .sort((a, b) => b.score - a.score)
@@ -114,7 +154,8 @@ export function createSearchRouter({ db = prisma } = {}) {
           if (d.visibility === 'ORG') return true;
           if (d.ownerId === userId) return true;
           if (['OWNER', 'ADMIN'].includes(req.orgRole)) return true;
-          if (d.visibility === 'TEAM' && ['OWNER', 'ADMIN', 'ENGINEER'].includes(req.orgRole)) return true;
+          if (d.visibility === 'TEAM' && ['OWNER', 'ADMIN', 'ENGINEER'].includes(req.orgRole))
+            return true;
           return false;
         })
         .map((d) => ({
@@ -163,7 +204,9 @@ export function createSearchRouter({ db = prisma } = {}) {
       }
 
       // 5. Settings Pages (permission filtered)
-      results.settings = SETTINGS_PAGES.filter((page) => !page.permission || hasPerm(perms, page.permission))
+      results.settings = SETTINGS_PAGES.filter(
+        (page) => !page.permission || hasPerm(perms, page.permission)
+      )
         .map((page) => ({
           id: page.id,
           type: 'settings',

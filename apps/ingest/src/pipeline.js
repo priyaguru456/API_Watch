@@ -120,8 +120,13 @@ export class TelemetryPipeline {
     ) {
       this.stats.rejectedQuota++;
       const now = new Date();
-      const midnight = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
-      const retryAfterSeconds = Math.max(60, Math.ceil((midnight.getTime() - now.getTime()) / 1000));
+      const midnight = new Date(
+        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)
+      );
+      const retryAfterSeconds = Math.max(
+        60,
+        Math.ceil((midnight.getTime() - now.getTime()) / 1000)
+      );
       return { allowed: false, retryAfterSeconds, limits, usage };
     }
 
@@ -189,7 +194,10 @@ export class TelemetryPipeline {
     const customRules = await this.getCustomScrubbingRules(organizationId);
     const scrubbed = items.map((item) => {
       if (type === 'logs') {
-        const clean = scrubLogRecord({ ...item, environment: environment || item.environment }, { customRules });
+        const clean = scrubLogRecord(
+          { ...item, environment: environment || item.environment },
+          { customRules }
+        );
         const template = extractLogTemplate(clean.message);
         return {
           ...clean,
@@ -197,7 +205,10 @@ export class TelemetryPipeline {
           patternHash: computePatternHash(template),
         };
       }
-      const clean = scrubSpanRecord({ ...item, environment: environment || item.environment }, { customRules });
+      const clean = scrubSpanRecord(
+        { ...item, environment: environment || item.environment },
+        { customRules }
+      );
       return {
         ...clean,
         organizationId,

@@ -92,7 +92,9 @@ export async function verifyCustomDomainTxt({
   for (const host of hosts) {
     try {
       const records = await resolveTxt(host);
-      const flat = records.map((chunks) => (Array.isArray(chunks) ? chunks.join('') : String(chunks)));
+      const flat = records.map((chunks) =>
+        Array.isArray(chunks) ? chunks.join('') : String(chunks)
+      );
       const match = flat.find((txt) => txt.includes(expectedToken));
       if (match) {
         return { verified: true, matchedRecord: `${host}: ${match}` };
@@ -154,8 +156,7 @@ export async function compute90DayUptimeBars({
         dateMap.set(row.date, {
           totalChecks: row.totalChecks || 0,
           failedChecks: row.failedChecks || 0,
-          successRate:
-            row.uptimePercentage !== undefined ? row.uptimePercentage : 100.0,
+          successRate: row.uptimePercentage !== undefined ? row.uptimePercentage : 100.0,
         });
       }
     }
@@ -335,7 +336,8 @@ export async function getPublicStatusPagePayload({
         if (wf) {
           let derived = 'OPERATIONAL';
           if (wf.lastStatus === 'FAILED' || wf.status === 'DOWN') derived = 'MAJOR_OUTAGE';
-          else if (wf.lastStatus === 'DEGRADED' || wf.status === 'DEGRADED') derived = 'DEGRADED_PERFORMANCE';
+          else if (wf.lastStatus === 'DEGRADED' || wf.status === 'DEGRADED')
+            derived = 'DEGRADED_PERFORMANCE';
           comp.status = derived;
         }
       } else if (comp.serviceGroupId && db.service?.findMany) {
@@ -423,8 +425,7 @@ export async function getPublicStatusPagePayload({
   const resolvedAnnouncements = [];
 
   for (const ann of rawAnnouncements) {
-    const isResolved =
-      ann.status === 'RESOLVED' || ann.status === 'COMPLETED';
+    const isResolved = ann.status === 'RESOLVED' || ann.status === 'COMPLETED';
 
     const formattedUpdates = (ann.updates || [])
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
@@ -480,7 +481,7 @@ export async function getPublicStatusPagePayload({
       timezone: statusPage.timezone || 'UTC',
       isPasswordProtected: Boolean(
         (statusPage.visibility === 'PASSWORD' || statusPage.visibility === 'PRIVATE') &&
-          statusPage.passwordHash
+        statusPage.passwordHash
       ),
       customDomain: statusPage.customDomain || null,
       domainVerified: Boolean(statusPage.domainVerified),
@@ -712,6 +713,9 @@ export async function dispatchSubscriberNotifications({
     }
   }
 
-  logger.info({ statusPageId, dispatchedCount }, 'Dispatched status page notifications to subscribers');
+  logger.info(
+    { statusPageId, dispatchedCount },
+    'Dispatched status page notifications to subscribers'
+  );
   return { dispatchedCount };
 }

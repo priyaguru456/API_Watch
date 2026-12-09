@@ -38,7 +38,9 @@ export function SharedDashboardPage() {
         }
       })
       .catch((err) => {
-        setError(err?.response?.data?.message || 'This shared dashboard link is invalid or expired.');
+        setError(
+          err?.response?.data?.message || 'This shared dashboard link is invalid or expired.'
+        );
       })
       .finally(() => setLoading(false));
   }, [token]);
@@ -70,7 +72,9 @@ export function SharedDashboardPage() {
           </div>
           <div>
             <h1 className="text-base font-bold">{dashboard.name}</h1>
-            <p className="text-[11px] text-slate-500">Read-only shared view • Range: {dashboard.timeRange}</p>
+            <p className="text-[11px] text-slate-500">
+              Read-only shared view • Range: {dashboard.timeRange}
+            </p>
           </div>
         </div>
       </header>
@@ -96,7 +100,11 @@ export function SharedDashboardPage() {
                 </div>
                 <div className="flex-1 p-3 min-h-0 overflow-hidden">
                   <WidgetErrorBoundary widgetId={widget.i}>
-                    <WidgetRenderer widget={widget} queryResult={results[widget.i]} isLoading={false} />
+                    <WidgetRenderer
+                      widget={widget}
+                      queryResult={results[widget.i]}
+                      isLoading={false}
+                    />
                   </WidgetErrorBoundary>
                 </div>
               </div>

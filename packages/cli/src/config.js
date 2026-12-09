@@ -21,7 +21,10 @@ export function loadCliConfig(env = process.env) {
   }
   return {
     apiKey: env.APIWATCH_API_KEY || fileConfig.apiKey || null,
-    apiUrl: (env.APIWATCH_URL || fileConfig.apiUrl || 'http://localhost:3001/v1').replace(/\/+$/, ''),
+    apiUrl: (env.APIWATCH_URL || fileConfig.apiUrl || 'http://localhost:3001/v1').replace(
+      /\/+$/,
+      ''
+    ),
     configPath: filePath,
   };
 }
@@ -30,9 +33,7 @@ export function saveCliConfig({ apiKey, apiUrl }, env = process.env) {
   const filePath = getConfigFilePath(env);
   const dir = path.dirname(filePath);
   fs.mkdirSync(dir, { recursive: true });
-  const existing = fs.existsSync(filePath)
-    ? JSON.parse(fs.readFileSync(filePath, 'utf8'))
-    : {};
+  const existing = fs.existsSync(filePath) ? JSON.parse(fs.readFileSync(filePath, 'utf8')) : {};
   const next = {
     ...existing,
     ...(apiKey ? { apiKey } : {}),

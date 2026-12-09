@@ -1,1 +1,4 @@
-export { createAlertingRouter, createAlertingRouter as createAlertRouter } from './alerting.routes.js';
+export {
+  createAlertingRouter,
+  createAlertingRouter as createAlertRouter,
+} from './alerting.routes.js';

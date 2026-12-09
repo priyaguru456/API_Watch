@@ -8,10 +8,7 @@ import {
   requireRole,
 } from '../middleware/auth.js';
 import { createAuditService } from '../services/audit.service.js';
-import {
-  resolveOrgEntitlements,
-  ENTITLEMENT_KEYS,
-} from '../services/entitlements.service.js';
+import { resolveOrgEntitlements, ENTITLEMENT_KEYS } from '../services/entitlements.service.js';
 import {
   getOrgMonthlyUsage,
   computeProjectedOverage,
@@ -63,15 +60,22 @@ export function createBillingUsageRouter({
   // Org Usage Dashboard data (totals, daily series, projected overage, entitlements, trial)
   router.get('/orgs/:orgId/usage', requireAuth, resolveOrg, async (req, res, next) => {
     try {
-      const resolved = req.entitlementsContext || (await resolveOrgEntitlements(db, req.organizationId));
+      const resolved =
+        req.entitlementsContext || (await resolveOrgEntitlements(db, req.organizationId));
       const monthly = await getOrgMonthlyUsage(db, req.organizationId, { redis });
       const projection = computeProjectedOverage(monthly.totals, resolved.entitlements);
 
       const [serviceCount, workflowCount, statusPageCount, memberCount] = await Promise.all([
         db.service?.count ? db.service.count({ where: { organizationId: req.organizationId } }) : 0,
-        db.workflow?.count ? db.workflow.count({ where: { organizationId: req.organizationId } }) : 0,
-        db.statusPage?.count ? db.statusPage.count({ where: { organizationId: req.organizationId } }) : 0,
-        db.membership?.count ? db.membership.count({ where: { organizationId: req.organizationId } }) : 0,
+        db.workflow?.count
+          ? db.workflow.count({ where: { organizationId: req.organizationId } })
+          : 0,
+        db.statusPage?.count
+          ? db.statusPage.count({ where: { organizationId: req.organizationId } })
+          : 0,
+        db.membership?.count
+          ? db.membership.count({ where: { organizationId: req.organizationId } })
+          : 0,
       ]);
 
       res.json({

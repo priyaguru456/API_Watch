@@ -60,42 +60,38 @@ export function createAutomationRouter(options = {}) {
     }
   });
 
-  router.put(
-    '/settings/kill-switch',
-    requireRole('OWNER', 'ADMIN'),
-    async (req, res, next) => {
-      try {
-        const killSwitch = Boolean(req.body?.killSwitch);
-        const setting = await db.automationSetting.upsert({
-          where: { key: 'global' },
-          create: {
-            key: 'global',
-            value: { killSwitch },
-            updatedBy: req.user.id,
-          },
-          update: {
-            value: { killSwitch },
-            updatedBy: req.user.id,
-          },
-        });
-        await auditService.log({
-          organizationId: req.organizationId,
-          actorUserId: req.user.id,
-          action: killSwitch ? 'AUTOMATION_KILL_SWITCH_ENABLED' : 'AUTOMATION_KILL_SWITCH_DISABLED',
-          resourceType: 'automation_setting',
-          resourceId: 'global',
-          metadata: { killSwitch },
-        });
-        res.json({
-          killSwitch: Boolean(setting.value?.killSwitch),
-          updatedBy: setting.updatedBy,
-          updatedAt: setting.updatedAt,
-        });
-      } catch (err) {
-        next(err);
-      }
+  router.put('/settings/kill-switch', requireRole('OWNER', 'ADMIN'), async (req, res, next) => {
+    try {
+      const killSwitch = Boolean(req.body?.killSwitch);
+      const setting = await db.automationSetting.upsert({
+        where: { key: 'global' },
+        create: {
+          key: 'global',
+          value: { killSwitch },
+          updatedBy: req.user.id,
+        },
+        update: {
+          value: { killSwitch },
+          updatedBy: req.user.id,
+        },
+      });
+      await auditService.log({
+        organizationId: req.organizationId,
+        actorUserId: req.user.id,
+        action: killSwitch ? 'AUTOMATION_KILL_SWITCH_ENABLED' : 'AUTOMATION_KILL_SWITCH_DISABLED',
+        resourceType: 'automation_setting',
+        resourceId: 'global',
+        metadata: { killSwitch },
+      });
+      res.json({
+        killSwitch: Boolean(setting.value?.killSwitch),
+        updatedBy: setting.updatedBy,
+        updatedAt: setting.updatedAt,
+      });
+    } catch (err) {
+      next(err);
     }
-  );
+  });
 
   // Executions list (supports ?status=FAILED&automationId=...)
   router.get('/executions', async (req, res, next) => {
@@ -214,7 +210,9 @@ export function createAutomationRouter(options = {}) {
           throw new NotFoundError('Recipe not found');
         }
         if (hasDestructiveActions(recipe.actions) && !['OWNER', 'ADMIN'].includes(req.orgRole)) {
-          throw new ForbiddenError('Automations with destructive actions require ADMIN or OWNER role');
+          throw new ForbiddenError(
+            'Automations with destructive actions require ADMIN or OWNER role'
+          );
         }
         const created = await db.$transaction(async (tx) => {
           const auto = await tx.automation.create({
@@ -256,78 +254,83 @@ export function createAutomationRouter(options = {}) {
   );
 
   // Create automation
-  router.post(
-    '/',
-    requireRole('OWNER', 'ADMIN', 'ENGINEER'),
-    async (req, res, next) => {
-      try {
-        const { name, description, trigger, conditions = null, actions = [], enabled = true, dryRun = false } =
-          req.body || {};
+  router.post('/', requireRole('OWNER', 'ADMIN', 'ENGINEER'), async (req, res, next) => {
+    try {
+      const {
+        name,
+        description,
+        trigger,
+        conditions = null,
+        actions = [],
+        enabled = true,
+        dryRun = false,
+      } = req.body || {};
 
-        if (!name || typeof name !== 'string' || !name.trim()) {
-          throw new BadRequestError('Automation name is required');
-        }
-        if (!trigger || typeof trigger !== 'object' || !trigger.type) {
-          throw new BadRequestError('Automation trigger with type is required');
-        }
-        if (!Array.isArray(actions) || actions.length === 0) {
-          throw new BadRequestError('Automation must have at least one action');
-        }
-        const astCheck = validateConditionAst(conditions);
-        if (!astCheck.valid) {
-          throw new BadRequestError(`Invalid condition AST: ${astCheck.errors.join('; ')}`);
-        }
-        if (hasDestructiveActions(actions) && !['OWNER', 'ADMIN'].includes(req.orgRole)) {
-          throw new ForbiddenError('Automations with destructive actions require ADMIN or OWNER role');
-        }
-
-        const created = await db.$transaction(async (tx) => {
-          const auto = await tx.automation.create({
-            data: {
-              organizationId: req.organizationId,
-              name: name.trim(),
-              description: description || null,
-              trigger,
-              conditions,
-              actions,
-              enabled: Boolean(enabled),
-              dryRun: Boolean(dryRun),
-              version: 1,
-              ownerId: req.user.id,
-            },
-          });
-          await tx.automationVersion.create({
-            data: {
-              automationId: auto.id,
-              organizationId: req.organizationId,
-              version: 1,
-              name: auto.name,
-              trigger: auto.trigger,
-              conditions: auto.conditions,
-              actions: auto.actions,
-              dryRun: auto.dryRun,
-              changedBy: req.user.id,
-              changeNote: 'Initial version',
-            },
-          });
-          return auto;
-        });
-
-        await auditService.log({
-          organizationId: req.organizationId,
-          actorUserId: req.user.id,
-          action: 'AUTOMATION_CREATED',
-          resourceType: 'automation',
-          resourceId: created.id,
-          metadata: { name: created.name, triggerType: trigger.type },
-        });
-
-        res.status(201).json({ automation: created });
-      } catch (err) {
-        next(err);
+      if (!name || typeof name !== 'string' || !name.trim()) {
+        throw new BadRequestError('Automation name is required');
       }
+      if (!trigger || typeof trigger !== 'object' || !trigger.type) {
+        throw new BadRequestError('Automation trigger with type is required');
+      }
+      if (!Array.isArray(actions) || actions.length === 0) {
+        throw new BadRequestError('Automation must have at least one action');
+      }
+      const astCheck = validateConditionAst(conditions);
+      if (!astCheck.valid) {
+        throw new BadRequestError(`Invalid condition AST: ${astCheck.errors.join('; ')}`);
+      }
+      if (hasDestructiveActions(actions) && !['OWNER', 'ADMIN'].includes(req.orgRole)) {
+        throw new ForbiddenError(
+          'Automations with destructive actions require ADMIN or OWNER role'
+        );
+      }
+
+      const created = await db.$transaction(async (tx) => {
+        const auto = await tx.automation.create({
+          data: {
+            organizationId: req.organizationId,
+            name: name.trim(),
+            description: description || null,
+            trigger,
+            conditions,
+            actions,
+            enabled: Boolean(enabled),
+            dryRun: Boolean(dryRun),
+            version: 1,
+            ownerId: req.user.id,
+          },
+        });
+        await tx.automationVersion.create({
+          data: {
+            automationId: auto.id,
+            organizationId: req.organizationId,
+            version: 1,
+            name: auto.name,
+            trigger: auto.trigger,
+            conditions: auto.conditions,
+            actions: auto.actions,
+            dryRun: auto.dryRun,
+            changedBy: req.user.id,
+            changeNote: 'Initial version',
+          },
+        });
+        return auto;
+      });
+
+      await auditService.log({
+        organizationId: req.organizationId,
+        actorUserId: req.user.id,
+        action: 'AUTOMATION_CREATED',
+        resourceType: 'automation',
+        resourceId: created.id,
+        metadata: { name: created.name, triggerType: trigger.type },
+      });
+
+      res.status(201).json({ automation: created });
+    } catch (err) {
+      next(err);
     }
-  );
+  });
 
   // Get single automation
   router.get('/:id', async (req, res, next) => {
@@ -346,91 +349,84 @@ export function createAutomationRouter(options = {}) {
   });
 
   // Update automation (bumps version + records AutomationVersion)
-  router.patch(
-    '/:id',
-    requireRole('OWNER', 'ADMIN', 'ENGINEER'),
-    async (req, res, next) => {
-      try {
-        const existing = await db.automation.findUnique({ where: { id: req.params.id } });
-        if (!existing || existing.organizationId !== req.organizationId) {
-          throw new NotFoundError('Automation not found');
-        }
-
-        const nextActions = req.body.actions ?? existing.actions;
-        const nextConditions =
-          req.body.conditions !== undefined ? req.body.conditions : existing.conditions;
-
-        const astCheck = validateConditionAst(nextConditions);
-        if (!astCheck.valid) {
-          throw new BadRequestError(`Invalid condition AST: ${astCheck.errors.join('; ')}`);
-        }
-        if (hasDestructiveActions(nextActions) && !['OWNER', 'ADMIN'].includes(req.orgRole)) {
-          throw new ForbiddenError('Automations with destructive actions require ADMIN or OWNER role');
-        }
-
-        const nextVersion = (existing.version || 1) + 1;
-        const updated = await db.$transaction(async (tx) => {
-          const auto = await tx.automation.update({
-            where: { id: existing.id },
-            data: {
-              name: req.body.name !== undefined ? String(req.body.name).trim() : existing.name,
-              description:
-                req.body.description !== undefined ? req.body.description : existing.description,
-              trigger: req.body.trigger ?? existing.trigger,
-              conditions: nextConditions,
-              actions: nextActions,
-              enabled:
-                req.body.enabled !== undefined ? Boolean(req.body.enabled) : existing.enabled,
-              dryRun: req.body.dryRun !== undefined ? Boolean(req.body.dryRun) : existing.dryRun,
-              version: nextVersion,
-            },
-          });
-          await tx.automationVersion.create({
-            data: {
-              automationId: auto.id,
-              organizationId: req.organizationId,
-              version: nextVersion,
-              name: auto.name,
-              trigger: auto.trigger,
-              conditions: auto.conditions,
-              actions: auto.actions,
-              dryRun: auto.dryRun,
-              changedBy: req.user.id,
-              changeNote: req.body.changeNote || `Updated to v${nextVersion}`,
-            },
-          });
-          return auto;
-        });
-
-        res.json({ automation: updated });
-      } catch (err) {
-        next(err);
+  router.patch('/:id', requireRole('OWNER', 'ADMIN', 'ENGINEER'), async (req, res, next) => {
+    try {
+      const existing = await db.automation.findUnique({ where: { id: req.params.id } });
+      if (!existing || existing.organizationId !== req.organizationId) {
+        throw new NotFoundError('Automation not found');
       }
+
+      const nextActions = req.body.actions ?? existing.actions;
+      const nextConditions =
+        req.body.conditions !== undefined ? req.body.conditions : existing.conditions;
+
+      const astCheck = validateConditionAst(nextConditions);
+      if (!astCheck.valid) {
+        throw new BadRequestError(`Invalid condition AST: ${astCheck.errors.join('; ')}`);
+      }
+      if (hasDestructiveActions(nextActions) && !['OWNER', 'ADMIN'].includes(req.orgRole)) {
+        throw new ForbiddenError(
+          'Automations with destructive actions require ADMIN or OWNER role'
+        );
+      }
+
+      const nextVersion = (existing.version || 1) + 1;
+      const updated = await db.$transaction(async (tx) => {
+        const auto = await tx.automation.update({
+          where: { id: existing.id },
+          data: {
+            name: req.body.name !== undefined ? String(req.body.name).trim() : existing.name,
+            description:
+              req.body.description !== undefined ? req.body.description : existing.description,
+            trigger: req.body.trigger ?? existing.trigger,
+            conditions: nextConditions,
+            actions: nextActions,
+            enabled: req.body.enabled !== undefined ? Boolean(req.body.enabled) : existing.enabled,
+            dryRun: req.body.dryRun !== undefined ? Boolean(req.body.dryRun) : existing.dryRun,
+            version: nextVersion,
+          },
+        });
+        await tx.automationVersion.create({
+          data: {
+            automationId: auto.id,
+            organizationId: req.organizationId,
+            version: nextVersion,
+            name: auto.name,
+            trigger: auto.trigger,
+            conditions: auto.conditions,
+            actions: auto.actions,
+            dryRun: auto.dryRun,
+            changedBy: req.user.id,
+            changeNote: req.body.changeNote || `Updated to v${nextVersion}`,
+          },
+        });
+        return auto;
+      });
+
+      res.json({ automation: updated });
+    } catch (err) {
+      next(err);
     }
-  );
+  });
 
   // Toggle enabled
-  router.post(
-    '/:id/toggle',
-    requireRole('OWNER', 'ADMIN', 'ENGINEER'),
-    async (req, res, next) => {
-      try {
-        const existing = await db.automation.findUnique({ where: { id: req.params.id } });
-        if (!existing || existing.organizationId !== req.organizationId) {
-          throw new NotFoundError('Automation not found');
-        }
-        const enabled =
-          req.body?.enabled !== undefined ? Boolean(req.body.enabled) : !existing.enabled;
-        const updated = await db.automation.update({
-          where: { id: existing.id },
-          data: { enabled },
-        });
-        res.json({ automation: updated });
-      } catch (err) {
-        next(err);
+  router.post('/:id/toggle', requireRole('OWNER', 'ADMIN', 'ENGINEER'), async (req, res, next) => {
+    try {
+      const existing = await db.automation.findUnique({ where: { id: req.params.id } });
+      if (!existing || existing.organizationId !== req.organizationId) {
+        throw new NotFoundError('Automation not found');
       }
+      const enabled =
+        req.body?.enabled !== undefined ? Boolean(req.body.enabled) : !existing.enabled;
+      const updated = await db.automation.update({
+        where: { id: existing.id },
+        data: { enabled },
+      });
+      res.json({ automation: updated });
+    } catch (err) {
+      next(err);
     }
-  );
+  });
 
   // Version history
   router.get('/:id/versions', async (req, res, next) => {
@@ -450,42 +446,34 @@ export function createAutomationRouter(options = {}) {
   });
 
   // Dry-run against last N events (or provided events)
-  router.post(
-    '/:id/dry-run',
-    requireRole('OWNER', 'ADMIN', 'ENGINEER'),
-    async (req, res, next) => {
-      try {
-        const existing = await db.automation.findUnique({ where: { id: req.params.id } });
-        if (!existing || existing.organizationId !== req.organizationId) {
-          throw new NotFoundError('Automation not found');
-        }
-        const events = Array.isArray(req.body?.events) ? req.body.events : null;
-        const limit = Math.min(Number(req.body?.limit || 5), 20);
-        const results = await engine.dryRunAutomation(existing, events, limit);
-        res.json({ results });
-      } catch (err) {
-        next(err);
+  router.post('/:id/dry-run', requireRole('OWNER', 'ADMIN', 'ENGINEER'), async (req, res, next) => {
+    try {
+      const existing = await db.automation.findUnique({ where: { id: req.params.id } });
+      if (!existing || existing.organizationId !== req.organizationId) {
+        throw new NotFoundError('Automation not found');
       }
+      const events = Array.isArray(req.body?.events) ? req.body.events : null;
+      const limit = Math.min(Number(req.body?.limit || 5), 20);
+      const results = await engine.dryRunAutomation(existing, events, limit);
+      res.json({ results });
+    } catch (err) {
+      next(err);
     }
-  );
+  });
 
   // Delete automation
-  router.delete(
-    '/:id',
-    requireRole('OWNER', 'ADMIN'),
-    async (req, res, next) => {
-      try {
-        const existing = await db.automation.findUnique({ where: { id: req.params.id } });
-        if (!existing || existing.organizationId !== req.organizationId) {
-          throw new NotFoundError('Automation not found');
-        }
-        await db.automation.delete({ where: { id: existing.id } });
-        res.json({ deleted: true, id: existing.id });
-      } catch (err) {
-        next(err);
+  router.delete('/:id', requireRole('OWNER', 'ADMIN'), async (req, res, next) => {
+    try {
+      const existing = await db.automation.findUnique({ where: { id: req.params.id } });
+      if (!existing || existing.organizationId !== req.organizationId) {
+        throw new NotFoundError('Automation not found');
       }
+      await db.automation.delete({ where: { id: existing.id } });
+      res.json({ deleted: true, id: existing.id });
+    } catch (err) {
+      next(err);
     }
-  );
+  });
 
   return router;
 }

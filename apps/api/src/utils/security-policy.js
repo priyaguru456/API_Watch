@@ -27,7 +27,7 @@ function ipv4ToInt(ip) {
   if (parts.length !== 4 || parts.some((p) => !Number.isInteger(p) || p < 0 || p > 255)) {
     return null;
   }
-  return (((parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3]) >>> 0);
+  return ((parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3]) >>> 0;
 }
 
 /**
@@ -50,7 +50,13 @@ export function isIpInAllowlist(clientIp, allowlist) {
     if (trimmed.includes('/')) {
       const [baseIp, prefixStr] = trimmed.split('/');
       const prefix = Number(prefixStr);
-      if (net.isIPv4(baseIp) && net.isIPv4(normalizedIp) && Number.isInteger(prefix) && prefix >= 0 && prefix <= 32) {
+      if (
+        net.isIPv4(baseIp) &&
+        net.isIPv4(normalizedIp) &&
+        Number.isInteger(prefix) &&
+        prefix >= 0 &&
+        prefix <= 32
+      ) {
         const mask = prefix === 0 ? 0 : (~0 << (32 - prefix)) >>> 0;
         const baseInt = ipv4ToInt(baseIp);
         const ipInt = ipv4ToInt(normalizedIp);
@@ -127,11 +133,7 @@ export function getApiKeyRotationReminders(
         ageDays,
         expiresAt: k.expiresAt,
         daysUntilExpiry,
-        reason: isExpired
-          ? 'EXPIRED'
-          : isExpiringSoon
-            ? 'EXPIRING_SOON'
-            : 'MAX_AGE_EXCEEDED',
+        reason: isExpired ? 'EXPIRED' : isExpiringSoon ? 'EXPIRING_SOON' : 'MAX_AGE_EXCEEDED',
       });
     }
   }

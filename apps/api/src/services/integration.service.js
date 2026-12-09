@@ -26,7 +26,8 @@ export function sanitizeIntegration(integration) {
 export function buildSlackOAuthUrl({
   organizationId,
   clientId = process.env.SLACK_CLIENT_ID || 'slack_client_id',
-  redirectUri = process.env.SLACK_REDIRECT_URI || 'http://localhost:3000/v1/integrations/slack/oauth/callback',
+  redirectUri = process.env.SLACK_REDIRECT_URI ||
+    'http://localhost:3000/v1/integrations/slack/oauth/callback',
   scopes = [
     'commands',
     'chat:write',
@@ -63,7 +64,8 @@ export async function connectSlackOAuth({
   vault = null,
   organizationId,
   code,
-  redirectUri = process.env.SLACK_REDIRECT_URI || 'http://localhost:3000/v1/integrations/slack/oauth/callback',
+  redirectUri = process.env.SLACK_REDIRECT_URI ||
+    'http://localhost:3000/v1/integrations/slack/oauth/callback',
   clientId = process.env.SLACK_CLIENT_ID || 'slack_client_id',
   clientSecret = process.env.SLACK_CLIENT_SECRET || 'slack_client_secret',
   fetchFn = safeFetch,
@@ -315,7 +317,10 @@ export async function sendIntegrationEvent({
       : `https://api.github.com/repos/${owner}/${repo}/deployments`;
     const body = isIssue
       ? { title: payload.title || 'APIWatch Incident', body: payload.body || '' }
-      : { ref: payload.ref || payload.version || 'main', environment: payload.environment || 'production' };
+      : {
+          ref: payload.ref || payload.version || 'main',
+          environment: payload.environment || 'production',
+        };
 
     if (process.env.NODE_ENV !== 'test' || fetchFn !== safeFetch) {
       const res = await fetchFn(url, {
@@ -411,15 +416,23 @@ export async function checkIntegrationHealth({
     const vaultSvc = getVault(db, vault);
     const tokens = JSON.parse(await vaultSvc.decrypt(organizationId, integration.encryptedTokens));
 
-    if (integration.provider === 'SLACK' && (process.env.NODE_ENV !== 'test' || fetchFn !== safeFetch)) {
+    if (
+      integration.provider === 'SLACK' &&
+      (process.env.NODE_ENV !== 'test' || fetchFn !== safeFetch)
+    ) {
       const res = await fetchFn('https://slack.com/api/auth.test', {
         method: 'POST',
         headers: { Authorization: `Bearer ${tokens.accessToken}` },
       });
       const json = await res.json();
       healthy = Boolean(json?.ok);
-      healthMessage = healthy ? 'Slack auth.test OK' : `Slack auth.test failed: ${json?.error || 'error'}`;
-    } else if (integration.provider === 'GITHUB' && (process.env.NODE_ENV !== 'test' || fetchFn !== safeFetch)) {
+      healthMessage = healthy
+        ? 'Slack auth.test OK'
+        : `Slack auth.test failed: ${json?.error || 'error'}`;
+    } else if (
+      integration.provider === 'GITHUB' &&
+      (process.env.NODE_ENV !== 'test' || fetchFn !== safeFetch)
+    ) {
       const { owner, repo } = integration.config || {};
       const res = await fetchFn(`https://api.github.com/repos/${owner}/${repo}`, {
         method: 'GET',
@@ -467,7 +480,9 @@ export async function disconnectIntegration({
   if (integration.encryptedTokens) {
     try {
       const vaultSvc = getVault(db, vault);
-      const tokens = JSON.parse(await vaultSvc.decrypt(organizationId, integration.encryptedTokens));
+      const tokens = JSON.parse(
+        await vaultSvc.decrypt(organizationId, integration.encryptedTokens)
+      );
       if (integration.provider === 'SLACK' && tokens.accessToken) {
         if (process.env.NODE_ENV !== 'test' || fetchFn !== safeFetch) {
           await fetchFn('https://slack.com/api/auth.revoke', {

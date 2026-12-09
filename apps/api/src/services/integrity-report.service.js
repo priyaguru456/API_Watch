@@ -83,9 +83,7 @@ export class IntegrityReportService {
       ? await this.db.apiKey.findMany({ where: { organizationId } })
       : [];
     const activeApiKeys = apiKeys.filter((k) => !k.isRevoked);
-    const expiredApiKeys = activeApiKeys.filter(
-      (k) => k.expiresAt && new Date(k.expiresAt) <= now
-    );
+    const expiredApiKeys = activeApiKeys.filter((k) => k.expiresAt && new Date(k.expiresAt) <= now);
     const staleApiKeys = activeApiKeys.filter((k) => ageDays(k.createdAt, now) > maxKeyAgeDays);
     const oldestApiKeyAgeDays = activeApiKeys.reduce(
       (max, k) => Math.max(max, ageDays(k.createdAt, now)),

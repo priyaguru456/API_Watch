@@ -215,13 +215,20 @@ export function StatusPageDetailsPage() {
                   {page.customDomain}
                 </span>
                 {page.domainVerified ? (
-                  <Badge variant="default" className="text-[10px]">Verified</Badge>
+                  <Badge variant="default" className="text-[10px]">
+                    Verified
+                  </Badge>
                 ) : (
-                  <Badge variant="destructive" className="text-[10px]">Pending Verification</Badge>
+                  <Badge variant="destructive" className="text-[10px]">
+                    Pending Verification
+                  </Badge>
                 )}
               </div>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                DNS Challenge TXT Record: <code className="bg-slate-100 dark:bg-slate-800 px-1 rounded">{page.domainVerificationToken}</code>
+                DNS Challenge TXT Record:{' '}
+                <code className="bg-slate-100 dark:bg-slate-800 px-1 rounded">
+                  {page.domainVerificationToken}
+                </code>
               </p>
             </div>
           </div>
@@ -299,7 +306,8 @@ export function StatusPageDetailsPage() {
 
           {components.length === 0 ? (
             <div className="p-8 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs text-slate-500">
-              No components added to this status page. Add your first component or group to show uptime bars.
+              No components added to this status page. Add your first component or group to show
+              uptime bars.
             </div>
           ) : (
             <div className="space-y-4">
@@ -331,8 +339,12 @@ export function StatusPageDetailsPage() {
                           className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 text-xs"
                         >
                           <div>
-                            <span className="font-semibold text-slate-900 dark:text-slate-100">{c.name}</span>
-                            {c.description && <p className="text-[11px] text-slate-400">{c.description}</p>}
+                            <span className="font-semibold text-slate-900 dark:text-slate-100">
+                              {c.name}
+                            </span>
+                            {c.description && (
+                              <p className="text-[11px] text-slate-400">{c.description}</p>
+                            )}
                           </div>
                           <div className="flex items-center space-x-2">
                             <button
@@ -396,8 +408,12 @@ export function StatusPageDetailsPage() {
                         className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 text-xs"
                       >
                         <div>
-                          <span className="font-semibold text-slate-900 dark:text-slate-100">{c.name}</span>
-                          {c.description && <p className="text-[11px] text-slate-400">{c.description}</p>}
+                          <span className="font-semibold text-slate-900 dark:text-slate-100">
+                            {c.name}
+                          </span>
+                          {c.description && (
+                            <p className="text-[11px] text-slate-400">{c.description}</p>
+                          )}
                         </div>
                         <div className="flex items-center space-x-3">
                           <Badge variant={c.status === 'OPERATIONAL' ? 'default' : 'destructive'}>
@@ -446,10 +462,14 @@ export function StatusPageDetailsPage() {
                         <Badge variant={ann.type === 'INCIDENT' ? 'destructive' : 'secondary'}>
                           {ann.type}
                         </Badge>
-                        <h4 className="font-bold text-sm text-slate-900 dark:text-slate-100">{ann.title}</h4>
+                        <h4 className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                          {ann.title}
+                        </h4>
                       </div>
                       <span className="text-[11px] text-slate-400">
-                        Status: <strong className="text-slate-700 dark:text-slate-300">{ann.status}</strong> • Severity: {ann.severity} • {new Date(ann.createdAt).toLocaleString()}
+                        Status:{' '}
+                        <strong className="text-slate-700 dark:text-slate-300">{ann.status}</strong>{' '}
+                        • Severity: {ann.severity} • {new Date(ann.createdAt).toLocaleString()}
                       </span>
                     </div>
 
@@ -472,8 +492,12 @@ export function StatusPageDetailsPage() {
                     {(ann.updates || []).map((u) => (
                       <div key={u.id} className="text-xs space-y-1">
                         <div className="flex items-center space-x-2 font-semibold text-slate-700 dark:text-slate-300">
-                          <span className="uppercase text-[10px] text-indigo-600 dark:text-indigo-400">{u.status}</span>
-                          <span className="text-[10px] text-slate-400">• {new Date(u.createdAt).toLocaleString()}</span>
+                          <span className="uppercase text-[10px] text-indigo-600 dark:text-indigo-400">
+                            {u.status}
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            • {new Date(u.createdAt).toLocaleString()}
+                          </span>
                         </div>
                         <p className="text-slate-600 dark:text-slate-300">{u.message}</p>
                       </div>
@@ -505,8 +529,12 @@ export function StatusPageDetailsPage() {
                 className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 text-xs"
               >
                 <div>
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">{s.destination}</span>
-                  <Badge variant="outline" className="ml-2 text-[10px]">{s.type}</Badge>
+                  <span className="font-semibold text-slate-800 dark:text-slate-200">
+                    {s.destination}
+                  </span>
+                  <Badge variant="outline" className="ml-2 text-[10px]">
+                    {s.type}
+                  </Badge>
                 </div>
                 <div className="flex items-center space-x-2">
                   <Badge variant={s.verified ? 'default' : 'secondary'}>
@@ -566,7 +594,11 @@ export function StatusPageDetailsPage() {
       )}
 
       {/* Add Group Modal */}
-      <Modal isOpen={isGroupModalOpen} onClose={() => setIsGroupModalOpen(false)} title="Add Component Group">
+      <Modal
+        isOpen={isGroupModalOpen}
+        onClose={() => setIsGroupModalOpen(false)}
+        title="Add Component Group"
+      >
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -582,14 +614,20 @@ export function StatusPageDetailsPage() {
             required
           />
           <div className="flex justify-end space-x-2">
-            <Button variant="outline" type="button" onClick={() => setIsGroupModalOpen(false)}>Cancel</Button>
+            <Button variant="outline" type="button" onClick={() => setIsGroupModalOpen(false)}>
+              Cancel
+            </Button>
             <Button type="submit">Save Group</Button>
           </div>
         </form>
       </Modal>
 
       {/* Add Component Modal */}
-      <Modal isOpen={isCompModalOpen} onClose={() => setIsCompModalOpen(false)} title="Add Component">
+      <Modal
+        isOpen={isCompModalOpen}
+        onClose={() => setIsCompModalOpen(false)}
+        title="Add Component"
+      >
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -631,7 +669,9 @@ export function StatusPageDetailsPage() {
               >
                 <option value="">(None - Ungrouped)</option>
                 {groups.map((g) => (
-                  <option key={g.id} value={g.id}>{g.name}</option>
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
                 ))}
               </select>
             </div>
@@ -647,21 +687,29 @@ export function StatusPageDetailsPage() {
               >
                 <option value="">(Manual Status - No Monitored Service)</option>
                 {services.map((s) => (
-                  <option key={s.id} value={s.id}>{s.name} ({s.environment})</option>
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({s.environment})
+                  </option>
                 ))}
               </select>
             </div>
           </div>
 
           <div className="flex justify-end space-x-2">
-            <Button variant="outline" type="button" onClick={() => setIsCompModalOpen(false)}>Cancel</Button>
+            <Button variant="outline" type="button" onClick={() => setIsCompModalOpen(false)}>
+              Cancel
+            </Button>
             <Button type="submit">Create Component</Button>
           </div>
         </form>
       </Modal>
 
       {/* New Announcement Modal */}
-      <Modal isOpen={isAnnounceModalOpen} onClose={() => setIsAnnounceModalOpen(false)} title="New Announcement">
+      <Modal
+        isOpen={isAnnounceModalOpen}
+        onClose={() => setIsAnnounceModalOpen(false)}
+        title="New Announcement"
+      >
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -671,8 +719,14 @@ export function StatusPageDetailsPage() {
               status: announceStatus,
               severity: announceSeverity,
               initialMessage: announceMessage,
-              scheduledStart: announceType === 'MAINTENANCE' && announceScheduledStart ? announceScheduledStart : undefined,
-              scheduledEnd: announceType === 'MAINTENANCE' && announceScheduledEnd ? announceScheduledEnd : undefined,
+              scheduledStart:
+                announceType === 'MAINTENANCE' && announceScheduledStart
+                  ? announceScheduledStart
+                  : undefined,
+              scheduledEnd:
+                announceType === 'MAINTENANCE' && announceScheduledEnd
+                  ? announceScheduledEnd
+                  : undefined,
               affectedComponentIds: announceAffectedIds,
             });
           }}
@@ -697,7 +751,9 @@ export function StatusPageDetailsPage() {
               >
                 <option value="">-- Choose a template --</option>
                 {templates.map((t) => (
-                  <option key={t.id} value={t.id}>[{t.type}] {t.label}</option>
+                  <option key={t.id} value={t.id}>
+                    [{t.type}] {t.label}
+                  </option>
                 ))}
               </select>
             </div>
@@ -713,7 +769,9 @@ export function StatusPageDetailsPage() {
 
           <div className="grid grid-cols-3 gap-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Type</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Type
+              </label>
               <select
                 className="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-slate-100"
                 value={announceType}
@@ -728,7 +786,9 @@ export function StatusPageDetailsPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Status</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Status
+              </label>
               <select
                 className="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-slate-100"
                 value={announceStatus}
@@ -744,7 +804,9 @@ export function StatusPageDetailsPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Severity</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Severity
+              </label>
               <select
                 className="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-slate-100"
                 value={announceSeverity}
@@ -783,7 +845,10 @@ export function StatusPageDetailsPage() {
                 {components.map((c) => {
                   const checked = announceAffectedIds.includes(c.id);
                   return (
-                    <label key={c.id} className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer">
+                    <label
+                      key={c.id}
+                      className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer"
+                    >
                       <input
                         type="checkbox"
                         checked={checked}
@@ -802,7 +867,9 @@ export function StatusPageDetailsPage() {
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Initial Update Message</label>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              Initial Update Message
+            </label>
             <textarea
               className="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 text-slate-900 dark:text-slate-100 h-24 outline-none"
               placeholder="We are investigating elevated response times affecting..."
@@ -813,7 +880,9 @@ export function StatusPageDetailsPage() {
           </div>
 
           <div className="flex justify-end space-x-2">
-            <Button variant="outline" type="button" onClick={() => setIsAnnounceModalOpen(false)}>Cancel</Button>
+            <Button variant="outline" type="button" onClick={() => setIsAnnounceModalOpen(false)}>
+              Cancel
+            </Button>
             <Button type="submit">Publish Announcement</Button>
           </div>
         </form>
@@ -821,7 +890,11 @@ export function StatusPageDetailsPage() {
 
       {/* Add Progress Update Modal */}
       {selectedAnnouncement && (
-        <Modal isOpen={isUpdateModalOpen} onClose={() => setIsUpdateModalOpen(false)} title="Post Announcement Update">
+        <Modal
+          isOpen={isUpdateModalOpen}
+          onClose={() => setIsUpdateModalOpen(false)}
+          title="Post Announcement Update"
+        >
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -836,7 +909,9 @@ export function StatusPageDetailsPage() {
             className="space-y-4"
           >
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Updated Status</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Updated Status
+              </label>
               <select
                 className="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-slate-100"
                 value={updateStatus}
@@ -850,7 +925,9 @@ export function StatusPageDetailsPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Message</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Message
+              </label>
               <textarea
                 className="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 text-slate-900 dark:text-slate-100 h-24 outline-none"
                 placeholder="A fix has been deployed and we are monitoring recovery..."
@@ -861,7 +938,9 @@ export function StatusPageDetailsPage() {
             </div>
 
             <div className="flex justify-end space-x-2">
-              <Button variant="outline" type="button" onClick={() => setIsUpdateModalOpen(false)}>Cancel</Button>
+              <Button variant="outline" type="button" onClick={() => setIsUpdateModalOpen(false)}>
+                Cancel
+              </Button>
               <Button type="submit">Post Update</Button>
             </div>
           </form>

@@ -419,7 +419,9 @@ export class IncidentEngine {
           probableOriginId,
           probableOriginReason,
           detectedAt: new Date(),
-          startedAt: new Date(Date.now() - (service.interval || 60) * 1000 * (service.failureThreshold || 3)),
+          startedAt: new Date(
+            Date.now() - (service.interval || 60) * 1000 * (service.failureThreshold || 3)
+          ),
           metadata: {
             triggeringCheckResultId: checkResult.id,
             failingRegions,
@@ -516,8 +518,14 @@ export class IncidentEngine {
     const detectedAt = new Date(existingIncident.detectedAt);
     const startedAt = new Date(existingIncident.startedAt || existingIncident.detectedAt);
 
-    const mttdSeconds = Math.max(0, Math.round((detectedAt.getTime() - startedAt.getTime()) / 1000));
-    const mttrSeconds = Math.max(0, Math.round((resolvedAt.getTime() - detectedAt.getTime()) / 1000));
+    const mttdSeconds = Math.max(
+      0,
+      Math.round((detectedAt.getTime() - startedAt.getTime()) / 1000)
+    );
+    const mttrSeconds = Math.max(
+      0,
+      Math.round((resolvedAt.getTime() - detectedAt.getTime()) / 1000)
+    );
 
     const resolveIncidentTx = async (tx) => {
       const updated = await tx.incident.update({

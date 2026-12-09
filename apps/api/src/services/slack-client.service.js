@@ -42,7 +42,8 @@ export async function callSlackApi({
       const status = res.status ?? res.statusCode ?? 200;
       if (status === 429 || status >= 500) {
         const retryAfterSec = Number(res.headers?.get?.('retry-after') || 0);
-        const delayMs = retryAfterSec > 0 ? retryAfterSec * 1000 : baseDelayMs * Math.pow(2, attempt - 1);
+        const delayMs =
+          retryAfterSec > 0 ? retryAfterSec * 1000 : baseDelayMs * Math.pow(2, attempt - 1);
         lastError = new Error(`Slack API ${method} HTTP ${status}`);
         if (attempt < maxRetries) {
           await sleep(delayMs);
@@ -51,7 +52,8 @@ export async function callSlackApi({
         throw lastError;
       }
 
-      const json = typeof res.json === 'function' ? await res.json() : res.body ? JSON.parse(res.body) : res;
+      const json =
+        typeof res.json === 'function' ? await res.json() : res.body ? JSON.parse(res.body) : res;
       if (json && json.ok === false) {
         if (json.error === 'ratelimited' && attempt < maxRetries) {
           await sleep(baseDelayMs * Math.pow(2, attempt - 1));

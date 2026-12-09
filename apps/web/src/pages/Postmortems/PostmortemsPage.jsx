@@ -21,7 +21,11 @@ export function PostmortemsPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [creatingFor, setCreatingFor] = useState(null);
 
-  const { data: pmData, isLoading, refetch } = useQuery({
+  const {
+    data: pmData,
+    isLoading,
+    refetch,
+  } = useQuery({
     queryKey: ['postmortems', statusFilter],
     queryFn: async () => {
       const res = await postmortemsApi.list(statusFilter ? { status: statusFilter } : {});
@@ -76,7 +80,8 @@ export function PostmortemsPage() {
             Postmortems & Learning
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Blameless incident reviews, 5 Whys root cause analysis, and tracked follow-up action items.
+            Blameless incident reviews, 5 Whys root cause analysis, and tracked follow-up action
+            items.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -127,7 +132,8 @@ export function PostmortemsPage() {
                     </Link>
                   </div>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    {inc.serviceName || 'Unknown service'} • {new Date(inc.createdAt).toLocaleDateString()}
+                    {inc.serviceName || 'Unknown service'} •{' '}
+                    {new Date(inc.createdAt).toLocaleDateString()}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -168,7 +174,8 @@ export function PostmortemsPage() {
             No postmortems found yet.
           </p>
           <p className="text-xs text-slate-500">
-            Open any SEV1/SEV2 incident and click &ldquo;Create Postmortem&rdquo; to assemble a timeline automatically.
+            Open any SEV1/SEV2 incident and click &ldquo;Create Postmortem&rdquo; to assemble a
+            timeline automatically.
           </p>
         </div>
       ) : (

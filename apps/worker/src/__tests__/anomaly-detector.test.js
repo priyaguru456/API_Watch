@@ -233,9 +233,9 @@ describe('Explainable Anomaly Detector & Precision Benchmark', () => {
 
       // Requirement: Precision on synthetic datasets with injected spikes is measured and documented
       expect(benchmark.precision).toBeGreaterThanOrEqual(0.95); // >= 95% precision
-      expect(benchmark.recall).toBeGreaterThanOrEqual(0.90);    // >= 90% recall
+      expect(benchmark.recall).toBeGreaterThanOrEqual(0.9); // >= 90% recall
       expect(benchmark.f1Score).toBeGreaterThanOrEqual(0.92);
-      expect(benchmark.falsePositives).toBeLessThanOrEqual(3);  // minimal false alarms
+      expect(benchmark.falsePositives).toBeLessThanOrEqual(3); // minimal false alarms
     });
   });
 });

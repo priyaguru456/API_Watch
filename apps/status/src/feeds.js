@@ -9,10 +9,7 @@ function escapeXml(str = '') {
 
 export function renderRssFeed(payload, baseUrl = 'https://status.apiwatch.dev') {
   const pageUrl = `${baseUrl.replace(/\/+$/, '')}/${encodeURIComponent(payload.slug)}`;
-  const items = [
-    ...(payload.activeAnnouncements || []),
-    ...(payload.resolvedAnnouncements || []),
-  ]
+  const items = [...(payload.activeAnnouncements || []), ...(payload.resolvedAnnouncements || [])]
     .sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt))
     .slice(0, 30);
 
@@ -45,10 +42,7 @@ ${itemsXml}
 
 export function renderAtomFeed(payload, baseUrl = 'https://status.apiwatch.dev') {
   const pageUrl = `${baseUrl.replace(/\/+$/, '')}/${encodeURIComponent(payload.slug)}`;
-  const items = [
-    ...(payload.activeAnnouncements || []),
-    ...(payload.resolvedAnnouncements || []),
-  ]
+  const items = [...(payload.activeAnnouncements || []), ...(payload.resolvedAnnouncements || [])]
     .sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt))
     .slice(0, 30);
 

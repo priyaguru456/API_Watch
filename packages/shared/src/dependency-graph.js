@@ -64,7 +64,14 @@ function buildAdjacency(services, dependencies) {
     incoming.get(dep.toServiceId).push(dep);
   }
 
-  return { serviceMap, outgoing, incoming, validDeps: sortedDeps.filter((d) => serviceMap.has(d.fromServiceId) && serviceMap.has(d.toServiceId)) };
+  return {
+    serviceMap,
+    outgoing,
+    incoming,
+    validDeps: sortedDeps.filter(
+      (d) => serviceMap.has(d.fromServiceId) && serviceMap.has(d.toServiceId)
+    ),
+  };
 }
 
 /**
@@ -125,7 +132,9 @@ export function detectStronglyConnectedComponents(services, dependencies) {
     }
   }
 
-  const cycles = sccs.filter((scc) => scc.length > 1 || (scc.length === 1 && selfLoops.has(scc[0])));
+  const cycles = sccs.filter(
+    (scc) => scc.length > 1 || (scc.length === 1 && selfLoops.has(scc[0]))
+  );
 
   return {
     sccs,
@@ -265,8 +274,7 @@ export function computeBlastRadius(targetServiceId, services, dependencies) {
 
       const nextDepth = current.depth + 1;
       const edgeStrength = edge.strength || 'HARD';
-      const nextStrength =
-        current.strength === 'HARD' && edgeStrength === 'HARD' ? 'HARD' : 'SOFT';
+      const nextStrength = current.strength === 'HARD' && edgeStrength === 'HARD' ? 'HARD' : 'SOFT';
 
       const upstreamService = serviceMap.get(upstreamId);
       const nextPath = [
@@ -375,7 +383,8 @@ export function findDependencyPaths(
           serviceId: id,
           name: serviceMap.get(id)?.name || id,
           status: serviceMap.get(id)?.status || 'OPERATIONAL',
-          effectiveStatus: serviceMap.get(id)?.effectiveStatus || serviceMap.get(id)?.status || 'OPERATIONAL',
+          effectiveStatus:
+            serviceMap.get(id)?.effectiveStatus || serviceMap.get(id)?.status || 'OPERATIONAL',
         })),
         edges: edgeAcc,
         strength: strengthAcc,
@@ -517,14 +526,15 @@ export function detectCriticalPathsAndSpofs(services, dependencies) {
         const depEdges = outgoing.get(edge.fromServiceId) || [];
         const sameTypeAlternatives = depEdges.filter(
           (other) =>
-            other.toServiceId !== serviceId &&
-            other.type === edge.type &&
-            other.strength === 'SOFT'
+            other.toServiceId !== serviceId && other.type === edge.type && other.strength === 'SOFT'
         );
         return sameTypeAlternatives.length === 0;
       });
 
-      if (dependentsWithoutRedundancy.length >= 1 && (directDependents.length >= 2 || blast.hardImpactedCount >= 2)) {
+      if (
+        dependentsWithoutRedundancy.length >= 1 &&
+        (directDependents.length >= 2 || blast.hardImpactedCount >= 2)
+      ) {
         spofs.push({
           serviceId,
           name: svc.name,
@@ -639,7 +649,10 @@ export function propagateHealth(services, dependencies) {
 
       const prevSignature = `${current.effectiveStatus}:${current.causes.length}`;
       const nextSignature = `${nextEffective}:${nextCauses.length}`;
-      if (prevSignature !== nextSignature || JSON.stringify(current.causes) !== JSON.stringify(nextCauses)) {
+      if (
+        prevSignature !== nextSignature ||
+        JSON.stringify(current.causes) !== JSON.stringify(nextCauses)
+      ) {
         current.effectiveStatus = nextEffective;
         current.causes = nextCauses;
         changed = true;

@@ -60,7 +60,10 @@ export function createProbeRouter({ db = prisma } = {}) {
       // Enrich with active probe counts
       const enriched = regions.map((r) => {
         const activeProbes = (r.probes || []).filter(
-          (p) => p.status === 'ONLINE' && p.lastHeartbeat && (Date.now() - new Date(p.lastHeartbeat).getTime()) < 60000
+          (p) =>
+            p.status === 'ONLINE' &&
+            p.lastHeartbeat &&
+            Date.now() - new Date(p.lastHeartbeat).getTime() < 60000
         ).length;
 
         return {
@@ -75,7 +78,8 @@ export function createProbeRouter({ db = prisma } = {}) {
           isEnabled: r.isEnabled,
           totalProbes: (r.probes || []).length,
           activeProbes,
-          status: activeProbes > 0 ? 'HEALTHY' : (r.probes || []).length > 0 ? 'DEGRADED' : 'UNKNOWN',
+          status:
+            activeProbes > 0 ? 'HEALTHY' : (r.probes || []).length > 0 ? 'DEGRADED' : 'UNKNOWN',
         };
       });
 
@@ -212,7 +216,7 @@ export function createProbeRouter({ db = prisma } = {}) {
       const now = Date.now();
       const enriched = probes.map((p) => {
         const lastHb = p.lastHeartbeat ? new Date(p.lastHeartbeat).getTime() : 0;
-        const isFresh = (now - lastHb) < 60000;
+        const isFresh = now - lastHb < 60000;
         const status = isFresh ? p.status : 'OFFLINE';
 
         return {
@@ -241,7 +245,16 @@ export function createProbeRouter({ db = prisma } = {}) {
   router.post('/heartbeat', requireProbeTokenAuth(), async (req, res, next) => {
     try {
       const parsed = probeHeartbeatSchema.parse(req.body);
-      const { probeId, regionCode, status, activeJobs, completedJobs, failedJobs, uptimeSeconds, metadata } = parsed;
+      const {
+        probeId,
+        regionCode,
+        status,
+        activeJobs,
+        completedJobs,
+        failedJobs,
+        uptimeSeconds,
+        metadata,
+      } = parsed;
 
       // Verify probe matches token claims
       if (req.probe.probeId && req.probe.probeId !== probeId) {

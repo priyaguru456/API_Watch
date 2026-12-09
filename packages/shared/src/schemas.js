@@ -201,16 +201,30 @@ export const createServiceSchema = z.object({
   url: z.string().url('Must be a valid HTTP or HTTPS URL'),
   method: httpMethodSchema.default('GET'),
   headers: z.record(z.any()).optional().default({}),
-  query: z.union([z.record(z.any()), z.string()]).optional().nullable(),
+  query: z
+    .union([z.record(z.any()), z.string()])
+    .optional()
+    .nullable(),
   body: z.unknown().optional().nullable(),
   authType: authTypeSchema.default('none'),
-  credentials: z.union([z.string(), z.record(z.any())]).optional().nullable(),
+  credentials: z
+    .union([z.string(), z.record(z.any())])
+    .optional()
+    .nullable(),
   expectedStatus: z.coerce.number().int().min(100).max(599).default(200),
   timeout: z.coerce.number().int().min(1).max(120).default(30),
   interval: z.coerce.number().int().min(1).max(86400).default(60),
   retries: z.coerce.number().int().min(0).max(10).default(0),
   tags: z
-    .union([z.array(z.string().trim()), z.string().transform((s) => s.split(',').map((t) => t.trim()).filter(Boolean))])
+    .union([
+      z.array(z.string().trim()),
+      z.string().transform((s) =>
+        s
+          .split(',')
+          .map((t) => t.trim())
+          .filter(Boolean)
+      ),
+    ])
     .default([]),
   owner: z.string().trim().max(100).optional().nullable(),
   team: z.string().trim().max(100).optional().nullable(),
@@ -223,15 +237,17 @@ export const createServiceSchema = z.object({
   failureThreshold: z.coerce.number().int().min(1).max(20).default(3),
   successThreshold: z.coerce.number().int().min(1).max(20).default(2),
   quorumCount: z.coerce.number().int().min(1).max(10).default(1),
-  checkType: z.enum([
-    'HTTP',
-    'HTTPS',
-    'SSL_CERT',
-    'DNS_RESOLUTION',
-    'TCP_CONNECT',
-    'REDIRECT_VALIDATION',
-    'SECURITY_HEADERS',
-  ]).default('HTTP'),
+  checkType: z
+    .enum([
+      'HTTP',
+      'HTTPS',
+      'SSL_CERT',
+      'DNS_RESOLUTION',
+      'TCP_CONNECT',
+      'REDIRECT_VALIDATION',
+      'SECURITY_HEADERS',
+    ])
+    .default('HTTP'),
   checkConfig: z.record(z.any()).optional().default({}),
   assertions: z.array(z.record(z.any())).optional().default([]),
 });
@@ -358,7 +374,15 @@ export const serviceQuerySchema = z.object({
   criticality: criticalitySchema.optional(),
   tag: z.string().trim().optional(),
   tags: z
-    .union([z.string().transform((s) => s.split(',').map((t) => t.trim()).filter(Boolean)), z.array(z.string().trim())])
+    .union([
+      z.string().transform((s) =>
+        s
+          .split(',')
+          .map((t) => t.trim())
+          .filter(Boolean)
+      ),
+      z.array(z.string().trim()),
+    ])
     .optional(),
   team: z.string().trim().optional(),
   owner: z.string().trim().optional(),
@@ -450,7 +474,10 @@ export const onCallRotationSchema = z.object({
   name: z.string().min(1).max(100),
   type: z.enum(['DAILY', 'WEEKLY', 'CUSTOM']).default('WEEKLY'),
   userIds: z.array(z.string()).min(1, 'At least one user is required in rotation'),
-  handoffTime: z.string().regex(/^\d{2}:\d{2}$/).default('09:00'),
+  handoffTime: z
+    .string()
+    .regex(/^\d{2}:\d{2}$/)
+    .default('09:00'),
   startDate: z
     .string()
     .datetime({ offset: true })
@@ -468,16 +495,28 @@ export const updateOnCallScheduleSchema = createOnCallScheduleSchema.partial();
 
 export const createOnCallOverrideSchema = z.object({
   userId: z.string().min(1),
-  startTime: z.string().datetime({ offset: true }).or(z.string().regex(/^\d{4}-\d{2}-\d{2}/)),
-  endTime: z.string().datetime({ offset: true }).or(z.string().regex(/^\d{4}-\d{2}-\d{2}/)),
+  startTime: z
+    .string()
+    .datetime({ offset: true })
+    .or(z.string().regex(/^\d{4}-\d{2}-\d{2}/)),
+  endTime: z
+    .string()
+    .datetime({ offset: true })
+    .or(z.string().regex(/^\d{4}-\d{2}-\d{2}/)),
 });
 
 // Maintenance Window Schemas
 export const createMaintenanceWindowSchema = z.object({
   name: z.string().min(1).max(100),
   serviceIds: z.array(z.string().uuid()).default([]),
-  startTime: z.string().datetime({ offset: true }).or(z.string().regex(/^\d{4}-\d{2}-\d{2}/)),
-  endTime: z.string().datetime({ offset: true }).or(z.string().regex(/^\d{4}-\d{2}-\d{2}/)),
+  startTime: z
+    .string()
+    .datetime({ offset: true })
+    .or(z.string().regex(/^\d{4}-\d{2}-\d{2}/)),
+  endTime: z
+    .string()
+    .datetime({ offset: true })
+    .or(z.string().regex(/^\d{4}-\d{2}-\d{2}/)),
   suppressAlerts: z.boolean().default(true),
   repeatCron: z.string().optional().nullable(),
 });
@@ -763,8 +802,16 @@ export const generateSlaReportSchema = z.object({
   sloId: z.string().uuid().optional().nullable(),
   title: z.string().min(1).max(100).optional(),
   period: z.string().default('30d'),
-  startDate: z.string().datetime({ offset: true }).or(z.string().regex(/^\d{4}-\d{2}-\d{2}/)).optional(),
-  endDate: z.string().datetime({ offset: true }).or(z.string().regex(/^\d{4}-\d{2}-\d{2}/)).optional(),
+  startDate: z
+    .string()
+    .datetime({ offset: true })
+    .or(z.string().regex(/^\d{4}-\d{2}-\d{2}/))
+    .optional(),
+  endDate: z
+    .string()
+    .datetime({ offset: true })
+    .or(z.string().regex(/^\d{4}-\d{2}-\d{2}/))
+    .optional(),
 });
 
 export const slaReportQuerySchema = z.object({
@@ -797,8 +844,16 @@ export const anomalyEventQuerySchema = z.object({
   deviationType: z.string().optional(),
   severity: z.enum(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW']).optional(),
   feedback: z.enum(['useful', 'noise']).optional(),
-  startDate: z.string().datetime({ offset: true }).or(z.string().regex(/^\d{4}-\d{2}-\d{2}/)).optional(),
-  endDate: z.string().datetime({ offset: true }).or(z.string().regex(/^\d{4}-\d{2}-\d{2}/)).optional(),
+  startDate: z
+    .string()
+    .datetime({ offset: true })
+    .or(z.string().regex(/^\d{4}-\d{2}-\d{2}/))
+    .optional(),
+  endDate: z
+    .string()
+    .datetime({ offset: true })
+    .or(z.string().regex(/^\d{4}-\d{2}-\d{2}/))
+    .optional(),
 });
 
 export const anomalyFeedbackSchema = z.object({
@@ -836,8 +891,14 @@ export const subscriberTypeSchema = z.enum(['EMAIL', 'WEBHOOK']);
 export const statusPageBrandingSchema = z.object({
   logoUrl: z.string().url().optional().nullable().or(z.literal('')),
   faviconUrl: z.string().url().optional().nullable().or(z.literal('')),
-  primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#4f46e5'),
-  accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#10b981'),
+  primaryColor: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .default('#4f46e5'),
+  accentColor: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .default('#10b981'),
   headerText: z.string().max(200).optional().nullable(),
   footerText: z.string().max(200).optional().nullable(),
   theme: z.enum(['light', 'dark', 'auto']).default('auto'),
@@ -884,13 +945,15 @@ export const createStatusPageComponentSchema = z.object({
 export const updateStatusPageComponentSchema = createStatusPageComponentSchema.partial();
 
 export const reorderStatusPageComponentsSchema = z.object({
-  items: z.array(
-    z.object({
-      id: z.string().uuid(),
-      order: z.coerce.number().int().min(0),
-      groupId: z.string().uuid().optional().nullable(),
-    })
-  ).min(1),
+  items: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        order: z.coerce.number().int().min(0),
+        groupId: z.string().uuid().optional().nullable(),
+      })
+    )
+    .min(1),
 });
 
 export const createStatusPageAnnouncementSchema = z.object({
@@ -899,8 +962,18 @@ export const createStatusPageAnnouncementSchema = z.object({
   status: announcementStatusSchema.default('INVESTIGATING'),
   severity: announcementSeveritySchema.default('MINOR'),
   initialMessage: z.string().min(1, 'Initial update message is required'),
-  scheduledStart: z.string().datetime({ offset: true }).or(z.string().regex(/^\d{4}-\d{2}-\d{2}/)).optional().nullable(),
-  scheduledEnd: z.string().datetime({ offset: true }).or(z.string().regex(/^\d{4}-\d{2}-\d{2}/)).optional().nullable(),
+  scheduledStart: z
+    .string()
+    .datetime({ offset: true })
+    .or(z.string().regex(/^\d{4}-\d{2}-\d{2}/))
+    .optional()
+    .nullable(),
+  scheduledEnd: z
+    .string()
+    .datetime({ offset: true })
+    .or(z.string().regex(/^\d{4}-\d{2}-\d{2}/))
+    .optional()
+    .nullable(),
   affectedComponentIds: z.array(z.string().uuid()).default([]),
 });
 
@@ -979,7 +1052,14 @@ export const bulkImportDependenciesSchema = z.object({
 
 // Deployment Tracking, Change Correlation & DORA Schemas
 export const deploymentStatusSchema = z.enum(['STARTED', 'SUCCEEDED', 'FAILED', 'ROLLED_BACK']);
-export const deploymentSourceSchema = z.enum(['GITHUB', 'GITLAB', 'JENKINS', 'VERCEL', 'MANUAL', 'API']);
+export const deploymentSourceSchema = z.enum([
+  'GITHUB',
+  'GITLAB',
+  'JENKINS',
+  'VERCEL',
+  'MANUAL',
+  'API',
+]);
 export const deploymentEnvironmentSchema = z.enum(['dev', 'test', 'staging', 'prod', 'preview']);
 
 export const createDeploymentSchema = z.object({

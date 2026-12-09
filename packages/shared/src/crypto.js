@@ -84,10 +84,20 @@ export function hashToken(token) {
  * @param {string} [secret]
  * @returns {string}
  */
-export function generateProbeToken(payload, secret = process.env.PROBE_SECRET || process.env.JWT_SECRET || 'apiwatch-probe-secure-secret-key-32') {
+export function generateProbeToken(
+  payload,
+  secret = process.env.PROBE_SECRET ||
+    process.env.JWT_SECRET ||
+    'apiwatch-probe-secure-secret-key-32'
+) {
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'PROBE' })).toString('base64url');
-  const body = Buffer.from(JSON.stringify({ ...payload, iat: Math.floor(Date.now() / 1000) })).toString('base64url');
-  const signature = crypto.createHmac('sha256', secret).update(`${header}.${body}`).digest('base64url');
+  const body = Buffer.from(
+    JSON.stringify({ ...payload, iat: Math.floor(Date.now() / 1000) })
+  ).toString('base64url');
+  const signature = crypto
+    .createHmac('sha256', secret)
+    .update(`${header}.${body}`)
+    .digest('base64url');
   return `${header}.${body}.${signature}`;
 }
 
@@ -98,7 +108,12 @@ export function generateProbeToken(payload, secret = process.env.PROBE_SECRET ||
  * @param {string} [secret]
  * @returns {object}
  */
-export function verifyProbeToken(token, secret = process.env.PROBE_SECRET || process.env.JWT_SECRET || 'apiwatch-probe-secure-secret-key-32') {
+export function verifyProbeToken(
+  token,
+  secret = process.env.PROBE_SECRET ||
+    process.env.JWT_SECRET ||
+    'apiwatch-probe-secure-secret-key-32'
+) {
   if (!token || typeof token !== 'string') {
     throw new Error('Missing or invalid probe token');
   }
@@ -107,8 +122,14 @@ export function verifyProbeToken(token, secret = process.env.PROBE_SECRET || pro
     throw new Error('Invalid probe token format');
   }
   const [header, body, signature] = parts;
-  const expectedSig = crypto.createHmac('sha256', secret).update(`${header}.${body}`).digest('base64url');
-  if (signature.length !== expectedSig.length || !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSig))) {
+  const expectedSig = crypto
+    .createHmac('sha256', secret)
+    .update(`${header}.${body}`)
+    .digest('base64url');
+  if (
+    signature.length !== expectedSig.length ||
+    !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSig))
+  ) {
     throw new Error('Invalid probe token signature');
   }
   return JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));

@@ -176,7 +176,10 @@ export function PostmortemEditorPage() {
     e.preventDefault();
     if (!reviewerIdInput.trim()) return;
     const res = await postmortemsApi.requestReview(postmortemId, [
-      { userId: reviewerIdInput.trim(), userName: reviewerNameInput.trim() || reviewerIdInput.trim() },
+      {
+        userId: reviewerIdInput.trim(),
+        userName: reviewerNameInput.trim() || reviewerIdInput.trim(),
+      },
     ]);
     const updated = res.data?.postmortem || res.postmortem;
     if (updated) hydrate(updated);
@@ -311,7 +314,15 @@ export function PostmortemEditorPage() {
             All Postmortems
           </Link>
           <div className="flex items-center gap-2 flex-wrap">
-            <Badge variant={pm.status === 'PUBLISHED' ? 'success' : pm.status === 'IN_REVIEW' ? 'warning' : 'neutral'}>
+            <Badge
+              variant={
+                pm.status === 'PUBLISHED'
+                  ? 'success'
+                  : pm.status === 'IN_REVIEW'
+                    ? 'warning'
+                    : 'neutral'
+              }
+            >
               {pm.status}
             </Badge>
             {pm.severity && <Badge variant="danger">{pm.severity}</Badge>}
@@ -339,7 +350,11 @@ export function PostmortemEditorPage() {
           </Button>
           {pm.status === 'IN_REVIEW' && (
             <>
-              <Button size="sm" variant="secondary" onClick={() => handleReviewDecision('APPROVED')}>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => handleReviewDecision('APPROVED')}
+              >
                 <UserCheck className="h-3.5 w-3.5 mr-1" />
                 Approve
               </Button>
@@ -388,7 +403,8 @@ export function PostmortemEditorPage() {
           </span>
         </div>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Assume everyone acted with the best information available at the time. Focus on systemic guardrails, observability gaps, and process improvements.
+          Assume everyone acted with the best information available at the time. Focus on systemic
+          guardrails, observability gaps, and process improvements.
         </p>
         {liveBlameWarnings.length > 0 && (
           <div className="space-y-1 pt-1">
@@ -471,14 +487,14 @@ export function PostmortemEditorPage() {
                       onChange={(e) => {
                         const val = e.target.value;
                         setTimeline((prev) =>
-                          prev.map((item, i) => (i === idx ? { ...item, title: val, edited: true } : item))
+                          prev.map((item, i) =>
+                            i === idx ? { ...item, title: val, edited: true } : item
+                          )
                         );
                       }}
                       className="w-full bg-transparent text-xs font-semibold text-slate-900 dark:text-white focus:outline-none"
                     />
-                    {ev.description && (
-                      <p className="text-xs text-slate-500">{ev.description}</p>
-                    )}
+                    {ev.description && <p className="text-xs text-slate-500">{ev.description}</p>}
                   </div>
                   <button
                     onClick={() => handleDeleteTimelineEvent(ev.id)}
@@ -616,19 +632,31 @@ export function PostmortemEditorPage() {
                     <div className="min-w-0">
                       <p
                         className={`text-xs font-semibold ${
-                          item.status === 'DONE' ? 'line-through text-slate-400' : 'text-slate-900 dark:text-white'
+                          item.status === 'DONE'
+                            ? 'line-through text-slate-400'
+                            : 'text-slate-900 dark:text-white'
                         }`}
                       >
                         {item.title}
                       </p>
                       <p className="text-[11px] text-slate-500">
                         {item.ownerName || item.ownerId || 'Unassigned'} • Team: {item.team} •{' '}
-                        {item.dueDate ? `Due ${new Date(item.dueDate).toLocaleDateString()}` : 'No due date'}
+                        {item.dueDate
+                          ? `Due ${new Date(item.dueDate).toLocaleDateString()}`
+                          : 'No due date'}
                       </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <Badge variant={item.priority === 'CRITICAL' ? 'danger' : item.priority === 'HIGH' ? 'warning' : 'neutral'}>
+                    <Badge
+                      variant={
+                        item.priority === 'CRITICAL'
+                          ? 'danger'
+                          : item.priority === 'HIGH'
+                            ? 'warning'
+                            : 'neutral'
+                      }
+                    >
                       {item.priority}
                     </Badge>
                     {item.externalTicketLink && (
@@ -645,7 +673,10 @@ export function PostmortemEditorPage() {
                 </div>
               ))}
             </div>
-            <form onSubmit={handleCreateActionItem} className="grid grid-cols-1 sm:grid-cols-6 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <form
+              onSubmit={handleCreateActionItem}
+              className="grid grid-cols-1 sm:grid-cols-6 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800"
+            >
               <input
                 placeholder="Action item title..."
                 value={aiTitle}
@@ -706,13 +737,24 @@ export function PostmortemEditorPage() {
               {(pm.reviewers || []).map((r) => (
                 <div key={r.id} className="flex items-center justify-between text-xs">
                   <span>{r.userName || r.userId}</span>
-                  <Badge variant={r.status === 'APPROVED' ? 'success' : r.status === 'CHANGES_REQUESTED' ? 'danger' : 'warning'}>
+                  <Badge
+                    variant={
+                      r.status === 'APPROVED'
+                        ? 'success'
+                        : r.status === 'CHANGES_REQUESTED'
+                          ? 'danger'
+                          : 'warning'
+                    }
+                  >
                     {r.status}
                   </Badge>
                 </div>
               ))}
             </div>
-            <form onSubmit={handleRequestReview} className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <form
+              onSubmit={handleRequestReview}
+              className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800"
+            >
               <input
                 placeholder="Reviewer User ID"
                 value={reviewerIdInput}
@@ -739,7 +781,10 @@ export function PostmortemEditorPage() {
             </h2>
             <div className="space-y-2 max-h-60 overflow-y-auto">
               {(pm.comments || []).map((c) => (
-                <div key={c.id} className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-950 text-xs space-y-1">
+                <div
+                  key={c.id}
+                  className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-950 text-xs space-y-1"
+                >
                   <div className="flex items-center justify-between">
                     <span className="font-semibold">{c.authorName || 'Reviewer'}</span>
                     <Badge variant="neutral">{c.section}</Badge>
@@ -748,7 +793,10 @@ export function PostmortemEditorPage() {
                 </div>
               ))}
             </div>
-            <form onSubmit={handleAddComment} className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <form
+              onSubmit={handleAddComment}
+              className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800"
+            >
               <select
                 value={commentSection}
                 onChange={(e) => setCommentSection(e.target.value)}

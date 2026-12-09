@@ -46,7 +46,8 @@ export const COPILOT_TOOL_PERMISSIONS = {
 export const CLAUDE_TOOL_DEFINITIONS = [
   {
     name: 'get_incident',
-    description: 'Fetch redacted incident metadata, timeline events, and comments for an incident in the current organization.',
+    description:
+      'Fetch redacted incident metadata, timeline events, and comments for an incident in the current organization.',
     input_schema: {
       type: 'object',
       properties: { incidentId: { type: 'string' } },
@@ -55,7 +56,8 @@ export const CLAUDE_TOOL_DEFINITIONS = [
   },
   {
     name: 'query_metrics',
-    description: 'Run a parameterized analytics query for latency (p95, p99, avg), errorRate, or availability over a time window with optional previous-period comparison.',
+    description:
+      'Run a parameterized analytics query for latency (p95, p99, avg), errorRate, or availability over a time window with optional previous-period comparison.',
     input_schema: {
       type: 'object',
       properties: {
@@ -69,7 +71,8 @@ export const CLAUDE_TOOL_DEFINITIONS = [
   },
   {
     name: 'search_logs',
-    description: 'Search recent failing check logs, incident events, and security events in the current organization.',
+    description:
+      'Search recent failing check logs, incident events, and security events in the current organization.',
     input_schema: {
       type: 'object',
       properties: {
@@ -92,7 +95,8 @@ export const CLAUDE_TOOL_DEFINITIONS = [
   },
   {
     name: 'get_dependencies',
-    description: 'Get upstream and downstream service dependencies and impact analysis for a service.',
+    description:
+      'Get upstream and downstream service dependencies and impact analysis for a service.',
     input_schema: {
       type: 'object',
       properties: { serviceId: { type: 'string' } },
@@ -217,10 +221,13 @@ export async function executeCopilotTool({
       const avgVal = (rows) => {
         if (!rows.length) return null;
         if (args.metric === 'errorRate') {
-          const val = rows.reduce((s, r) => s + (100 - Number(r.successRate ?? 100)), 0) / rows.length;
+          const val =
+            rows.reduce((s, r) => s + (100 - Number(r.successRate ?? 100)), 0) / rows.length;
           return Number(val.toFixed(2));
         }
-        return Number((rows.reduce((s, r) => s + (Number(r[field]) || 0), 0) / rows.length).toFixed(2));
+        return Number(
+          (rows.reduce((s, r) => s + (Number(r[field]) || 0), 0) / rows.length).toFixed(2)
+        );
       };
 
       const currentValue = avgVal(currentRows);
@@ -253,7 +260,8 @@ export async function executeCopilotTool({
       const needle = (args.query || '').toLowerCase();
       const matched = checks
         .filter((c) => {
-          if (c.status === 'UP' && (!c.statusCode || c.statusCode < 400) && !c.errorMessage) return false;
+          if (c.status === 'UP' && (!c.statusCode || c.statusCode < 400) && !c.errorMessage)
+            return false;
           if (!needle) return true;
           return `${c.errorMessage || ''} ${c.statusCode || ''} ${c.status || ''}`
             .toLowerCase()
@@ -265,7 +273,11 @@ export async function executeCopilotTool({
           serviceId: c.serviceId,
           statusCode: c.statusCode,
           checkedAt: c.checkedAt,
-          logBlock: wrapUntrustedDataBlock(c.id, 'check_log', c.errorMessage || `HTTP ${c.statusCode}`),
+          logBlock: wrapUntrustedDataBlock(
+            c.id,
+            'check_log',
+            c.errorMessage || `HTTP ${c.statusCode}`
+          ),
         }));
 
       result = { count: matched.length, entries: matched };
@@ -302,7 +314,12 @@ export async function executeCopilotTool({
           organizationId,
           serviceId: args.serviceId,
         });
-        result = { found: true, serviceId: args.serviceId, serviceName: service.name, ...sanitizeAndRedact(impact) };
+        result = {
+          found: true,
+          serviceId: args.serviceId,
+          serviceName: service.name,
+          ...sanitizeAndRedact(impact),
+        };
       }
     }
   } catch (err) {

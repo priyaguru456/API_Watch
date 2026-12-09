@@ -72,8 +72,13 @@ export function WidgetSettingsDrawer({ widget, queryResult, onChange, onClose })
           }
           if (field.type === 'boolean') {
             return (
-              <label key={field.key} className="flex items-center justify-between py-1 cursor-pointer">
-                <span className="text-xs font-medium text-slate-700 dark:text-slate-300">{field.label}</span>
+              <label
+                key={field.key}
+                className="flex items-center justify-between py-1 cursor-pointer"
+              >
+                <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  {field.label}
+                </span>
                 <input
                   type="checkbox"
                   checked={Boolean(val)}

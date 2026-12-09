@@ -117,7 +117,9 @@ function evaluateAssertion(assertion, { status, latencyMs, headers, bodyText, bo
 
 async function apiRequest(fetchFn, cliConfig, endpoint, { method = 'GET', body, accept } = {}) {
   if (!cliConfig.apiKey) {
-    throw new Error('Not authenticated. Run `apiwatch login --api-key <key>` or set APIWATCH_API_KEY.');
+    throw new Error(
+      'Not authenticated. Run `apiwatch login --api-key <key>` or set APIWATCH_API_KEY.'
+    );
   }
   const url = `${cliConfig.apiUrl}${endpoint}`;
   const headers = {
@@ -132,9 +134,10 @@ async function apiRequest(fetchFn, cliConfig, endpoint, { method = 'GET', body, 
   });
 
   const contentType = res.headers?.get?.('content-type') || '';
-  const payload = contentType.includes('application/json') || contentType.includes('application/problem+json')
-    ? await res.json()
-    : await res.text();
+  const payload =
+    contentType.includes('application/json') || contentType.includes('application/problem+json')
+      ? await res.json()
+      : await res.text();
 
   if (!res.ok) {
     const msg =
@@ -159,7 +162,8 @@ export async function runCli(argv, io = {}) {
   const stderr = io.stderr || process.stderr;
   const env = io.env || process.env;
   const cwd = io.cwd || process.cwd();
-  const confirmFn = io.confirmFn || ((msg) => defaultConfirm(msg, io.stdin || process.stdin, stdout));
+  const confirmFn =
+    io.confirmFn || ((msg) => defaultConfirm(msg, io.stdin || process.stdin, stdout));
 
   const { command, args, flags } = parseArgs(argv);
   const jsonMode = Boolean(flags.json);
@@ -223,7 +227,9 @@ export async function runCli(argv, io = {}) {
         if (jsonMode) {
           writeOut(JSON.stringify({ valid: false, errors: result.errors }, null, 2));
         } else {
-          writeErr(formatValidationErrors(path.basename(filePath), result.errors, { color: useColor }));
+          writeErr(
+            formatValidationErrors(path.basename(filePath), result.errors, { color: useColor })
+          );
         }
         return 1;
       }
@@ -242,7 +248,9 @@ export async function runCli(argv, io = {}) {
         if (jsonMode) {
           writeOut(JSON.stringify({ valid: false, errors: parsed.errors }, null, 2));
         } else {
-          writeErr(formatValidationErrors(path.basename(filePath), parsed.errors, { color: useColor }));
+          writeErr(
+            formatValidationErrors(path.basename(filePath), parsed.errors, { color: useColor })
+          );
         }
         return 1;
       }
@@ -274,7 +282,9 @@ export async function runCli(argv, io = {}) {
         if (jsonMode) {
           writeOut(JSON.stringify({ valid: false, errors: parsed.errors }, null, 2));
         } else {
-          writeErr(formatValidationErrors(path.basename(filePath), parsed.errors, { color: useColor }));
+          writeErr(
+            formatValidationErrors(path.basename(filePath), parsed.errors, { color: useColor })
+          );
         }
         return 1;
       }
@@ -346,7 +356,9 @@ export async function runCli(argv, io = {}) {
         if (jsonMode) {
           writeOut(JSON.stringify({ valid: false, errors: parsed.errors }, null, 2));
         } else {
-          writeErr(formatValidationErrors(path.basename(filePath), parsed.errors, { color: useColor }));
+          writeErr(
+            formatValidationErrors(path.basename(filePath), parsed.errors, { color: useColor })
+          );
         }
         return 1;
       }
@@ -398,11 +410,25 @@ export async function runCli(argv, io = {}) {
           }
 
           if (!passed) allPassed = false;
-          results.push({ key: svc.key, name: svc.name, status, latencyMs, passed, assertionResults });
+          results.push({
+            key: svc.key,
+            name: svc.name,
+            status,
+            latencyMs,
+            passed,
+            assertionResults,
+          });
         } catch (err) {
           allPassed = false;
           error = err.message;
-          results.push({ key: svc.key, name: svc.name, status: 0, latencyMs: Date.now() - start, passed: false, error });
+          results.push({
+            key: svc.key,
+            name: svc.name,
+            status: 0,
+            latencyMs: Date.now() - start,
+            passed: false,
+            error,
+          });
         }
       }
 
@@ -465,7 +491,9 @@ export async function runCli(argv, io = {}) {
     return 1;
   } catch (err) {
     if (jsonMode) {
-      writeOut(JSON.stringify({ error: err.message, details: err.payload?.details || undefined }, null, 2));
+      writeOut(
+        JSON.stringify({ error: err.message, details: err.payload?.details || undefined }, null, 2)
+      );
     } else {
       writeErr(c.red(`Error: ${err.message}`));
     }

@@ -45,7 +45,9 @@ const scrubbingRuleSchema = z.object({
 
 function parseTimeRange(req) {
   const now = new Date();
-  const from = req.query.from ? new Date(String(req.query.from)) : new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const from = req.query.from
+    ? new Date(String(req.query.from))
+    : new Date(now.getTime() - 24 * 60 * 60 * 1000);
   const to = req.query.to ? new Date(String(req.query.to)) : now;
   return {
     from: Number.isNaN(from.getTime()) ? new Date(now.getTime() - 24 * 60 * 60 * 1000) : from,
@@ -120,7 +122,10 @@ export function createTelemetryRouter({ db = prisma, redis = null } = {}) {
   }
 
   // Helper: fetch spans for org + time window + AST
-  async function queryOrgSpans(organizationId, { q = '', service, status, minDurationMs, from, to }) {
+  async function queryOrgSpans(
+    organizationId,
+    { q = '', service, status, minDurationMs, from, to }
+  ) {
     const ast = parseQueryToAst(q);
     compileAstToSql(ast, { table: 'spans', startParamIndex: 4 });
 
@@ -268,7 +273,9 @@ export function createTelemetryRouter({ db = prisma, redis = null } = {}) {
 
   router.get('/scrubbing-rules', requireAuth, resolveOrg, async (req, res, next) => {
     try {
-      const rules = await db.scrubbingRule.findMany({ where: { organizationId: req.organizationId } });
+      const rules = await db.scrubbingRule.findMany({
+        where: { organizationId: req.organizationId },
+      });
       res.status(200).json({ success: true, rules });
     } catch (err) {
       next(err);
@@ -358,7 +365,11 @@ export function createTelemetryRouter({ db = prisma, redis = null } = {}) {
       }
 
       res.setHeader('Content-Disposition', 'attachment; filename="apiwatch-logs.json"');
-      return res.status(200).json({ exportedAt: new Date().toISOString(), count: result.items.length, logs: result.items });
+      return res.status(200).json({
+        exportedAt: new Date().toISOString(),
+        count: result.items.length,
+        logs: result.items,
+      });
     } catch (err) {
       if (err instanceof QuerySyntaxError) {
         return res.status(400).json({ error: err.message });
@@ -404,7 +415,9 @@ export function createTelemetryRouter({ db = prisma, redis = null } = {}) {
         'X-Accel-Buffering': 'no',
       });
 
-      res.write(`event: connected\ndata: ${JSON.stringify({ connected: true, organizationId: orgId, query: q })}\n\n`);
+      res.write(
+        `event: connected\ndata: ${JSON.stringify({ connected: true, organizationId: orgId, query: q })}\n\n`
+      );
 
       const heartbeat = setInterval(() => {
         try {
@@ -603,7 +616,9 @@ export function createTelemetryRouter({ db = prisma, redis = null } = {}) {
       // Feed D2 ServiceDependency table for matching org services
       let syncedCount = 0;
       if (db.service?.findMany && db.serviceDependency?.upsert) {
-        const services = await db.service.findMany({ where: { organizationId: req.organizationId } });
+        const services = await db.service.findMany({
+          where: { organizationId: req.organizationId },
+        });
         const svcByName = new Map(services.map((s) => [s.name.toLowerCase(), s]));
         for (const edge of edges) {
           const fromSvc = svcByName.get(edge.fromServiceName.toLowerCase());

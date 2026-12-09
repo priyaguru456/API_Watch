@@ -8,7 +8,12 @@ import { resolveSlackUserIdentity } from './slack-identity.service.js';
 async function getActiveSlackIntegration({ db, organizationId, integrationId = null }) {
   if (integrationId) {
     const found = await db.integration.findUnique({ where: { id: integrationId } });
-    if (found && found.organizationId === organizationId && found.provider === 'SLACK' && found.status === 'CONNECTED') {
+    if (
+      found &&
+      found.organizationId === organizationId &&
+      found.provider === 'SLACK' &&
+      found.status === 'CONNECTED'
+    ) {
       return found;
     }
   }
@@ -28,7 +33,14 @@ async function decryptBotToken({ db, vault, organizationId, integration }) {
   return parsed?.accessToken || null;
 }
 
-async function recordSlackDeliveryFailure({ db, organizationId, incidentId, channelId, error, dedupeKey }) {
+async function recordSlackDeliveryFailure({
+  db,
+  organizationId,
+  incidentId,
+  channelId,
+  error,
+  dedupeKey,
+}) {
   try {
     if (!db?.notificationDelivery?.create) return;
     await db.notificationDelivery.create({
@@ -78,13 +90,17 @@ export async function postOrUpdateIncidentAlert({
 
   let assigneeName = null;
   if (incident.assignedTo) {
-    const assignee = await db.user.findUnique({ where: { id: incident.assignedTo } }).catch(() => null);
+    const assignee = await db.user
+      .findUnique({ where: { id: incident.assignedTo } })
+      .catch(() => null);
     assigneeName = assignee?.name || assignee?.email || incident.assignedTo;
   }
 
   const resolvedService =
     service ||
-    (incident.serviceId ? await db.service.findUnique({ where: { id: incident.serviceId } }).catch(() => null) : null);
+    (incident.serviceId
+      ? await db.service.findUnique({ where: { id: incident.serviceId } }).catch(() => null)
+      : null);
 
   const payload = buildIncidentSlackBlocks({
     incident,
@@ -97,7 +113,8 @@ export async function postOrUpdateIncidentAlert({
     where: { incidentId: incident.id },
   });
 
-  const targetChannel = existingThread?.channelId || channelId || activeIntegration.config?.channelId;
+  const targetChannel =
+    existingThread?.channelId || channelId || activeIntegration.config?.channelId;
   if (!targetChannel) return { synced: false, reason: 'NO_CHANNEL_ID' };
 
   try {
@@ -407,7 +424,9 @@ export async function createWarRoomForIncident({
   });
   if (!token) return { created: false, reason: 'NO_BOT_TOKEN' };
 
-  const code = formatIncidentCode(incident).toLowerCase().replace(/[^a-z0-9-_]/g, '');
+  const code = formatIncidentCode(incident)
+    .toLowerCase()
+    .replace(/[^a-z0-9-_]/g, '');
   const channelName = `war-${code}-${Date.now().toString(36).slice(-4)}`.slice(0, 80);
 
   const created = await callSlackApi({

@@ -59,9 +59,7 @@ export function paginateWithCursor(items, { cursor, limit = 20 } = {}) {
   const hasMore = startIndex + safeLimit < items.length;
   const lastItem = slice[slice.length - 1];
   const nextCursor =
-    hasMore && lastItem
-      ? encodeCursor({ id: lastItem.id, offset: startIndex + safeLimit })
-      : null;
+    hasMore && lastItem ? encodeCursor({ id: lastItem.id, offset: startIndex + safeLimit }) : null;
 
   return {
     data: slice,

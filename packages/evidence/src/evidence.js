@@ -97,4 +97,3 @@ export function verifyEvidenceProof({ data, proof }) {
     .digest('hex');
   return calculated === proof.evidenceHash;
 }
-

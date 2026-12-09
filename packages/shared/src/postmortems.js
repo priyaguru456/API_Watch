@@ -237,8 +237,7 @@ export function computeServiceReliabilityScore({
     )
   );
 
-  const grade =
-    RELIABILITY_SCORE_FORMULA.grades.find((g) => total >= g.min)?.grade || 'F';
+  const grade = RELIABILITY_SCORE_FORMULA.grades.find((g) => total >= g.min)?.grade || 'F';
 
   return {
     score: total,
@@ -305,12 +304,7 @@ const STOP_WORDS = new Set([
  * @returns {string}
  */
 export function extractErrorSignature(incident) {
-  const raw = [
-    incident.errorSignature,
-    incident.title,
-    incident.rootCause,
-    incident.description,
-  ]
+  const raw = [incident.errorSignature, incident.title, incident.rootCause, incident.description]
     .filter(Boolean)
     .join(' ');
 

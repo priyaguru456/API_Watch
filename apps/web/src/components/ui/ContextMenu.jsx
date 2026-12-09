@@ -15,7 +15,9 @@ export function ContextMenu({ open, x, y, items = [], onClose }) {
         onClose?.();
       } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
-        const buttons = Array.from(menuRef.current?.querySelectorAll('button:not(:disabled)') || []);
+        const buttons = Array.from(
+          menuRef.current?.querySelectorAll('button:not(:disabled)') || []
+        );
         if (!buttons.length) return;
         const idx = buttons.indexOf(document.activeElement);
         const nextIdx =
@@ -45,7 +47,10 @@ export function ContextMenu({ open, x, y, items = [], onClose }) {
   if (!open || items.length === 0) return null;
 
   const clampedX = Math.min(x, (typeof window !== 'undefined' ? window.innerWidth : 1200) - 210);
-  const clampedY = Math.min(y, (typeof window !== 'undefined' ? window.innerHeight : 800) - items.length * 38 - 16);
+  const clampedY = Math.min(
+    y,
+    (typeof window !== 'undefined' ? window.innerHeight : 800) - items.length * 38 - 16
+  );
 
   return (
     <div
@@ -57,7 +62,10 @@ export function ContextMenu({ open, x, y, items = [], onClose }) {
     >
       {items.map((item, idx) =>
         item.divider ? (
-          <div key={`div-${idx}`} className="my-1 border-t border-slate-200 dark:border-slate-800" />
+          <div
+            key={`div-${idx}`}
+            className="my-1 border-t border-slate-200 dark:border-slate-800"
+          />
         ) : (
           <button
             key={item.label}

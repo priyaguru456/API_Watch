@@ -300,7 +300,8 @@ export function DependencyMapPage() {
       const nodeToCluster = new Map();
 
       for (const n of rawNodes) {
-        const key = n.serviceGroupId && groupById.has(n.serviceGroupId) ? `group:${n.serviceGroupId}` : n.id;
+        const key =
+          n.serviceGroupId && groupById.has(n.serviceGroupId) ? `group:${n.serviceGroupId}` : n.id;
         nodeToCluster.set(n.id, key);
         if (!servicesByCluster.has(key)) servicesByCluster.set(key, []);
         servicesByCluster.get(key).push(n);
@@ -315,8 +316,8 @@ export function DependencyMapPage() {
           const worstStatus = statuses.includes('DOWN')
             ? 'DOWN'
             : statuses.includes('DEGRADED')
-            ? 'DEGRADED'
-            : 'OPERATIONAL';
+              ? 'DEGRADED'
+              : 'OPERATIONAL';
 
           nodes.push({
             id: key,
@@ -376,7 +377,8 @@ export function DependencyMapPage() {
     }
 
     const nodes = rawNodes.map((n) => {
-      const matchesSearch = !query || n.name.toLowerCase().includes(query) || n.url?.toLowerCase().includes(query);
+      const matchesSearch =
+        !query || n.name.toLowerCase().includes(query) || n.url?.toLowerCase().includes(query);
       const matchesBlast = !highlightBlast || highlightedSet.size === 0 || highlightedSet.has(n.id);
       return {
         id: n.id,
@@ -394,9 +396,7 @@ export function DependencyMapPage() {
 
     const edges = rawEdges.map((e) => {
       const isBlastEdge =
-        highlightBlast &&
-        highlightedSet.has(e.fromServiceId) &&
-        highlightedSet.has(e.toServiceId);
+        highlightBlast && highlightedSet.has(e.fromServiceId) && highlightedSet.has(e.toServiceId);
       const isHard = e.strength === 'HARD';
       return {
         id: e.id,
@@ -506,7 +506,8 @@ export function DependencyMapPage() {
             Service Dependency Map & Blast Radius
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Trace health propagation, single points of failure, probable outage origins, and time-travel snapshots.
+            Trace health propagation, single points of failure, probable outage origins, and
+            time-travel snapshots.
           </p>
         </div>
 
@@ -599,7 +600,9 @@ export function DependencyMapPage() {
               <span className="font-bold text-red-800 dark:text-red-300">
                 Probable Origin Detected: {probableOrigin.serviceName}
               </span>
-              <span className="text-red-700 dark:text-red-400 ml-2">{probableOrigin.reasoning}</span>
+              <span className="text-red-700 dark:text-red-400 ml-2">
+                {probableOrigin.reasoning}
+              </span>
             </div>
           </div>
           <Button
@@ -619,7 +622,8 @@ export function DependencyMapPage() {
         <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>
-            {graphData.analysis.cycles.length} dependency cycle(s) detected via strongly connected components.
+            {graphData.analysis.cycles.length} dependency cycle(s) detected via strongly connected
+            components.
           </span>
         </div>
       )}
@@ -716,7 +720,8 @@ export function DependencyMapPage() {
                     {selectedNode.name}
                   </h3>
                   <p className="text-[11px] text-slate-500">
-                    {selectedNode.environment} · {selectedNode.criticality} · Layer {selectedNode.layer}
+                    {selectedNode.environment} · {selectedNode.criticality} · Layer{' '}
+                    {selectedNode.layer}
                   </p>
                 </div>
                 <button
@@ -749,8 +754,8 @@ export function DependencyMapPage() {
                       key={idx}
                       className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-[11px]"
                     >
-                      <span className="font-semibold">{c.serviceName}</span> ({c.strength} {c.type}) is{' '}
-                      <span className="font-bold">{c.dependencyEffectiveStatus}</span>
+                      <span className="font-semibold">{c.serviceName}</span> ({c.strength} {c.type})
+                      is <span className="font-bold">{c.dependencyEffectiveStatus}</span>
                     </div>
                   ))}
                 </div>
@@ -770,7 +775,9 @@ export function DependencyMapPage() {
                       to={`/incidents/${inc.id}`}
                       className="block p-2 rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50/70 dark:bg-red-950/30 text-xs hover:bg-red-100/70"
                     >
-                      <div className="font-semibold text-red-700 dark:text-red-300">{inc.title}</div>
+                      <div className="font-semibold text-red-700 dark:text-red-300">
+                        {inc.title}
+                      </div>
                       <div className="text-[10px] text-red-600 dark:text-red-400">
                         {inc.severity} · {inc.status}
                       </div>
@@ -900,14 +907,17 @@ export function DependencyMapPage() {
                       }}
                       className="w-full text-left p-2 rounded-lg bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-900/50 text-[11px] hover:bg-purple-100"
                     >
-                      <div className="font-bold text-purple-900 dark:text-purple-200">{spof.name}</div>
+                      <div className="font-bold text-purple-900 dark:text-purple-200">
+                        {spof.name}
+                      </div>
                       <div className="text-purple-700 dark:text-purple-400">{spof.reason}</div>
                     </button>
                   ))}
                 </div>
               )}
               <p className="text-[11px] text-slate-400 pt-2">
-                Click any node to inspect blast radius and incidents, click an edge for details, or drag from a node handle to add a dependency.
+                Click any node to inspect blast radius and incidents, click an edge for details, or
+                drag from a node handle to add a dependency.
               </p>
             </div>
           )}
@@ -992,7 +1002,12 @@ export function DependencyMapPage() {
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="ghost" size="sm" onClick={() => setShowAddModal(false)}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowAddModal(false)}
+              >
                 Cancel
               </Button>
               <Button type="submit" variant="primary" size="sm" disabled={submitting}>
@@ -1022,7 +1037,9 @@ export function DependencyMapPage() {
                 type="button"
                 onClick={() => setImportFormat('csv')}
                 className={`px-3 py-1 rounded-lg font-semibold ${
-                  importFormat === 'csv' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800'
+                  importFormat === 'csv'
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800'
                 }`}
               >
                 CSV
@@ -1031,7 +1048,9 @@ export function DependencyMapPage() {
                 type="button"
                 onClick={() => setImportFormat('json')}
                 className={`px-3 py-1 rounded-lg font-semibold ${
-                  importFormat === 'json' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800'
+                  importFormat === 'json'
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800'
                 }`}
               >
                 JSON
@@ -1046,7 +1065,12 @@ export function DependencyMapPage() {
             />
 
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="ghost" size="sm" onClick={() => setShowImportModal(false)}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowImportModal(false)}
+              >
                 Cancel
               </Button>
               <Button type="submit" variant="primary" size="sm" disabled={submitting}>

@@ -68,20 +68,12 @@ export class RetentionService {
     const limits = getPlanRetentionLimits(org.planCode || org.plan);
     const existing = await this.db.retentionPolicy.findUnique({ where: { organizationId } });
 
-    const fields = [
-      'checkResultsDays',
-      'logsDays',
-      'spansDays',
-      'notificationsDays',
-      'auditDays',
-    ];
+    const fields = ['checkResultsDays', 'logsDays', 'spansDays', 'notificationsDays', 'auditDays'];
 
     const nextPolicy = {};
     for (const field of fields) {
       const val =
-        input[field] !== undefined
-          ? Number(input[field])
-          : existing?.[field] ?? limits[field];
+        input[field] !== undefined ? Number(input[field]) : (existing?.[field] ?? limits[field]);
 
       if (!Number.isInteger(val) || val < 1) {
         throw new BadRequestError(`${field} must be a positive integer`);
@@ -143,7 +135,10 @@ export class RetentionService {
       entityId: organizationId,
       req,
       before: { legalHold: Boolean(org.legalHold), legalHoldReason: org.legalHoldReason || null },
-      after: { legalHold: Boolean(updated.legalHold), legalHoldReason: updated.legalHoldReason || null },
+      after: {
+        legalHold: Boolean(updated.legalHold),
+        legalHoldReason: updated.legalHoldReason || null,
+      },
     });
 
     return {

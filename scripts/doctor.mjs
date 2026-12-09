@@ -21,7 +21,12 @@ async function checkNodeVersion() {
   if (major >= 20) {
     record('Node.js version', true, `v${process.versions.node} (>= 20)`);
   } else {
-    record('Node.js version', false, `v${process.versions.node} (< 20)`, 'Install Node.js 20 or newer.');
+    record(
+      'Node.js version',
+      false,
+      `v${process.versions.node} (< 20)`,
+      'Install Node.js 20 or newer.'
+    );
   }
 }
 
@@ -59,15 +64,23 @@ async function checkEnvVars() {
     return;
   }
 
-  record('Environment variables', true, 'All required Zod-validated env vars present (Redis 6380, prefix apiwatch:)');
+  record(
+    'Environment variables',
+    true,
+    'All required Zod-validated env vars present (Redis 6380, prefix apiwatch:)'
+  );
 }
 
 async function checkDockerContainers() {
   try {
-    const { stdout } = await execFileAsync('docker', ['ps', '--filter', 'name=apiwatch', '--format', '{{.Names}}\t{{.Status}}'], {
-      cwd: rootDir,
-      timeout: 5000,
-    });
+    const { stdout } = await execFileAsync(
+      'docker',
+      ['ps', '--filter', 'name=apiwatch', '--format', '{{.Names}}\t{{.Status}}'],
+      {
+        cwd: rootDir,
+        timeout: 5000,
+      }
+    );
     const lines = stdout
       .split(/\r?\n/)
       .map((l) => l.trim())
@@ -86,7 +99,11 @@ async function checkDockerContainers() {
     const hasPg = lines.some((l) => l.includes('postgres'));
     const hasRedis = lines.some((l) => l.includes('redis'));
     if (hasPg && hasRedis) {
-      record('Docker containers', true, `${lines.length} container(s) running (${lines.join(', ')})`);
+      record(
+        'Docker containers',
+        true,
+        `${lines.length} container(s) running (${lines.join(', ')})`
+      );
     } else {
       record(
         'Docker containers',
@@ -145,7 +162,12 @@ async function checkRedis6380() {
     if (pong === 'PONG') {
       record('Redis on 6380', true, 'PONG received from 127.0.0.1:6380');
     } else {
-      record('Redis on 6380', false, `Unexpected PING response: ${pong}`, 'Start dedicated Redis on port 6380.');
+      record(
+        'Redis on 6380',
+        false,
+        `Unexpected PING response: ${pong}`,
+        'Start dedicated Redis on port 6380.'
+      );
     }
   } catch (err) {
     record(

@@ -35,7 +35,9 @@ const STATUS_CODE_MAP = {
 function severityNumberToLevel(num, text) {
   if (text && typeof text === 'string' && text.trim()) {
     const upper = text.trim().toUpperCase();
-    if (['TRACE', 'DEBUG', 'INFO', 'WARN', 'WARNING', 'ERROR', 'FATAL', 'CRITICAL'].includes(upper)) {
+    if (
+      ['TRACE', 'DEBUG', 'INFO', 'WARN', 'WARNING', 'ERROR', 'FATAL', 'CRITICAL'].includes(upper)
+    ) {
       return upper === 'WARNING' ? 'WARN' : upper === 'CRITICAL' ? 'FATAL' : upper;
     }
   }
@@ -548,7 +550,9 @@ function normalizeLogsFromResourceLogs(resourceLogsList, defaultEnv = 'prod') {
             : rec.observedTimeUnixNano;
 
         const bodyVal =
-          rec.body && typeof rec.body === 'object' && ('stringValue' in rec.body || 'kvlistValue' in rec.body)
+          rec.body &&
+          typeof rec.body === 'object' &&
+          ('stringValue' in rec.body || 'kvlistValue' in rec.body)
             ? unwrapAnyValue(rec.body)
             : rec.body;
 
@@ -600,7 +604,10 @@ export function decodeOtlpTraces(payload, { isProtobuf = false, defaultEnv = 'pr
     return normalizeSpansFromResourceSpans(resourceSpans, defaultEnv);
   }
 
-  const obj = typeof payload === 'string' || Buffer.isBuffer(payload) ? JSON.parse(payload.toString()) : payload;
+  const obj =
+    typeof payload === 'string' || Buffer.isBuffer(payload)
+      ? JSON.parse(payload.toString())
+      : payload;
   if (!obj || typeof obj !== 'object' || !Array.isArray(obj.resourceSpans)) {
     throw new Error('Invalid OTLP JSON trace payload: missing resourceSpans array');
   }
@@ -628,7 +635,10 @@ export function decodeOtlpLogs(payload, { isProtobuf = false, defaultEnv = 'prod
     return normalizeLogsFromResourceLogs(resourceLogs, defaultEnv);
   }
 
-  const obj = typeof payload === 'string' || Buffer.isBuffer(payload) ? JSON.parse(payload.toString()) : payload;
+  const obj =
+    typeof payload === 'string' || Buffer.isBuffer(payload)
+      ? JSON.parse(payload.toString())
+      : payload;
   if (!obj || typeof obj !== 'object' || !Array.isArray(obj.resourceLogs)) {
     throw new Error('Invalid OTLP JSON logs payload: missing resourceLogs array');
   }
@@ -661,7 +671,11 @@ function writeKeyValue(w, fieldNum, key, val) {
   });
 }
 
-export function encodeOtlpTracesProtobuf({ serviceName = 'test-service', environment = 'prod', spans = [] }) {
+export function encodeOtlpTracesProtobuf({
+  serviceName = 'test-service',
+  environment = 'prod',
+  spans = [],
+}) {
   const root = new ProtoWriter();
   root.writeSubmessage(1, (rs) => {
     rs.writeSubmessage(1, (res) => {
@@ -675,7 +689,10 @@ export function encodeOtlpTracesProtobuf({ serviceName = 'test-service', environ
           sp.writeBytes(2, Buffer.from(s.spanId, 'hex'));
           if (s.parentSpanId) sp.writeBytes(4, Buffer.from(s.parentSpanId, 'hex'));
           sp.writeString(5, s.name);
-          const kindNum = { UNSPECIFIED: 0, INTERNAL: 1, SERVER: 2, CLIENT: 3, PRODUCER: 4, CONSUMER: 5 }[s.kind] ?? 1;
+          const kindNum =
+            { UNSPECIFIED: 0, INTERNAL: 1, SERVER: 2, CLIENT: 3, PRODUCER: 4, CONSUMER: 5 }[
+              s.kind
+            ] ?? 1;
           sp.writeTag(6, 0);
           sp.writeVarintBig(kindNum);
           const startNano = BigInt(s.startTimeUnixNano || BigInt(Date.now()) * 1_000_000n);
@@ -700,7 +717,11 @@ export function encodeOtlpTracesProtobuf({ serviceName = 'test-service', environ
   return root.finish();
 }
 
-export function encodeOtlpLogsProtobuf({ serviceName = 'test-service', environment = 'prod', logs = [] }) {
+export function encodeOtlpLogsProtobuf({
+  serviceName = 'test-service',
+  environment = 'prod',
+  logs = [],
+}) {
   const root = new ProtoWriter();
   root.writeSubmessage(1, (rl) => {
     rl.writeSubmessage(1, (res) => {
@@ -712,7 +733,10 @@ export function encodeOtlpLogsProtobuf({ serviceName = 'test-service', environme
         sl.writeSubmessage(2, (lr) => {
           const tsNano = BigInt(l.timeUnixNano || BigInt(Date.now()) * 1_000_000n);
           lr.writeFixed64Big(1, tsNano);
-          const sevNum = l.severityNumber ?? { TRACE: 1, DEBUG: 5, INFO: 9, WARN: 13, ERROR: 17, FATAL: 21 }[l.level] ?? 9;
+          const sevNum =
+            l.severityNumber ??
+            { TRACE: 1, DEBUG: 5, INFO: 9, WARN: 13, ERROR: 17, FATAL: 21 }[l.level] ??
+            9;
           lr.writeTag(2, 0);
           lr.writeVarintBig(sevNum);
           lr.writeString(3, l.level || 'INFO');

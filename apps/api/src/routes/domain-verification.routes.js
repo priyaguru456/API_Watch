@@ -14,7 +14,11 @@ import {
 } from '../middleware/auth.js';
 import { verifyDomainOwnership } from '../../../worker/src/security/ownership.js';
 
-export function createDomainVerificationRouter({ db = prisma, dnsResolver = null, fetcher = null } = {}) {
+export function createDomainVerificationRouter({
+  db = prisma,
+  dnsResolver = null,
+  fetcher = null,
+} = {}) {
   const router = Router({ mergeParams: true });
   const requireAuth = createRequireAuthMiddleware({ db });
   const resolveOrg = createResolveOrgMiddleware({ db });

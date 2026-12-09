@@ -292,7 +292,9 @@ export function createV1Router(options = {}) {
       if (req.query.severity) {
         incidents = incidents.filter((i) => i.severity === req.query.severity);
       }
-      incidents.sort((a, b) => new Date(b.startedAt || b.createdAt) - new Date(a.startedAt || a.createdAt));
+      incidents.sort(
+        (a, b) => new Date(b.startedAt || b.createdAt) - new Date(a.startedAt || a.createdAt)
+      );
       res.json(paginateWithCursor(incidents, { cursor: req.query.cursor, limit: req.query.limit }));
     } catch (err) {
       next(err);
@@ -311,28 +313,32 @@ export function createV1Router(options = {}) {
     }
   });
 
-  router.post('/incidents/:id/acknowledge', requireScope('incidents:write'), async (req, res, next) => {
-    try {
-      const existing = await db.incident.findUnique({ where: { id: req.params.id } });
-      if (!existing || existing.organizationId !== req.organizationId) {
-        throw new NotFoundError('Incident not found');
+  router.post(
+    '/incidents/:id/acknowledge',
+    requireScope('incidents:write'),
+    async (req, res, next) => {
+      try {
+        const existing = await db.incident.findUnique({ where: { id: req.params.id } });
+        if (!existing || existing.organizationId !== req.organizationId) {
+          throw new NotFoundError('Incident not found');
+        }
+        const updated = await db.incident.update({
+          where: { id: req.params.id },
+          data: { status: 'ACKNOWLEDGED', acknowledgedAt: new Date() },
+        });
+        dispatchWebhookEvent({
+          db,
+          organizationId: req.organizationId,
+          eventType: 'incident.acknowledged',
+          payload: updated,
+          fetchFn,
+        }).catch(() => {});
+        res.json({ data: updated });
+      } catch (err) {
+        next(err);
       }
-      const updated = await db.incident.update({
-        where: { id: req.params.id },
-        data: { status: 'ACKNOWLEDGED', acknowledgedAt: new Date() },
-      });
-      dispatchWebhookEvent({
-        db,
-        organizationId: req.organizationId,
-        eventType: 'incident.acknowledged',
-        payload: updated,
-        fetchFn,
-      }).catch(() => {});
-      res.json({ data: updated });
-    } catch (err) {
-      next(err);
     }
-  });
+  );
 
   router.post('/incidents/:id/resolve', requireScope('incidents:write'), async (req, res, next) => {
     try {
@@ -368,8 +374,12 @@ export function createV1Router(options = {}) {
       if (req.query.serviceId) {
         deployments = deployments.filter((d) => d.serviceId === req.query.serviceId);
       }
-      deployments.sort((a, b) => new Date(b.deployedAt || b.createdAt) - new Date(a.deployedAt || a.createdAt));
-      res.json(paginateWithCursor(deployments, { cursor: req.query.cursor, limit: req.query.limit }));
+      deployments.sort(
+        (a, b) => new Date(b.deployedAt || b.createdAt) - new Date(a.deployedAt || a.createdAt)
+      );
+      res.json(
+        paginateWithCursor(deployments, { cursor: req.query.cursor, limit: req.query.limit })
+      );
     } catch (err) {
       next(err);
     }
@@ -533,19 +543,23 @@ export function createV1Router(options = {}) {
     }
   });
 
-  router.post('/webhooks/:id/rotate-secret', requireScope('webhooks:write'), async (req, res, next) => {
-    try {
-      const result = await rotateWebhookSecret({
-        db,
-        organizationId: req.organizationId,
-        endpointId: req.params.id,
-        retireSecondary: Boolean(req.body?.retireSecondary),
-      });
-      res.json({ data: result });
-    } catch (err) {
-      next(err);
+  router.post(
+    '/webhooks/:id/rotate-secret',
+    requireScope('webhooks:write'),
+    async (req, res, next) => {
+      try {
+        const result = await rotateWebhookSecret({
+          db,
+          organizationId: req.organizationId,
+          endpointId: req.params.id,
+          retireSecondary: Boolean(req.body?.retireSecondary),
+        });
+        res.json({ data: result });
+      } catch (err) {
+        next(err);
+      }
     }
-  });
+  );
 
   router.get('/webhooks/:id/deliveries', requireScope('webhooks:read'), async (req, res, next) => {
     try {
@@ -605,72 +619,88 @@ export function createV1Router(options = {}) {
     res.json({ data: result });
   });
 
-  router.get('/integrations/slack/oauth/callback', requireScope('integrations:write'), async (req, res, next) => {
-    try {
-      const integration = await connectSlackOAuth({
-        db,
-        vault,
-        organizationId: req.organizationId,
-        code: req.query.code,
-        redirectUri: req.query.redirectUri,
-        fetchFn,
-      });
-      res.status(201).json({ data: integration });
-    } catch (err) {
-      next(err);
+  router.get(
+    '/integrations/slack/oauth/callback',
+    requireScope('integrations:write'),
+    async (req, res, next) => {
+      try {
+        const integration = await connectSlackOAuth({
+          db,
+          vault,
+          organizationId: req.organizationId,
+          code: req.query.code,
+          redirectUri: req.query.redirectUri,
+          fetchFn,
+        });
+        res.status(201).json({ data: integration });
+      } catch (err) {
+        next(err);
+      }
     }
-  });
+  );
 
-  router.post('/integrations/slack/connect', requireScope('integrations:write'), async (req, res, next) => {
-    try {
-      const integration = await connectSlackOAuth({
-        db,
-        vault,
-        organizationId: req.organizationId,
-        code: req.body?.code,
-        redirectUri: req.body?.redirectUri,
-        workspaceName: req.body?.workspaceName,
-        channelId: req.body?.channelId,
-        fetchFn,
-      });
-      res.status(201).json({ data: integration });
-    } catch (err) {
-      next(err);
+  router.post(
+    '/integrations/slack/connect',
+    requireScope('integrations:write'),
+    async (req, res, next) => {
+      try {
+        const integration = await connectSlackOAuth({
+          db,
+          vault,
+          organizationId: req.organizationId,
+          code: req.body?.code,
+          redirectUri: req.body?.redirectUri,
+          workspaceName: req.body?.workspaceName,
+          channelId: req.body?.channelId,
+          fetchFn,
+        });
+        res.status(201).json({ data: integration });
+      } catch (err) {
+        next(err);
+      }
     }
-  });
+  );
 
-  router.post('/integrations/pagerduty', requireScope('integrations:write'), async (req, res, next) => {
-    try {
-      const integration = await connectPagerDuty({
-        db,
-        vault,
-        organizationId: req.organizationId,
-        name: req.body?.name,
-        routingKey: req.body?.routingKey,
-        serviceName: req.body?.serviceName,
-      });
-      res.status(201).json({ data: integration });
-    } catch (err) {
-      next(err);
+  router.post(
+    '/integrations/pagerduty',
+    requireScope('integrations:write'),
+    async (req, res, next) => {
+      try {
+        const integration = await connectPagerDuty({
+          db,
+          vault,
+          organizationId: req.organizationId,
+          name: req.body?.name,
+          routingKey: req.body?.routingKey,
+          serviceName: req.body?.serviceName,
+        });
+        res.status(201).json({ data: integration });
+      } catch (err) {
+        next(err);
+      }
     }
-  });
+  );
 
-  router.post('/integrations/github', requireScope('integrations:write'), async (req, res, next) => {
-    try {
-      const integration = await connectGitHub({
-        db,
-        vault,
-        organizationId: req.organizationId,
-        name: req.body?.name,
-        owner: req.body?.owner,
-        repo: req.body?.repo,
-        accessToken: req.body?.accessToken,
-      });
-      res.status(201).json({ data: integration });
-    } catch (err) {
-      next(err);
+  router.post(
+    '/integrations/github',
+    requireScope('integrations:write'),
+    async (req, res, next) => {
+      try {
+        const integration = await connectGitHub({
+          db,
+          vault,
+          organizationId: req.organizationId,
+          name: req.body?.name,
+          owner: req.body?.owner,
+          repo: req.body?.repo,
+          accessToken: req.body?.accessToken,
+        });
+        res.status(201).json({ data: integration });
+      } catch (err) {
+        next(err);
+      }
     }
-  });
+  );
 
   router.post('/integrations/jira', requireScope('integrations:write'), async (req, res, next) => {
     try {
@@ -691,54 +721,66 @@ export function createV1Router(options = {}) {
     }
   });
 
-  router.post('/integrations/linear', requireScope('integrations:write'), async (req, res, next) => {
-    try {
-      const integration = await connectIssueTracker({
-        db,
-        vault,
-        organizationId: req.organizationId,
-        provider: 'LINEAR',
-        name: req.body?.name,
-        teamId: req.body?.teamId,
-        apiToken: req.body?.apiToken,
-      });
-      res.status(201).json({ data: integration });
-    } catch (err) {
-      next(err);
+  router.post(
+    '/integrations/linear',
+    requireScope('integrations:write'),
+    async (req, res, next) => {
+      try {
+        const integration = await connectIssueTracker({
+          db,
+          vault,
+          organizationId: req.organizationId,
+          provider: 'LINEAR',
+          name: req.body?.name,
+          teamId: req.body?.teamId,
+          apiToken: req.body?.apiToken,
+        });
+        res.status(201).json({ data: integration });
+      } catch (err) {
+        next(err);
+      }
     }
-  });
+  );
 
-  router.post('/integrations/:id/health-check', requireScope('integrations:write'), async (req, res, next) => {
-    try {
-      const updated = await checkIntegrationHealth({
-        db,
-        vault,
-        organizationId: req.organizationId,
-        integrationId: req.params.id,
-        fetchFn,
-      });
-      res.json({ data: updated });
-    } catch (err) {
-      next(err);
+  router.post(
+    '/integrations/:id/health-check',
+    requireScope('integrations:write'),
+    async (req, res, next) => {
+      try {
+        const updated = await checkIntegrationHealth({
+          db,
+          vault,
+          organizationId: req.organizationId,
+          integrationId: req.params.id,
+          fetchFn,
+        });
+        res.json({ data: updated });
+      } catch (err) {
+        next(err);
+      }
     }
-  });
+  );
 
-  router.post('/integrations/:id/events', requireScope('integrations:write'), async (req, res, next) => {
-    try {
-      const result = await sendIntegrationEvent({
-        db,
-        vault,
-        organizationId: req.organizationId,
-        integrationId: req.params.id,
-        eventType: req.body?.eventType || 'notification.test',
-        payload: req.body?.payload || {},
-        fetchFn,
-      });
-      res.json({ data: result });
-    } catch (err) {
-      next(err);
+  router.post(
+    '/integrations/:id/events',
+    requireScope('integrations:write'),
+    async (req, res, next) => {
+      try {
+        const result = await sendIntegrationEvent({
+          db,
+          vault,
+          organizationId: req.organizationId,
+          integrationId: req.params.id,
+          eventType: req.body?.eventType || 'notification.test',
+          payload: req.body?.payload || {},
+          fetchFn,
+        });
+        res.json({ data: result });
+      } catch (err) {
+        next(err);
+      }
     }
-  });
+  );
 
   router.delete('/integrations/:id', requireScope('integrations:write'), async (req, res, next) => {
     try {
@@ -848,19 +890,23 @@ export function createV1Router(options = {}) {
     }
   });
 
-  router.post('/reports/schedules/:id/run', requireScope('reports:write'), async (req, res, next) => {
-    try {
-      const result = await runReportSchedule({
-        db,
-        organizationId: req.organizationId,
-        scheduleId: req.params.id,
-        sendEmailFn,
-      });
-      res.json({ data: result.run, emailDeliveredTo: result.email.to });
-    } catch (err) {
-      next(err);
+  router.post(
+    '/reports/schedules/:id/run',
+    requireScope('reports:write'),
+    async (req, res, next) => {
+      try {
+        const result = await runReportSchedule({
+          db,
+          organizationId: req.organizationId,
+          scheduleId: req.params.id,
+          sendEmailFn,
+        });
+        res.json({ data: result.run, emailDeliveredTo: result.email.to });
+      } catch (err) {
+        next(err);
+      }
     }
-  });
+  );
 
   router.get('/reports/:id', requireScope('reports:read'), async (req, res, next) => {
     try {

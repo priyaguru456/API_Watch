@@ -47,7 +47,9 @@ export function resolveOnCallUser(schedule, overrides = [], atTime = new Date())
   }
 
   const rotationType = (rotation.type || 'WEEKLY').toUpperCase();
-  const startDate = rotation.startDate ? new Date(rotation.startDate) : new Date(schedule.createdAt || Date.now());
+  const startDate = rotation.startDate
+    ? new Date(rotation.startDate)
+    : new Date(schedule.createdAt || Date.now());
   const startMs = startDate.getTime();
 
   let periodDurationMs = 7 * 24 * 60 * 60 * 1000; // default 1 week

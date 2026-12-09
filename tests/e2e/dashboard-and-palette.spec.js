@@ -30,11 +30,14 @@ async function setupMockApi(page) {
   ];
   const shareTokens = [];
 
-  await page.addInitScript(({ org, user }) => {
-    localStorage.setItem('apiwatch_access_token', 'mock-jwt-token');
-    localStorage.setItem('apiwatch_user', JSON.stringify(user));
-    localStorage.setItem('apiwatch_org', JSON.stringify(org));
-  }, { org: MOCK_ORG, user: MOCK_USER });
+  await page.addInitScript(
+    ({ org, user }) => {
+      localStorage.setItem('apiwatch_access_token', 'mock-jwt-token');
+      localStorage.setItem('apiwatch_user', JSON.stringify(user));
+      localStorage.setItem('apiwatch_org', JSON.stringify(org));
+    },
+    { org: MOCK_ORG, user: MOCK_USER }
+  );
 
   await page.route('**/api/v1/**', async (route) => {
     const url = route.request().url();
@@ -44,7 +47,17 @@ async function setupMockApi(page) {
       return route.fulfill({ json: { user: MOCK_USER, organizations: [MOCK_ORG] } });
     }
     if (url.includes('/preferences')) {
-      return route.fulfill({ json: { preferences: { theme: 'dark', density: 'comfortable', timezone: 'UTC', defaultTimeRange: '24h', reducedMotion: 'system' } } });
+      return route.fulfill({
+        json: {
+          preferences: {
+            theme: 'dark',
+            density: 'comfortable',
+            timezone: 'UTC',
+            defaultTimeRange: '24h',
+            reducedMotion: 'system',
+          },
+        },
+      });
     }
     if (url.includes('/notifications/mute-rules')) {
       return route.fulfill({ json: { muteRules: [] } });
@@ -53,7 +66,19 @@ async function setupMockApi(page) {
       return route.fulfill({ json: { notifications: [], unreadCount: 0 } });
     }
     if (url.includes('/services')) {
-      return route.fulfill({ json: { services: [{ id: 'svc-1', name: 'Payments API', environment: 'prod', status: 'OPERATIONAL', tags: ['core'] }] } });
+      return route.fulfill({
+        json: {
+          services: [
+            {
+              id: 'svc-1',
+              name: 'Payments API',
+              environment: 'prod',
+              status: 'OPERATIONAL',
+              tags: ['core'],
+            },
+          ],
+        },
+      });
     }
     if (url.includes('/incidents')) {
       return route.fulfill({ json: { incidents: [], total: 0 } });
@@ -62,9 +87,27 @@ async function setupMockApi(page) {
       return route.fulfill({
         json: {
           templates: [
-            { id: 'sre', name: 'SRE Reliability Command', timeRange: '24h', refreshInterval: 30, layout: dashboards[0].layout },
-            { id: 'executive', name: 'Executive Reliability Summary', timeRange: '30d', refreshInterval: 60, layout: dashboards[0].layout },
-            { id: 'developer', name: 'Developer Service & Deploy View', timeRange: '24h', refreshInterval: 30, layout: dashboards[0].layout },
+            {
+              id: 'sre',
+              name: 'SRE Reliability Command',
+              timeRange: '24h',
+              refreshInterval: 30,
+              layout: dashboards[0].layout,
+            },
+            {
+              id: 'executive',
+              name: 'Executive Reliability Summary',
+              timeRange: '30d',
+              refreshInterval: 60,
+              layout: dashboards[0].layout,
+            },
+            {
+              id: 'developer',
+              name: 'Developer Service & Deploy View',
+              timeRange: '24h',
+              refreshInterval: 30,
+              layout: dashboards[0].layout,
+            },
           ],
         },
       });
@@ -84,7 +127,12 @@ async function setupMockApi(page) {
     }
     if (url.includes('/share-tokens') && method === 'POST') {
       const token = 'dsh_playwright_test_token_123';
-      shareTokens.push({ id: 'tok-1', label: 'External viewer link', tokenPrefix: 'dsh_playwrig', isRevoked: false });
+      shareTokens.push({
+        id: 'tok-1',
+        label: 'External viewer link',
+        tokenPrefix: 'dsh_playwrig',
+        isRevoked: false,
+      });
       return route.fulfill({ status: 201, json: { token, shareToken: shareTokens[0] } });
     }
     if (url.includes('/share-tokens') && method === 'GET') {
@@ -120,7 +168,14 @@ async function setupMockApi(page) {
       if (url.endsWith('/query')) {
         return route.fulfill({
           json: {
-            results: [{ id: 'w-kpi-1', widgetType: 'kpi', ok: true, data: { value: 99.98, unit: '%', label: 'Availability' } }],
+            results: [
+              {
+                id: 'w-kpi-1',
+                widgetType: 'kpi',
+                ok: true,
+                data: { value: 99.98, unit: '%', label: 'Availability' },
+              },
+            ],
           },
         });
       }
@@ -130,11 +185,33 @@ async function setupMockApi(page) {
       return route.fulfill({
         json: {
           results: {
-            services: [{ id: 'svc-1', type: 'service', title: 'Payments API', subtitle: 'prod • OPERATIONAL', path: '/services/svc-1' }],
+            services: [
+              {
+                id: 'svc-1',
+                type: 'service',
+                title: 'Payments API',
+                subtitle: 'prod • OPERATIONAL',
+                path: '/services/svc-1',
+              },
+            ],
             incidents: [],
-            dashboards: dashboards.map((d) => ({ id: d.id, type: 'dashboard', title: d.name, subtitle: `${d.visibility} • v${d.version}`, path: `/dashboard?id=${d.id}` })),
+            dashboards: dashboards.map((d) => ({
+              id: d.id,
+              type: 'dashboard',
+              title: d.name,
+              subtitle: `${d.visibility} • v${d.version}`,
+              path: `/dashboard?id=${d.id}`,
+            })),
             runbooks: [],
-            settings: [{ id: 'settings-preferences', type: 'settings', title: 'User Preferences', subtitle: 'Theme, density, timezone', path: '/settings?tab=preferences' }],
+            settings: [
+              {
+                id: 'settings-preferences',
+                type: 'settings',
+                title: 'User Preferences',
+                subtitle: 'Theme, density, timezone',
+                path: '/settings?tab=preferences',
+              },
+            ],
           },
         },
       });
@@ -144,7 +221,9 @@ async function setupMockApi(page) {
 }
 
 test.describe('Custom Dashboards & Keyboard Navigation', () => {
-  test('build, save, share and reopen a dashboard + axe accessibility + perf budget', async ({ page }) => {
+  test('build, save, share and reopen a dashboard + axe accessibility + perf budget', async ({
+    page,
+  }) => {
     await setupMockApi(page);
 
     const start = Date.now();

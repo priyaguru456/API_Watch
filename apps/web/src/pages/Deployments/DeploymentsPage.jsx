@@ -74,8 +74,15 @@ export function DeploymentsPage() {
     limit: 50,
   };
 
-  const { data: deploymentsData, isLoading, refetch: refetchDeployments } = useDeployments(queryParams);
-  const { data: doraData, refetch: refetchDora } = useDoraMetrics({ range: doraRange, ...(environment ? { environment } : {}) });
+  const {
+    data: deploymentsData,
+    isLoading,
+    refetch: refetchDeployments,
+  } = useDeployments(queryParams);
+  const { data: doraData, refetch: refetchDora } = useDoraMetrics({
+    range: doraRange,
+    ...(environment ? { environment } : {}),
+  });
   const { data: freezeData, refetch: refetchFreeze } = useDeploymentFreeze();
   const { data: mappings = [], refetch: refetchMappings } = useDeploymentMappings();
   const { data: keys = [], refetch: refetchKeys } = useDeliveryKeys();
@@ -164,7 +171,8 @@ export function DeploymentsPage() {
             Deployments &amp; DORA Metrics
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Track CI/CD releases, detect rollbacks, correlate suspected changes, and measure delivery health.
+            Track CI/CD releases, detect rollbacks, correlate suspected changes, and measure
+            delivery health.
           </p>
         </div>
 
@@ -206,7 +214,9 @@ export function DeploymentsPage() {
           onSubmit={handleCreateDeployment}
           className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4"
         >
-          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Record Manual Deployment</h3>
+          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+            Record Manual Deployment
+          </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <input
               type="text"
@@ -234,7 +244,9 @@ export function DeploymentsPage() {
             >
               <option value="">-- Optional Service --</option>
               {services.map((s) => (
-                <option key={s.id} value={s.id}>{s.name} ({s.environment})</option>
+                <option key={s.id} value={s.id}>
+                  {s.name} ({s.environment})
+                </option>
               ))}
             </select>
             <input
@@ -331,7 +343,8 @@ export function DeploymentsPage() {
             <Skeleton className="h-48 w-full" />
           ) : deployments.length === 0 ? (
             <div className="p-8 text-center rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm text-slate-500">
-              No deployments recorded yet. Use the &ldquo;Record Deployment&rdquo; button or configure a CI/CD webhook.
+              No deployments recorded yet. Use the &ldquo;Record Deployment&rdquo; button or
+              configure a CI/CD webhook.
             </div>
           ) : (
             deployments.map((dep) => (
@@ -464,7 +477,9 @@ export function DeploymentsPage() {
               Breakdown by Team &amp; Environment
             </div>
             {doraBreakdown.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-500">No deployment data in range.</div>
+              <div className="p-6 text-center text-xs text-slate-500">
+                No deployment data in range.
+              </div>
             ) : (
               <table className="w-full text-xs text-left">
                 <thead className="bg-slate-50 dark:bg-slate-800/50 text-slate-500">
@@ -484,10 +499,16 @@ export function DeploymentsPage() {
                       <td className="px-4 py-2.5 font-semibold">{row.team}</td>
                       <td className="px-4 py-2.5">{row.environment}</td>
                       <td className="px-4 py-2.5">{row.deploymentFrequency.totalDeployments}</td>
-                      <td className="px-4 py-2.5">{row.deploymentFrequency.perWeek}/wk ({row.deploymentFrequency.rating})</td>
+                      <td className="px-4 py-2.5">
+                        {row.deploymentFrequency.perWeek}/wk ({row.deploymentFrequency.rating})
+                      </td>
                       <td className="px-4 py-2.5">{row.changeFailureRate.percentage}%</td>
-                      <td className="px-4 py-2.5">{formatDuration(row.meanTimeToRestoreSeconds)}</td>
-                      <td className="px-4 py-2.5">{formatDuration(row.leadTimeForChangesSeconds)}</td>
+                      <td className="px-4 py-2.5">
+                        {formatDuration(row.meanTimeToRestoreSeconds)}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        {formatDuration(row.leadTimeForChangesSeconds)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -513,12 +534,19 @@ export function DeploymentsPage() {
                 onChange={(e) => setFreezeReason(e.target.value)}
                 className="flex-1 px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent"
               />
-              <Button type="submit" variant="primary" size="sm">Freeze</Button>
+              <Button type="submit" variant="primary" size="sm">
+                Freeze
+              </Button>
             </form>
             <div className="space-y-2">
               {activeFreezes.map((f) => (
-                <div key={f.id} className="flex items-center justify-between p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 text-xs">
-                  <span>{f.reason} ({f.source})</span>
+                <div
+                  key={f.id}
+                  className="flex items-center justify-between p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 text-xs"
+                >
+                  <span>
+                    {f.reason} ({f.source})
+                  </span>
                   <button
                     onClick={() => handleReleaseFreeze(f.id)}
                     className="text-rose-600 font-semibold hover:underline"
@@ -550,14 +578,21 @@ export function DeploymentsPage() {
               >
                 <option value="">Service...</option>
                 {services.map((s) => (
-                  <option key={s.id} value={s.id}>{s.name}</option>
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
                 ))}
               </select>
-              <Button type="submit" variant="primary" size="sm">Add</Button>
+              <Button type="submit" variant="primary" size="sm">
+                Add
+              </Button>
             </form>
             <div className="space-y-1.5">
               {mappings.map((m) => (
-                <div key={m.id} className="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-800/40 text-xs">
+                <div
+                  key={m.id}
+                  className="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-800/40 text-xs"
+                >
                   <span className="font-mono">{m.pattern}</span>
                   <button
                     onClick={async () => {
@@ -596,19 +631,27 @@ export function DeploymentsPage() {
                 <option value="JENKINS">JENKINS</option>
                 <option value="VERCEL">VERCEL</option>
               </select>
-              <Button type="submit" variant="primary" size="sm">Generate Secret</Button>
+              <Button type="submit" variant="primary" size="sm">
+                Generate Secret
+              </Button>
             </form>
             {createdSecret && (
               <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-xs">
-                Copy this webhook secret now (shown once): <code className="font-mono font-bold">{createdSecret}</code>
+                Copy this webhook secret now (shown once):{' '}
+                <code className="font-mono font-bold">{createdSecret}</code>
               </div>
             )}
             <div className="space-y-1.5">
               {keys.map((k) => (
-                <div key={k.id} className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 text-xs">
+                <div
+                  key={k.id}
+                  className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 text-xs"
+                >
                   <div>
                     <span className="font-semibold">{k.name}</span>{' '}
-                    <span className="text-slate-500">({k.source}) • {k.secretPrefix}</span>
+                    <span className="text-slate-500">
+                      ({k.source}) • {k.secretPrefix}
+                    </span>
                   </div>
                   <button
                     onClick={async () => {

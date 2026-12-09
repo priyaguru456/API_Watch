@@ -173,7 +173,14 @@ export function parseApiwatchYaml(yamlText) {
     return {
       valid: false,
       config: null,
-      errors: [{ line: 1, column: 1, path: '', message: 'Root of apiwatch.yml must be a YAML mapping/object' }],
+      errors: [
+        {
+          line: 1,
+          column: 1,
+          path: '',
+          message: 'Root of apiwatch.yml must be a YAML mapping/object',
+        },
+      ],
     };
   }
 
@@ -248,8 +255,7 @@ export function normalizeConfig(config) {
  * @returns {string}
  */
 export function dumpApiwatchYaml(config, options = {}) {
-  const schemaUrl =
-    options.schemaUrl || 'https://apiwatch.dev/schemas/apiwatch.schema.json';
+  const schemaUrl = options.schemaUrl || 'https://apiwatch.dev/schemas/apiwatch.schema.json';
   const header = `# yaml-language-server: $schema=${schemaUrl}\n`;
   const clean = {};
   clean.version = config.version ?? 1;

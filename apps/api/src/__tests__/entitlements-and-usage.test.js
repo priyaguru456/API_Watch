@@ -2,20 +2,14 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import request from 'supertest';
 import { createMockPrisma } from '@apiwatch/db';
 import { createApp } from '../app.js';
-import {
-  checkEntitlement,
-  resolveOrgEntitlements,
-} from '../services/entitlements.service.js';
+import { checkEntitlement, resolveOrgEntitlements } from '../services/entitlements.service.js';
 import {
   incrementUsage,
   flushUsageToPostgres,
   getOrgMonthlyUsage,
   clearMemoryUsageBuffer,
 } from '../services/usage-metering.service.js';
-import {
-  isFeatureEnabled,
-  computeRolloutBucket,
-} from '../services/feature-flags.service.js';
+import { isFeatureEnabled, computeRolloutBucket } from '../services/feature-flags.service.js';
 import { clearRateLimitMemory } from '../middleware/entitlements.js';
 
 describe('Multi-Tenant Entitlements, Usage Metering, Feature Flags & Platform Admin', () => {
@@ -129,7 +123,12 @@ describe('Multi-Tenant Entitlements, Usage Metering, Feature Flags & Platform Ad
     it('enforces per-org API rate limits and emits RateLimit headers', async () => {
       // Override apiRateLimitPerMin to 2 for test
       await db.orgEntitlementOverride.upsert({
-        where: { organizationId_entitlementKey: { organizationId: orgId, entitlementKey: 'apiRateLimitPerMin' } },
+        where: {
+          organizationId_entitlementKey: {
+            organizationId: orgId,
+            entitlementKey: 'apiRateLimitPerMin',
+          },
+        },
         create: { organizationId: orgId, entitlementKey: 'apiRateLimitPerMin', value: 2 },
         update: { value: 2 },
       });
@@ -251,7 +250,9 @@ describe('Multi-Tenant Entitlements, Usage Metering, Feature Flags & Platform Ad
       expect(Number(row.aiTokens)).toBe(1500);
       expect(Number(row.reportGenerations)).toBe(3);
 
-      const monthly = await getOrgMonthlyUsage(db, orgId, { now: new Date('2026-12-07T12:00:00Z') });
+      const monthly = await getOrgMonthlyUsage(db, orgId, {
+        now: new Date('2026-12-07T12:00:00Z'),
+      });
       expect(monthly.totals.checksExecuted).toBeGreaterThanOrEqual(250);
     });
   });

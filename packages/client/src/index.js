@@ -18,7 +18,12 @@ export class APIWatchClient {
    * @param {string} [options.bearerToken]
    * @param {Function} [options.fetch]
    */
-  constructor({ baseUrl, apiKey = null, bearerToken = null, fetch: customFetch = globalThis.fetch }) {
+  constructor({
+    baseUrl,
+    apiKey = null,
+    bearerToken = null,
+    fetch: customFetch = globalThis.fetch,
+  }) {
     if (!baseUrl) throw new Error('baseUrl is required');
     this.baseUrl = baseUrl.replace(/\/+$/, '');
     this.apiKey = apiKey;
@@ -74,33 +79,81 @@ export class APIWatchClient {
     return parsed;
   }
 
-  listServices(params, opts) { return this.request('GET', '/services', { query: params, opts }); }
-  createService(body, opts) { return this.request('POST', '/services', { body, opts }); }
-  getService(id, opts) { return this.request('GET', `/services/${id}`, { opts }); }
-  updateService(id, body, opts) { return this.request('PATCH', `/services/${id}`, { body, opts }); }
-  deleteService(id, opts) { return this.request('DELETE', `/services/${id}`, { opts }); }
+  listServices(params, opts) {
+    return this.request('GET', '/services', { query: params, opts });
+  }
+  createService(body, opts) {
+    return this.request('POST', '/services', { body, opts });
+  }
+  getService(id, opts) {
+    return this.request('GET', `/services/${id}`, { opts });
+  }
+  updateService(id, body, opts) {
+    return this.request('PATCH', `/services/${id}`, { body, opts });
+  }
+  deleteService(id, opts) {
+    return this.request('DELETE', `/services/${id}`, { opts });
+  }
 
-  listIncidents(params, opts) { return this.request('GET', '/incidents', { query: params, opts }); }
-  getIncident(id, opts) { return this.request('GET', `/incidents/${id}`, { opts }); }
-  acknowledgeIncident(id, opts) { return this.request('POST', `/incidents/${id}/acknowledge`, { opts }); }
-  resolveIncident(id, opts) { return this.request('POST', `/incidents/${id}/resolve`, { opts }); }
+  listIncidents(params, opts) {
+    return this.request('GET', '/incidents', { query: params, opts });
+  }
+  getIncident(id, opts) {
+    return this.request('GET', `/incidents/${id}`, { opts });
+  }
+  acknowledgeIncident(id, opts) {
+    return this.request('POST', `/incidents/${id}/acknowledge`, { opts });
+  }
+  resolveIncident(id, opts) {
+    return this.request('POST', `/incidents/${id}/resolve`, { opts });
+  }
 
-  listDeployments(params, opts) { return this.request('GET', '/deployments', { query: params, opts }); }
-  createDeployment(body, opts) { return this.request('POST', '/deployments', { body, opts }); }
+  listDeployments(params, opts) {
+    return this.request('GET', '/deployments', { query: params, opts });
+  }
+  createDeployment(body, opts) {
+    return this.request('POST', '/deployments', { body, opts });
+  }
 
-  listSlos(params, opts) { return this.request('GET', '/slos', { query: params, opts }); }
-  getAnalyticsAvailability(params, opts) { return this.request('GET', '/analytics/availability', { query: params, opts }); }
+  listSlos(params, opts) {
+    return this.request('GET', '/slos', { query: params, opts });
+  }
+  getAnalyticsAvailability(params, opts) {
+    return this.request('GET', '/analytics/availability', { query: params, opts });
+  }
 
-  listWebhooks(params, opts) { return this.request('GET', '/webhooks', { query: params, opts }); }
-  createWebhook(body, opts) { return this.request('POST', '/webhooks', { body, opts }); }
-  rotateWebhookSecret(id, body, opts) { return this.request('POST', `/webhooks/${id}/rotate-secret`, { body, opts }); }
-  listWebhookDeliveries(id, params, opts) { return this.request('GET', `/webhooks/${id}/deliveries`, { query: params, opts }); }
-  replayWebhookDelivery(id, deliveryId, opts) { return this.request('POST', `/webhooks/${id}/deliveries/${deliveryId}/replay`, { opts }); }
+  listWebhooks(params, opts) {
+    return this.request('GET', '/webhooks', { query: params, opts });
+  }
+  createWebhook(body, opts) {
+    return this.request('POST', '/webhooks', { body, opts });
+  }
+  rotateWebhookSecret(id, body, opts) {
+    return this.request('POST', `/webhooks/${id}/rotate-secret`, { body, opts });
+  }
+  listWebhookDeliveries(id, params, opts) {
+    return this.request('GET', `/webhooks/${id}/deliveries`, { query: params, opts });
+  }
+  replayWebhookDelivery(id, deliveryId, opts) {
+    return this.request('POST', `/webhooks/${id}/deliveries/${deliveryId}/replay`, { opts });
+  }
 
-  listIntegrations(opts) { return this.request('GET', '/integrations', { opts }); }
-  generateReport(body, opts) { return this.request('POST', '/reports/generate', { body, opts }); }
-  listReports(params, opts) { return this.request('GET', '/reports', { query: params, opts }); }
-  createReportSchedule(body, opts) { return this.request('POST', '/reports/schedules', { body, opts }); }
-  listReportSchedules(opts) { return this.request('GET', '/reports/schedules', { opts }); }
-  runReportSchedule(id, opts) { return this.request('POST', `/reports/schedules/${id}/run`, { opts }); }
+  listIntegrations(opts) {
+    return this.request('GET', '/integrations', { opts });
+  }
+  generateReport(body, opts) {
+    return this.request('POST', '/reports/generate', { body, opts });
+  }
+  listReports(params, opts) {
+    return this.request('GET', '/reports', { query: params, opts });
+  }
+  createReportSchedule(body, opts) {
+    return this.request('POST', '/reports/schedules', { body, opts });
+  }
+  listReportSchedules(opts) {
+    return this.request('GET', '/reports/schedules', { opts });
+  }
+  runReportSchedule(id, opts) {
+    return this.request('POST', `/reports/schedules/${id}/run`, { opts });
+  }
 }

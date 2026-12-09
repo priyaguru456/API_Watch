@@ -199,7 +199,8 @@ export class AnomalyDetector {
       const preset = SENSITIVITY_CONFIGS[sensKey];
       return {
         ...settings,
-        zScoreThreshold: settings.robustZThreshold || settings.zScoreThreshold || preset.zScoreThreshold,
+        zScoreThreshold:
+          settings.robustZThreshold || settings.zScoreThreshold || preset.zScoreThreshold,
         latencyThresholdPercent: settings.latencyThresholdPercent || preset.latencyThresholdPercent,
         sustainedPeriods: settings.sustainedPeriods || preset.sustainedPeriods,
         minSampleSize: settings.minSampleSize || preset.minSampleSize,
@@ -248,7 +249,10 @@ export class AnomalyDetector {
       const z = calculateRobustZScore(val, baselineMedian, baselineMad);
       const reg = calculateLatencyRegression(baselineMedian, val);
 
-      if (z >= settings.zScoreThreshold && reg.deviationPercentage >= settings.latencyThresholdPercent) {
+      if (
+        z >= settings.zScoreThreshold &&
+        reg.deviationPercentage >= settings.latencyThresholdPercent
+      ) {
         sustainedCount++;
       }
     }
@@ -411,7 +415,9 @@ export async function measureDetectorPrecision(params = {}) {
     const stdDev = params.baselineStdDev || 5;
 
     // Generate normal baseline
-    baselineSeries = Array.from({ length: 200 }, () => Math.round(mean + (Math.random() * stdDev * 2 - stdDev)));
+    baselineSeries = Array.from({ length: 200 }, () =>
+      Math.round(mean + (Math.random() * stdDev * 2 - stdDev))
+    );
 
     // Generate test cases
     testCases = [];
@@ -455,7 +461,10 @@ export async function measureDetectorPrecision(params = {}) {
       const z = calculateRobustZScore(val, baselineMedian, baselineMad);
       const reg = calculateLatencyRegression(baselineMedian, val);
 
-      if (z >= settings.zScoreThreshold && reg.deviationPercentage >= settings.latencyThresholdPercent) {
+      if (
+        z >= settings.zScoreThreshold &&
+        reg.deviationPercentage >= settings.latencyThresholdPercent
+      ) {
         sustainedCount++;
       }
     }
@@ -474,24 +483,15 @@ export async function measureDetectorPrecision(params = {}) {
   }
 
   const precision =
-    truePositives + falsePositives > 0
-      ? truePositives / (truePositives + falsePositives)
-      : 1.0;
+    truePositives + falsePositives > 0 ? truePositives / (truePositives + falsePositives) : 1.0;
 
   const recall =
-    truePositives + falseNegatives > 0
-      ? truePositives / (truePositives + falseNegatives)
-      : 1.0;
+    truePositives + falseNegatives > 0 ? truePositives / (truePositives + falseNegatives) : 1.0;
 
-  const f1Score =
-    precision + recall > 0
-      ? (2 * precision * recall) / (precision + recall)
-      : 0.0;
+  const f1Score = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0.0;
 
   const falsePositiveRate =
-    falsePositives + trueNegatives > 0
-      ? falsePositives / (falsePositives + trueNegatives)
-      : 0.0;
+    falsePositives + trueNegatives > 0 ? falsePositives / (falsePositives + trueNegatives) : 0.0;
 
   return {
     totalSamples: testCases.length,

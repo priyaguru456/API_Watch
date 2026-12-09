@@ -88,28 +88,28 @@ Outbound monitor probes execute exclusively through `@apiwatch/ssrf-guard` (`saf
 
 ## 6. Feature Status & Roadmap
 
-| Component                        | Status   | Description                                                                           |
-| -------------------------------- | -------- | ------------------------------------------------------------------------------------- |
-| Monorepo Skeleton & Tooling      | Complete | npm workspaces, Vitest, ESLint, Docker Compose                                        |
-| Database & PostgreSQL RLS        | Complete | Prisma schemas, UUID PKs, native enums, RLS policies, least-privilege role            |
-| Authentication & RBAC            | Complete | Argon2id, rotating refresh tokens, CSRF, TOTP 2FA, email verification, password reset |
-| Custom Roles & API Keys          | Complete | Granular permissions, hashed API keys (`ak_live_...`), scopes                         |
-| SSRF Guard & Outbound Probes     | Complete | Anti-SSRF, DNS rebinding protection, IP normalization, redirects                      |
-| Secrets Vault                    | Complete | AES-256-GCM envelope encryption, key rotation CLI & service                           |
-| Cryptographic Evidence           | Complete | SHA-256 evidence hash chains, HMAC incident proofs                                    |
-| Telemetry Ingest App             | Complete | Express telemetry ingestion pipeline                                                  |
-| Service & ServiceGroup Engine    | Complete | Multi-environment services (dev/test/staging/prod/preview), GIN tags, CSV import, plan limits |
-| Scheduler & Check Worker Engine  | Complete | Redis lock leader election, deterministic bucketing, jitter, backoff retries, DLQ, heartbeats |
-| Per-Service Assertions Engine    | Complete | Multi-rule assertions: status, response time, body, header, JSONPath, JSON Schema, Sandboxed JS |
-| Multi-Region Quorum & State      | Complete | Health hysteresis (N failures / M successes), multi-region quorum outage determination |
-| Incident Lifecycle & Observability | Complete | Full 7-stage lifecycle (`DETECTED` -> `RESOLVED`), MTTD/MTTR, timeline collation, merging |
-| Alerting & Escalation System     | Complete | AlertChannel (Slack, Discord, Teams, email, signed webhook), AlertRule, EscalationPolicy, OnCallSchedule with rotations & overrides, MaintenanceWindow, quiet hours, acknowledge-from-link, BullMQ alert-notifications queue |
-| Partitioning & Metric Rollups    | Complete | Monthly range partitioning for check_results ((id, checkedAt) composite PK), automated partition lifecycle, metric_aggregates raw SQL rollups (1m/1h/1d) with percentiles, closed buckets & watermarks, analytics endpoints reading aggregates only |
-| React 19 Web Application         | Complete | Command Center, Services, Incidents, Alerting, Team Management, Theme Context, Org Switcher |
-| Real-Time SSE Event Bus          | Complete | In-memory EventEmitter + Redis Pub/Sub fan-out (`apiwatch:events:*`), SSE stream endpoints |
-| Distributed Multi-Region Probes  | Complete | Worker agents probing from global edge locations, signed token auth, regional queues, quorum rules |
-| Advanced Security Checks & Verification | Complete | Domain ownership (`DNS_TXT`/`FILE_TOKEN`), SSL expiry alerts, DNS, TCP, Redirect, Security Headers |
-| Automated SLA Breach Prediction  | Planned  | Anomaly detection and statistical forecasting on check latencies                      |
+| Component                               | Status   | Description                                                                                                                                                                                                                                         |
+| --------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Monorepo Skeleton & Tooling             | Complete | npm workspaces, Vitest, ESLint, Docker Compose                                                                                                                                                                                                      |
+| Database & PostgreSQL RLS               | Complete | Prisma schemas, UUID PKs, native enums, RLS policies, least-privilege role                                                                                                                                                                          |
+| Authentication & RBAC                   | Complete | Argon2id, rotating refresh tokens, CSRF, TOTP 2FA, email verification, password reset                                                                                                                                                               |
+| Custom Roles & API Keys                 | Complete | Granular permissions, hashed API keys (`ak_live_...`), scopes                                                                                                                                                                                       |
+| SSRF Guard & Outbound Probes            | Complete | Anti-SSRF, DNS rebinding protection, IP normalization, redirects                                                                                                                                                                                    |
+| Secrets Vault                           | Complete | AES-256-GCM envelope encryption, key rotation CLI & service                                                                                                                                                                                         |
+| Cryptographic Evidence                  | Complete | SHA-256 evidence hash chains, HMAC incident proofs                                                                                                                                                                                                  |
+| Telemetry Ingest App                    | Complete | Express telemetry ingestion pipeline                                                                                                                                                                                                                |
+| Service & ServiceGroup Engine           | Complete | Multi-environment services (dev/test/staging/prod/preview), GIN tags, CSV import, plan limits                                                                                                                                                       |
+| Scheduler & Check Worker Engine         | Complete | Redis lock leader election, deterministic bucketing, jitter, backoff retries, DLQ, heartbeats                                                                                                                                                       |
+| Per-Service Assertions Engine           | Complete | Multi-rule assertions: status, response time, body, header, JSONPath, JSON Schema, Sandboxed JS                                                                                                                                                     |
+| Multi-Region Quorum & State             | Complete | Health hysteresis (N failures / M successes), multi-region quorum outage determination                                                                                                                                                              |
+| Incident Lifecycle & Observability      | Complete | Full 7-stage lifecycle (`DETECTED` -> `RESOLVED`), MTTD/MTTR, timeline collation, merging                                                                                                                                                           |
+| Alerting & Escalation System            | Complete | AlertChannel (Slack, Discord, Teams, email, signed webhook), AlertRule, EscalationPolicy, OnCallSchedule with rotations & overrides, MaintenanceWindow, quiet hours, acknowledge-from-link, BullMQ alert-notifications queue                        |
+| Partitioning & Metric Rollups           | Complete | Monthly range partitioning for check_results ((id, checkedAt) composite PK), automated partition lifecycle, metric_aggregates raw SQL rollups (1m/1h/1d) with percentiles, closed buckets & watermarks, analytics endpoints reading aggregates only |
+| React 19 Web Application                | Complete | Command Center, Services, Incidents, Alerting, Team Management, Theme Context, Org Switcher                                                                                                                                                         |
+| Real-Time SSE Event Bus                 | Complete | In-memory EventEmitter + Redis Pub/Sub fan-out (`apiwatch:events:*`), SSE stream endpoints                                                                                                                                                          |
+| Distributed Multi-Region Probes         | Complete | Worker agents probing from global edge locations, signed token auth, regional queues, quorum rules                                                                                                                                                  |
+| Advanced Security Checks & Verification | Complete | Domain ownership (`DNS_TXT`/`FILE_TOKEN`), SSL expiry alerts, DNS, TCP, Redirect, Security Headers                                                                                                                                                  |
+| Automated SLA Breach Prediction         | Planned  | Anomaly detection and statistical forecasting on check latencies                                                                                                                                                                                    |
 
 ---
 
@@ -131,6 +131,7 @@ APIWatch provides microservice and API reliability tracking organized by Service
 ### Architectural Choice: Redis Lock vs PostgreSQL Advisory Lock for Leader Election
 
 APIWatch utilizes a distributed Redis Lock (`SET NX PX` with Lua lease renewal) for the scheduler leader election:
+
 1. **Low Contention & Connection Conservation:** Sub-millisecond non-blocking lease acquisition and periodic renewal without consuming PostgreSQL pool connections or locks.
 2. **Shared Infrastructure:** Leverages the existing Redis deployment required by BullMQ queues, keeping operational complexity low.
 3. **Automatic Deadlock Prevention:** Redis key TTL ensures that an abruptly terminated node automatically relinquishes its leadership lease after 10 seconds without manual DB cleanup.
@@ -153,6 +154,7 @@ APIWatch utilizes a distributed Redis Lock (`SET NX PX` with Lua lease renewal) 
 ## 9. Per-Service Assertions Engine (`packages/shared/src/assertions.js`)
 
 Checks execute a configurable suite of assertions against HTTP responses:
+
 - **Status Code:** Exact matching or range checks.
 - **Response Time:** Maximum latency threshold in milliseconds.
 - **Body Assertions:** Substring contains, regex pattern matching, or exact equals.
@@ -169,12 +171,14 @@ All assertion results (`{ type, target, expected, actual, passed, message }`) ar
 ## 10. Multi-Region Quorum & Incident Lifecycle Management
 
 ### Health State Machine & Hysteresis
+
 - **Service Status:** `OPERATIONAL`, `DEGRADED`, `DOWN`, `PAUSED`.
 - **Hysteresis Counters:** Tracks `consecutiveFailures` and `consecutiveSuccesses`. An incident is only opened after $N$ consecutive failures (`failureThreshold`, default 3) and automatically resolved after $M$ consecutive successes (`successThreshold`, default 2), preventing flapping notification storms.
 - **Multi-Region Quorum:** For multi-region services, an outage requires $\ge K$ regions failing simultaneously (`quorumCount`). Isolated single-region failures mark the service `DEGRADED` rather than `DOWN`.
 - **Deduplication:** Repeated failures while an incident is open append timeline events to the existing incident rather than duplicating incidents. A flapping service test proves exactly one incident is created.
 
 ### Incident Lifecycle & Metrics
+
 - **Lifecycle Phases:** `DETECTED` $\rightarrow$ `ACKNOWLEDGED` $\rightarrow$ `INVESTIGATING` $\rightarrow$ `IDENTIFIED` $\rightarrow$ `MITIGATING` $\rightarrow$ `MONITORING` $\rightarrow$ `RESOLVED`.
 - **Severity Mapping:** Calculated dynamically from service criticality (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`) and impact scope into `SEV1`, `SEV2`, `SEV3`, and `SEV4`.
 - **MTTD / MTTR Computation:**
@@ -205,10 +209,12 @@ APIWatch provides enterprise-grade alerting and escalation pipelines to notify o
 To maintain sub-second query performance at massive scale (millions to billions of check results), APIWatch implements PostgreSQL range partitioning and raw SQL rollups:
 
 ### Monthly Range Partitioning
+
 - **Composite Primary Key:** Partitioned table `check_results_partitioned` utilizes composite primary key `(id, "checkedAt")` partitioned by `RANGE ("checkedAt")`.
 - **Automated Lifecycle Management:** Background job runs monthly to pre-create next month's partition (`check_results_yYYYYmMM`) and safely drop partitions beyond the data retention period (e.g. 12 months).
 
 ### Metric Rollup Engine
+
 - **Granularities:** Rollup jobs continuously calculate aggregates into `metric_aggregates` for 1-minute (`1m`), 1-hour (`1h`), and 1-day (`1d`) buckets.
 - **Closed Bucket Watermarks:** Rollups only process closed time buckets (`checkedAt < currentBucketStart`), ensuring no partial aggregate states.
 - **Raw SQL High-Performance Aggregations:** Uses native PostgreSQL raw SQL with `percentile_cont` to calculate:
@@ -218,7 +224,9 @@ To maintain sub-second query performance at massive scale (millions to billions 
 - **Idempotency:** Utilizes `ON CONFLICT ("organizationId", "serviceId", "period", "bucket") DO UPDATE` for zero-duplicate idempotent writes.
 
 ### Aggregate-Only Analytics Endpoints
+
 All dashboard and analytics endpoints query strictly from `metric_aggregates`, guaranteeing sub-50ms response times even over multi-year ranges:
+
 - `/api/v1/analytics/availability`: Uptime and SLA percentage calculations.
 - `/api/v1/analytics/percentiles`: Latency percentiles over time for Recharts visualization.
 - `/api/v1/analytics/error-rate`: Error rate trends and failure distribution.
@@ -234,11 +242,13 @@ All dashboard and analytics endpoints query strictly from `metric_aggregates`, g
 APIWatch provides a complete, modern operational interface built with React 19, Vite, React Router v7, TanStack Query v5, Recharts, and Tailwind CSS:
 
 ### Real-Time Event Bus & Server-Sent Events (SSE)
+
 - **Redis Pub/Sub Fan-Out:** `EventBusService` coordinates in-memory event dispatch and distributed Redis pub/sub across `apiwatch:events:<orgId>`.
 - **SSE Stream Endpoint (`/api/v1/events`):** Pushes real-time service status transitions (`service:status`), incident creations (`incident:created`), incident resolutions (`incident:resolved`), alert dispatches (`alert:sent`), and bulk service mutations.
 - **Client Resiliency:** Includes 15-second keep-alive heartbeats (`ping`), token query parameter authentication for standard browser `EventSource`, and automated React Query cache invalidation via `useEventStream`.
 
 ### UI Modules & Operator Workflows
+
 - **App Shell & Theme:** Dark/Light theme toggle with `localStorage` persistence, collapsible sidebar navigation, live SSE connection indicator (`LIVE` / `SYNCING`), and tenant Organization Switcher.
 - **Command Center Dashboard:** High-level KPI cards (Availability, Active Incidents, Total Checks, Degraded Services), status distribution donut chart, 24-hour latency trend area chart, 30-day availability heatmap, live Redis incident & telemetry feed, and top failing / slowest service rankings.
 - **Services Management:** Advanced table with text search, environment/status filters, saved views (All, Production, Failing, Critical), and bulk action controls (pause, resume, delete).
@@ -255,6 +265,7 @@ APIWatch provides a complete, modern operational interface built with React 19, 
 To eliminate false-positive outages caused by localized network anomalies or transit degradation, APIWatch implements a distributed multi-region probe network with quorum-based state evaluation:
 
 ### Probe Regions & Edge Probes (`packages/db`, `apps/worker`)
+
 - **`ProbeRegion` Data Model:** Represents global edge vantage points (e.g., `us-east-1`, `us-west-2`, `eu-west-1`, `eu-central-1`, `ap-southeast-1`, `ap-northeast-1`, `sa-east-1`) with geographical coordinates, country, and operational status (`ACTIVE`, `MAINTENANCE`, `INACTIVE`).
 - **`Probe` Agent Model:** Records specific worker agent instances bound to a region, tracking version, IP, hostname, status (`ONLINE`, `DEGRADED`, `OFFLINE`), and last heartbeat timestamp.
 - **Signed Probe Token Authentication (`packages/shared/src/crypto.js`):**
@@ -270,6 +281,7 @@ To eliminate false-positive outages caused by localized network anomalies or tra
   - Workers update Redis keys (`apiwatch:worker:heartbeat:${region}:${workerId}`) and maintain live status in `db.probe`.
 
 ### Quorum Rules & Degradation vs Outage Guarantee
+
 - **Quorum Consensus (`quorumCount`):** A multi-region service is only declared `DOWN` and an outage incident opened if $\ge K$ regions fail concurrently (e.g. 2 of 3 configured regions).
 - **Graceful Regional Degradation:** When check failures exceed `failureThreshold` but occur in fewer regions than required for quorum ($< K$), the service transitions to `DEGRADED`. No `DOWN` outage incident is opened, preventing false alerting due to isolated upstream or regional provider hiccups.
 - **Region Health Analytics & Map View:**
@@ -283,6 +295,7 @@ To eliminate false-positive outages caused by localized network anomalies or tra
 To safeguard against unauthorized external port scanning and target abuse, all non-standard active security probes require cryptographic domain ownership verification:
 
 ### Domain Ownership Verification Flow (`apps/worker/src/security/ownership.js`)
+
 - **Gating Enforcement:** Services configured with security check types (`SSL_CERT`, `DNS_RESOLUTION`, `TCP_CONNECT`, `REDIRECT_VALIDATION`, `SECURITY_HEADERS`) or explicit ownership flags must have a verified domain record in `db.domainVerification`.
 - **Zero-Trust Check Runner Guard:** If domain ownership is unverified, check jobs immediately abort with outcome `OWNERSHIP_NOT_VERIFIED` (HTTP 403), preventing outbound scanning of arbitrary targets.
 - **Challenge Methods:**
@@ -291,6 +304,7 @@ To safeguard against unauthorized external port scanning and target abuse, all n
 - **Tenant Scoping:** Verifications are strictly scoped to the tenant `organizationId` and protected by PostgreSQL RLS.
 
 ### Specialized Check Runners (`apps/worker/src/security/check-runners.js`)
+
 1. **SSL Certificate (`SSL_CERT`):**
    - Connects via TLS SNI handshake with configurable TLS version negotiation.
    - Evaluates certificate chain validity, expiration date, and SAN/CN hostname match.
@@ -310,6 +324,7 @@ To safeguard against unauthorized external port scanning and target abuse, all n
    - Detects weak TLS protocols (TLS 1.0, TLS 1.1) and raises `SecurityEvent` alerts.
 
 ### SecurityEvent Incident Records & Alert Rules
+
 - Security check anomalies automatically generate immutable `SecurityEvent` records (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, `INFO`) linked to the tenant organization and target service.
 - Support resolution workflows via `PATCH /api/v1/security-events/:id/resolve` with audit trail tracking.
 
@@ -320,6 +335,7 @@ To safeguard against unauthorized external port scanning and target abuse, all n
 Complex microservices and e-commerce transactions require evaluating ordered multi-request flows with inter-step data propagation:
 
 ### Workflow Model & Execution Lifecycle (`apps/worker/src/workflows/workflow-engine.js`)
+
 - **`Workflow` Entity:** Stores workflow name, schedule interval, regional assignment (`regions`), execution timeout, failure thresholds, and ordered `steps` array in JSONB format.
 - **Ordered Steps (`steps`):** Each step specifies:
   - `name`: Human-readable identifier (e.g. `Step 1: Auth`, `Step 5: Process Payment`).
@@ -355,11 +371,13 @@ Complex microservices and e-commerce transactions require evaluating ordered mul
 APIWatch includes an in-browser API design, testing, and debugging studio for rapid prototyping and seamless promotion to continuous monitoring:
 
 ### Server-Side Execution via SSRF-Guard (`apps/api/src/services/studio.service.js`)
+
 - **Adversarial Safety:** All studio requests execute server-side through `@apiwatch/ssrf-guard`. Private RFC1918 subnets, cloud metadata IPs, loopback interfaces, and DNS rebinding attacks are blocked at the gateway.
 - **Per-Organization Rate Limiting:** Sliding-window rate limiter enforces per-organization execution limits (120 requests/minute) to prevent abuse and denial-of-service, returning `429 RATE_LIMIT_EXCEEDED`.
 - **Automated Request History:** Executed requests automatically append to `StudioHistory`, capturing request parameters, response status, headers, body size, response duration, and test assertion outcomes.
 
 ### Collections & Specification Import/Export
+
 - **Postman Collections (v2.0 & v2.1):**
   - `POST /api/v1/studio/import/postman`: Parses folders, requests, headers, query parameters, auth configs, and raw/json bodies into `StudioCollection` and `StudioRequest` records.
   - `GET /api/v1/studio/collections/:id/export`: Exports saved collections into standard Postman v2.1 schema JSON.
@@ -369,6 +387,7 @@ APIWatch includes an in-browser API design, testing, and debugging studio for ra
   - `StudioEnvironment` records allow switching variable sets (e.g. `Development`, `Staging`, `Production`), interpolating `{{base_url}}` and API tokens dynamically into request parameters.
 
 ### Two-Click Promotion to Active Monitor
+
 - **Zero-Friction Observability:** In the studio UI, developers can take any tested, saved, or imported request and promote it directly into a production `Service` monitor:
   1. **Click 1:** Click "Promote to Monitor" from the request action toolbar.
   2. **Click 2:** Confirm monitoring interval, environment, and criticality in the promotion modal and click "Promote".
@@ -376,4 +395,3 @@ APIWatch includes an in-browser API design, testing, and debugging studio for ra
   - Resolves request URL, method, headers, params, and assertions.
   - Encrypts sensitive authentication credentials via `@apiwatch/vault` (AES-256-GCM envelope encryption).
   - Creates active `Service` record under the tenant's organization with immediate scheduling in BullMQ.
-

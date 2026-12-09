@@ -55,10 +55,7 @@ export async function recomputeOrgHealthPropagation({
       updated.push(res);
     }
 
-    if (
-      db.serviceStatusHistory &&
-      (effectiveChanged || res.serviceId === forceRecordServiceId)
-    ) {
+    if (db.serviceStatusHistory && (effectiveChanged || res.serviceId === forceRecordServiceId)) {
       await db.serviceStatusHistory.create({
         data: {
           organizationId,
@@ -79,11 +76,7 @@ export async function recomputeOrgHealthPropagation({
 /**
  * Computes blast radius impact and probable origin for a service incident.
  */
-export async function computeIncidentImpactAndOrigin({
-  db,
-  organizationId,
-  serviceId,
-} = {}) {
+export async function computeIncidentImpactAndOrigin({ db, organizationId, serviceId } = {}) {
   if (!db || !organizationId || !serviceId) {
     return {
       impactedServices: [],
@@ -229,7 +222,8 @@ export async function getDependencyGraph({
       criticality: s.criticality,
       serviceGroupId: s.serviceGroupId,
       ownStatus: prop?.ownStatus || normalizeServiceStatus(s.status),
-      effectiveStatus: prop?.effectiveStatus || s.effectiveStatus || normalizeServiceStatus(s.status),
+      effectiveStatus:
+        prop?.effectiveStatus || s.effectiveStatus || normalizeServiceStatus(s.status),
       propagated: prop?.propagated || false,
       propagationReason: prop?.propagationReason || s.propagationReason || null,
       layer: analysis.nodeLayer[s.id] ?? 0,

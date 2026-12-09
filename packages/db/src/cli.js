@@ -76,9 +76,7 @@ function getEffectiveDatabaseUrl(useMigratorUrl = false) {
 
 function requireDatabaseUrl(useMigratorUrl = false) {
   if (!getEffectiveDatabaseUrl(useMigratorUrl)) {
-    throw new Error(
-      `DATABASE_URL is not set. Checked environment and ${rootEnvPath}.`
-    );
+    throw new Error(`DATABASE_URL is not set. Checked environment and ${rootEnvPath}.`);
   }
 }
 
@@ -102,7 +100,9 @@ async function main() {
     }
     case 'deploy': {
       requireDatabaseUrl(true);
-      runPrisma(['migrate', 'deploy', '--schema', schemaPath, ...extraArgs], { useMigratorUrl: true });
+      runPrisma(['migrate', 'deploy', '--schema', schemaPath, ...extraArgs], {
+        useMigratorUrl: true,
+      });
       break;
     }
     case 'seed': {
@@ -115,10 +115,15 @@ async function main() {
       requireDatabaseUrl(true);
       const targetUrl = getEffectiveDatabaseUrl(true);
       const dbName = assertSafeResetEnvironment(targetUrl, process.env.NODE_ENV);
-      console.info(`Resetting safe database "${dbName}" (NODE_ENV=${process.env.NODE_ENV || 'unset'})...`);
-      runPrisma(['migrate', 'reset', '--force', '--skip-seed', '--schema', schemaPath, ...extraArgs], {
-        useMigratorUrl: true,
-      });
+      console.info(
+        `Resetting safe database "${dbName}" (NODE_ENV=${process.env.NODE_ENV || 'unset'})...`
+      );
+      runPrisma(
+        ['migrate', 'reset', '--force', '--skip-seed', '--schema', schemaPath, ...extraArgs],
+        {
+          useMigratorUrl: true,
+        }
+      );
       const { runSeed } = await import('./seed.js');
       await runSeed();
       break;

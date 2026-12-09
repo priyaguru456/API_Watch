@@ -111,7 +111,12 @@ export const WIDGET_REGISTRY = {
     defaultH: 4,
     minW: 4,
     minH: 3,
-    defaultConfig: { dataset: 'services', columns: ['name', 'status', 'environment', 'uptime'], pageSize: 50, sortDir: 'desc' },
+    defaultConfig: {
+      dataset: 'services',
+      columns: ['name', 'status', 'environment', 'uptime'],
+      pageSize: 50,
+      sortDir: 'desc',
+    },
     fields: [
       {
         key: 'dataset',
@@ -214,9 +219,7 @@ export const WIDGET_REGISTRY = {
     minW: 4,
     minH: 2,
     defaultConfig: { days: 30 },
-    fields: [
-      { key: 'days', label: 'Days', type: 'number', min: 7, max: 90 },
-    ],
+    fields: [{ key: 'days', label: 'Days', type: 'number', min: 7, max: 90 }],
   },
   deployment_list: {
     type: 'deployment_list',

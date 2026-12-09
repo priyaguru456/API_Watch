@@ -32,7 +32,13 @@ export class RetentionJobRunner {
     return count;
   }
 
-  async _deleteExpiredForClass(modelName, storeName, organizationId, cutoffDate, dateField = 'createdAt') {
+  async _deleteExpiredForClass(
+    modelName,
+    storeName,
+    organizationId,
+    cutoffDate,
+    dateField = 'createdAt'
+  ) {
     if (this.db._tenantStores && this.db._tenantStores[storeName]) {
       return this._deleteExpiredInStore(
         this.db._tenantStores[storeName],

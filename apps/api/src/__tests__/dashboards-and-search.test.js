@@ -238,7 +238,9 @@ describe('Custom Dashboards, Batched Widget Query, Sharing & Permission-Filtered
       expect(pubQuery.status).toBe(200);
       expect(pubQuery.body.results.find((r) => r.id === 'w-svc').ok).toBe(true);
       expect(pubQuery.body.results.find((r) => r.id === 'w-inc').ok).toBe(false);
-      expect(pubQuery.body.results.find((r) => r.id === 'w-inc').error).toContain('Insufficient permission');
+      expect(pubQuery.body.results.find((r) => r.id === 'w-inc').error).toContain(
+        'Insufficient permission'
+      );
     });
   });
 
@@ -262,7 +264,9 @@ describe('Custom Dashboards, Batched Widget Query, Sharing & Permission-Filtered
         .set('Authorization', `Bearer ${ownerToken}`)
         .set('X-Organization-Id', org.id);
       expect(ownerSearch.status).toBe(200);
-      expect(ownerSearch.body.results.dashboards.map((d) => d.title)).toContain('Secret Owner Board');
+      expect(ownerSearch.body.results.dashboards.map((d) => d.title)).toContain(
+        'Secret Owner Board'
+      );
       expect(ownerSearch.body.results.settings.some((s) => s.id === 'settings-apikeys')).toBe(true);
       expect(ownerSearch.body.results.services).toHaveLength(1);
       expect(ownerSearch.body.results.incidents).toHaveLength(1);
@@ -273,10 +277,18 @@ describe('Custom Dashboards, Batched Widget Query, Sharing & Permission-Filtered
         .set('Authorization', `Bearer ${viewerToken}`)
         .set('X-Organization-Id', org.id);
       expect(viewerSearch.status).toBe(200);
-      expect(viewerSearch.body.results.dashboards.map((d) => d.title)).not.toContain('Secret Owner Board');
-      expect(viewerSearch.body.results.dashboards.map((d) => d.title)).toContain('Public Org Board');
-      expect(viewerSearch.body.results.settings.some((s) => s.id === 'settings-apikeys')).toBe(false);
-      expect(viewerSearch.body.results.settings.some((s) => s.id === 'settings-preferences')).toBe(true);
+      expect(viewerSearch.body.results.dashboards.map((d) => d.title)).not.toContain(
+        'Secret Owner Board'
+      );
+      expect(viewerSearch.body.results.dashboards.map((d) => d.title)).toContain(
+        'Public Org Board'
+      );
+      expect(viewerSearch.body.results.settings.some((s) => s.id === 'settings-apikeys')).toBe(
+        false
+      );
+      expect(viewerSearch.body.results.settings.some((s) => s.id === 'settings-preferences')).toBe(
+        true
+      );
     });
   });
 
@@ -286,7 +298,12 @@ describe('Custom Dashboards, Batched Widget Query, Sharing & Permission-Filtered
         .post('/api/v1/notifications')
         .set('Authorization', `Bearer ${ownerToken}`)
         .set('X-Organization-Id', org.id)
-        .send({ type: 'INCIDENT', severity: 'CRITICAL', title: 'DB Down', message: 'Primary unreachable' });
+        .send({
+          type: 'INCIDENT',
+          severity: 'CRITICAL',
+          title: 'DB Down',
+          message: 'Primary unreachable',
+        });
       expect(created.status).toBe(201);
 
       const list1 = await request(app)
@@ -309,7 +326,12 @@ describe('Custom Dashboards, Batched Widget Query, Sharing & Permission-Filtered
       const prefRes = await request(app)
         .put('/api/v1/preferences')
         .set('Authorization', `Bearer ${ownerToken}`)
-        .send({ theme: 'light', density: 'compact', reducedMotion: 'reduce', defaultTimeRange: '7d' });
+        .send({
+          theme: 'light',
+          density: 'compact',
+          reducedMotion: 'reduce',
+          defaultTimeRange: '7d',
+        });
       expect(prefRes.status).toBe(200);
       expect(prefRes.body.preferences.density).toBe('compact');
       expect(prefRes.body.preferences.reducedMotion).toBe('reduce');

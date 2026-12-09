@@ -28,7 +28,9 @@ export function WorkflowBuilderPage() {
   const [description, setDescription] = useState('E-commerce end-to-end checkout workflow');
   const [interval, setInterval] = useState(300);
   const [regions, setRegions] = useState(['us-east-1']);
-  const [workflowVariables, setWorkflowVariables] = useState('{\n  "baseUrl": "https://api.example.com",\n  "userId": "user-123"\n}');
+  const [workflowVariables, setWorkflowVariables] = useState(
+    '{\n  "baseUrl": "https://api.example.com",\n  "userId": "user-123"\n}'
+  );
 
   // Steps state
   const [steps, setSteps] = useState([
@@ -267,7 +269,8 @@ export function WorkflowBuilderPage() {
             </h1>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Build, test, and schedule multi-step HTTP workflows with per-step variable extraction & assertions.
+            Build, test, and schedule multi-step HTTP workflows with per-step variable extraction &
+            assertions.
           </p>
         </div>
 
@@ -295,7 +298,9 @@ export function WorkflowBuilderPage() {
       {/* Workflow Metadata & Variables Pane */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl shadow-xs">
         <div className="space-y-3">
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Workflow Name</label>
+          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Workflow Name
+          </label>
           <input
             type="text"
             value={name}
@@ -303,7 +308,9 @@ export function WorkflowBuilderPage() {
             className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950"
           />
 
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Description</label>
+          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Description
+          </label>
           <input
             type="text"
             value={description}
@@ -313,7 +320,9 @@ export function WorkflowBuilderPage() {
         </div>
 
         <div className="space-y-3">
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Interval (Seconds)</label>
+          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Interval (Seconds)
+          </label>
           <input
             type="number"
             value={interval}
@@ -321,14 +330,18 @@ export function WorkflowBuilderPage() {
             className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950"
           />
 
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Execution Regions</label>
+          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Execution Regions
+          </label>
           <div className="flex gap-2">
             {['us-east-1', 'eu-west-1', 'ap-southeast-1'].map((reg) => (
               <button
                 key={reg}
                 type="button"
                 onClick={() =>
-                  setRegions(regions.includes(reg) ? regions.filter((r) => r !== reg) : [...regions, reg])
+                  setRegions(
+                    regions.includes(reg) ? regions.filter((r) => r !== reg) : [...regions, reg]
+                  )
                 }
                 className={`px-2.5 py-1 text-[11px] rounded-lg border font-medium transition ${
                   regions.includes(reg)
@@ -344,7 +357,9 @@ export function WorkflowBuilderPage() {
 
         <div className="space-y-1">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Initial Variables</label>
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Initial Variables
+            </label>
             <span className="text-[10px] text-slate-400">JSON</span>
           </div>
           <textarea
@@ -414,8 +429,8 @@ export function WorkflowBuilderPage() {
                   stepResultInfo?.isSuccess === false
                     ? 'border-rose-400 dark:border-rose-700 bg-rose-50/20'
                     : stepResultInfo?.isSuccess === true
-                    ? 'border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-900'
-                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
+                      ? 'border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-900'
+                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
                 } shadow-xs p-4`}
               >
                 {/* Step Header */}
@@ -430,10 +445,10 @@ export function WorkflowBuilderPage() {
                         step.method === 'GET'
                           ? 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300'
                           : step.method === 'POST'
-                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                          : step.method === 'PUT'
-                          ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
-                          : 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
+                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                            : step.method === 'PUT'
+                              ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
+                              : 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
                       }`}
                     >
                       {step.method}
@@ -494,7 +509,11 @@ export function WorkflowBuilderPage() {
                       onClick={() => toggleExpand(idx)}
                       className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded"
                     >
-                      {step.expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                      {step.expanded ? (
+                        <ChevronDown className="h-4 w-4" />
+                      ) : (
+                        <ChevronRight className="h-4 w-4" />
+                      )}
                     </button>
                   </div>
                 </div>
@@ -504,20 +523,26 @@ export function WorkflowBuilderPage() {
                   <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                       <div>
-                        <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Method</label>
+                        <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                          Method
+                        </label>
                         <select
                           value={step.method}
                           onChange={(e) => updateStep(idx, { method: e.target.value })}
                           className="w-full mt-1 px-2 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950"
                         >
                           {['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map((m) => (
-                            <option key={m} value={m}>{m}</option>
+                            <option key={m} value={m}>
+                              {m}
+                            </option>
                           ))}
                         </select>
                       </div>
 
                       <div className="md:col-span-3">
-                        <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Target URL (Supports {'{{variable}}'})</label>
+                        <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                          Target URL (Supports {'{{variable}}'})
+                        </label>
                         <input
                           type="text"
                           value={step.url}
@@ -530,7 +555,9 @@ export function WorkflowBuilderPage() {
                     {/* Step Body & Assertions */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Request Body (JSON)</label>
+                        <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                          Request Body (JSON)
+                        </label>
                         <textarea
                           rows={4}
                           value={step.body || ''}
@@ -542,7 +569,9 @@ export function WorkflowBuilderPage() {
 
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                          <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Variable Extraction (JSONPath)</label>
+                          <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                            Variable Extraction (JSONPath)
+                          </label>
                           <button
                             type="button"
                             onClick={() => {
@@ -560,7 +589,7 @@ export function WorkflowBuilderPage() {
                           </button>
                         </div>
 
-                        {(!step.extractVariables || step.extractVariables.length === 0) ? (
+                        {!step.extractVariables || step.extractVariables.length === 0 ? (
                           <div className="text-[11px] text-slate-400 italic p-2 bg-slate-50 dark:bg-slate-950 rounded-lg">
                             No variables extracted from this step.
                           </div>
@@ -593,7 +622,9 @@ export function WorkflowBuilderPage() {
                                 type="button"
                                 onClick={() => {
                                   updateStep(idx, {
-                                    extractVariables: step.extractVariables.filter((_, i) => i !== evIdx),
+                                    extractVariables: step.extractVariables.filter(
+                                      (_, i) => i !== evIdx
+                                    ),
                                   });
                                 }}
                                 className="text-rose-500 hover:text-rose-700"

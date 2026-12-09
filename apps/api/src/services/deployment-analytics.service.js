@@ -53,9 +53,7 @@ async function computeWindowMetrics(db, { organizationId, serviceIds, start, end
     if (filtered.length > 0) {
       totalChecks = filtered.length;
       failedChecks = filtered.filter((c) => !c.isSuccess).length;
-      const latencies = filtered
-        .map((c) => c.responseTimeMs || 0)
-        .sort((a, b) => a - b);
+      const latencies = filtered.map((c) => c.responseTimeMs || 0).sort((a, b) => a - b);
       const p95Idx = Math.min(latencies.length - 1, Math.floor(latencies.length * 0.95));
       const p99Idx = Math.min(latencies.length - 1, Math.floor(latencies.length * 0.99));
       const p95 = latencies[p95Idx] || 0;
@@ -273,7 +271,11 @@ export async function computeDoraMetrics(
         } else if (inc.resolvedAt && (inc.startedAt || inc.createdAt)) {
           const secs = Math.max(
             0,
-            Math.round((new Date(inc.resolvedAt).getTime() - new Date(inc.startedAt || inc.createdAt).getTime()) / 1000)
+            Math.round(
+              (new Date(inc.resolvedAt).getTime() -
+                new Date(inc.startedAt || inc.createdAt).getTime()) /
+                1000
+            )
           );
           mttrValues.push(secs);
         }

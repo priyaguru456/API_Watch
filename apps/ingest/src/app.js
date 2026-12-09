@@ -1,11 +1,7 @@
 import zlib from 'node:zlib';
 import express from 'express';
 import { z } from 'zod';
-import {
-  hashToken,
-  decodeOtlpTraces,
-  decodeOtlpLogs,
-} from '@apiwatch/shared';
+import { hashToken, decodeOtlpTraces, decodeOtlpLogs } from '@apiwatch/shared';
 import { TelemetryPipeline, PLAN_QUOTAS } from './pipeline.js';
 
 const ingestCheckResultSchema = z.object({
@@ -83,7 +79,9 @@ export function createIngestApp({
         total += chunk.length;
         if (total > maxPayloadBytes) {
           aborted = true;
-          res.status(413).json({ error: `Payload exceeds maximum limit of ${maxPayloadBytes} bytes` });
+          res
+            .status(413)
+            .json({ error: `Payload exceeds maximum limit of ${maxPayloadBytes} bytes` });
           return;
         }
         chunks.push(chunk);
@@ -152,7 +150,9 @@ export function createIngestApp({
     if (encoding === 'gzip') {
       rawBuf = zlib.gunzipSync(rawBuf);
       if (rawBuf.length > maxPayloadBytes) {
-        const err = new Error(`Decompressed payload exceeds maximum limit of ${maxPayloadBytes} bytes`);
+        const err = new Error(
+          `Decompressed payload exceeds maximum limit of ${maxPayloadBytes} bytes`
+        );
         err.status = 413;
         throw err;
       }
@@ -200,7 +200,10 @@ export function createIngestApp({
       if (result.httpStatus === 503 || result.httpStatus === 429) {
         res.set('Retry-After', String(result.retryAfterSeconds || 5));
         return res.status(result.httpStatus).json({
-          error: result.status === 'backpressure' ? 'Ingest pipeline backpressure' : 'Organization daily telemetry quota exceeded',
+          error:
+            result.status === 'backpressure'
+              ? 'Ingest pipeline backpressure'
+              : 'Organization daily telemetry quota exceeded',
           status: result.status,
           retryAfterSeconds: result.retryAfterSeconds,
         });
@@ -215,7 +218,9 @@ export function createIngestApp({
         return res.status(413).json({ error: err.message });
       }
       if (err.type === 'entity.too.large') {
-        return res.status(413).json({ error: `Payload exceeds maximum limit of ${maxPayloadBytes} bytes` });
+        return res
+          .status(413)
+          .json({ error: `Payload exceeds maximum limit of ${maxPayloadBytes} bytes` });
       }
       return res.status(500).json({ error: err.message || 'Internal ingest error' });
     }
@@ -230,7 +235,9 @@ export function createIngestApp({
   // Handle body-parser 413 errors cleanly
   app.use((err, _req, res, next) => {
     if (err && (err.status === 413 || err.type === 'entity.too.large')) {
-      return res.status(413).json({ error: `Payload exceeds maximum limit of ${maxPayloadBytes} bytes` });
+      return res
+        .status(413)
+        .json({ error: `Payload exceeds maximum limit of ${maxPayloadBytes} bytes` });
     }
     next(err);
   });

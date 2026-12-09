@@ -34,8 +34,17 @@ export function matchDeploymentToChartX(deployment, chartData = [], xKey = 'time
 /**
  * Renders Recharts ReferenceLine markers for deployments on any LineChart or AreaChart.
  */
-export function renderDeploymentReferenceLines({ deployments = [], chartData = [], xKey = 'timestamp' }) {
-  if (!Array.isArray(deployments) || deployments.length === 0 || !Array.isArray(chartData) || chartData.length === 0) {
+export function renderDeploymentReferenceLines({
+  deployments = [],
+  chartData = [],
+  xKey = 'timestamp',
+}) {
+  if (
+    !Array.isArray(deployments) ||
+    deployments.length === 0 ||
+    !Array.isArray(chartData) ||
+    chartData.length === 0
+  ) {
     return null;
   }
 
@@ -112,8 +121,12 @@ export function DeploymentMarkerBar({ deployments = [] }) {
                   </span>
                 </div>
                 <div className="text-[11px] text-slate-300 space-y-0.5">
-                  <div>Source: {dep.source} • Env: {dep.environment}</div>
-                  {dep.commitSha && <div className="font-mono">Commit: {dep.commitSha.slice(0, 10)}</div>}
+                  <div>
+                    Source: {dep.source} • Env: {dep.environment}
+                  </div>
+                  {dep.commitSha && (
+                    <div className="font-mono">Commit: {dep.commitSha.slice(0, 10)}</div>
+                  )}
                   {dep.author && <div>Author: {dep.author}</div>}
                   <div>At: {new Date(dep.startedAt).toLocaleString()}</div>
                   {dep.isRollback && (

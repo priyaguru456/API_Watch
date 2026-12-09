@@ -132,13 +132,83 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
 
   // Seed default probe regions
   const DEFAULT_REGIONS = [
-    { id: 'reg-us-east-1', code: 'us-east-1', name: 'US East (N. Virginia)', description: 'North America East Coast', latitude: 38.13, longitude: -78.45, country: 'US', city: 'North Virginia', isEnabled: true },
-    { id: 'reg-us-west-2', code: 'us-west-2', name: 'US West (Oregon)', description: 'North America West Coast', latitude: 45.84, longitude: -119.70, country: 'US', city: 'Oregon', isEnabled: true },
-    { id: 'reg-eu-west-1', code: 'eu-west-1', name: 'Europe (Ireland)', description: 'Western Europe Node', latitude: 53.33, longitude: -6.25, country: 'IE', city: 'Dublin', isEnabled: true },
-    { id: 'reg-eu-central-1', code: 'eu-central-1', name: 'Europe (Frankfurt)', description: 'Central Europe Node', latitude: 50.11, longitude: 8.68, country: 'DE', city: 'Frankfurt', isEnabled: true },
-    { id: 'reg-ap-southeast-1', code: 'ap-southeast-1', name: 'Asia Pacific (Singapore)', description: 'Southeast Asia Hub', latitude: 1.35, longitude: 103.82, country: 'SG', city: 'Singapore', isEnabled: true },
-    { id: 'reg-ap-northeast-1', code: 'ap-northeast-1', name: 'Asia Pacific (Tokyo)', description: 'East Asia Hub', latitude: 35.68, longitude: 139.77, country: 'JP', city: 'Tokyo', isEnabled: true },
-    { id: 'reg-sa-east-1', code: 'sa-east-1', name: 'South America (São Paulo)', description: 'South America Hub', latitude: -23.55, longitude: -46.63, country: 'BR', city: 'São Paulo', isEnabled: true },
+    {
+      id: 'reg-us-east-1',
+      code: 'us-east-1',
+      name: 'US East (N. Virginia)',
+      description: 'North America East Coast',
+      latitude: 38.13,
+      longitude: -78.45,
+      country: 'US',
+      city: 'North Virginia',
+      isEnabled: true,
+    },
+    {
+      id: 'reg-us-west-2',
+      code: 'us-west-2',
+      name: 'US West (Oregon)',
+      description: 'North America West Coast',
+      latitude: 45.84,
+      longitude: -119.7,
+      country: 'US',
+      city: 'Oregon',
+      isEnabled: true,
+    },
+    {
+      id: 'reg-eu-west-1',
+      code: 'eu-west-1',
+      name: 'Europe (Ireland)',
+      description: 'Western Europe Node',
+      latitude: 53.33,
+      longitude: -6.25,
+      country: 'IE',
+      city: 'Dublin',
+      isEnabled: true,
+    },
+    {
+      id: 'reg-eu-central-1',
+      code: 'eu-central-1',
+      name: 'Europe (Frankfurt)',
+      description: 'Central Europe Node',
+      latitude: 50.11,
+      longitude: 8.68,
+      country: 'DE',
+      city: 'Frankfurt',
+      isEnabled: true,
+    },
+    {
+      id: 'reg-ap-southeast-1',
+      code: 'ap-southeast-1',
+      name: 'Asia Pacific (Singapore)',
+      description: 'Southeast Asia Hub',
+      latitude: 1.35,
+      longitude: 103.82,
+      country: 'SG',
+      city: 'Singapore',
+      isEnabled: true,
+    },
+    {
+      id: 'reg-ap-northeast-1',
+      code: 'ap-northeast-1',
+      name: 'Asia Pacific (Tokyo)',
+      description: 'East Asia Hub',
+      latitude: 35.68,
+      longitude: 139.77,
+      country: 'JP',
+      city: 'Tokyo',
+      isEnabled: true,
+    },
+    {
+      id: 'reg-sa-east-1',
+      code: 'sa-east-1',
+      name: 'South America (São Paulo)',
+      description: 'South America Hub',
+      latitude: -23.55,
+      longitude: -46.63,
+      country: 'BR',
+      city: 'São Paulo',
+      isEnabled: true,
+    },
   ];
   for (const r of DEFAULT_REGIONS) {
     probeRegions.set(r.code, { ...r, createdAt: new Date(), updatedAt: new Date(), probes: [] });
@@ -582,7 +652,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
         for (const r of refreshTokens.values()) {
           if (where.userId && r.userId !== where.userId) continue;
           if (where.isRevoked !== undefined && r.isRevoked !== where.isRevoked) continue;
-          if (where.expiresAt?.gt && new Date(r.expiresAt) <= new Date(where.expiresAt.gt)) continue;
+          if (where.expiresAt?.gt && new Date(r.expiresAt) <= new Date(where.expiresAt.gt))
+            continue;
           out.push({ ...r });
         }
         if (orderBy?.createdAt === 'desc') {
@@ -787,7 +858,10 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           const rlsOrg = getRlsOrgId();
           if (enforceRls && rlsOrg && organizationId !== rlsOrg) return null;
           for (const g of serviceGroups.values()) {
-            if (g.organizationId === organizationId && g.name.toLowerCase() === name.toLowerCase()) {
+            if (
+              g.organizationId === organizationId &&
+              g.name.toLowerCase() === name.toLowerCase()
+            ) {
               return g;
             }
           }
@@ -879,7 +953,13 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
         }
         return null;
       },
-      async findMany({ where = {}, orderBy = { createdAt: 'desc' }, skip = 0, take, include } = {}) {
+      async findMany({
+        where = {},
+        orderBy = { createdAt: 'desc' },
+        skip = 0,
+        take,
+        include,
+      } = {}) {
         let results = [];
         const rlsOrg = getRlsOrgId();
         for (const s of services.values()) {
@@ -902,7 +982,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           if (where.tags) {
             if (where.tags.has && !s.tags.includes(where.tags.has)) continue;
             if (where.tags.hasSome && !where.tags.hasSome.some((t) => s.tags.includes(t))) continue;
-            if (where.tags.hasEvery && !where.tags.hasEvery.every((t) => s.tags.includes(t))) continue;
+            if (where.tags.hasEvery && !where.tags.hasEvery.every((t) => s.tags.includes(t)))
+              continue;
           }
           if (where.search) {
             const q = where.search.toLowerCase();
@@ -1116,12 +1197,12 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
             .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
         }
         if (include?.links) {
-          res.links = Array.from(incidentLinks.values())
-            .filter((l) => l.incidentId === inc.id);
+          res.links = Array.from(incidentLinks.values()).filter((l) => l.incidentId === inc.id);
         }
         if (include?.notificationDeliveries) {
-          res.notificationDeliveries = Array.from(notificationDeliveries.values())
-            .filter((d) => d.incidentId === inc.id);
+          res.notificationDeliveries = Array.from(notificationDeliveries.values()).filter(
+            (d) => d.incidentId === inc.id
+          );
         }
         return res;
       },
@@ -1129,7 +1210,13 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
         const list = await mockDb.incident.findMany({ where, include, orderBy, take: 1 });
         return list[0] || null;
       },
-      async findMany({ where = {}, orderBy = { createdAt: 'desc' }, skip = 0, take = 50, include } = {}) {
+      async findMany({
+        where = {},
+        orderBy = { createdAt: 'desc' },
+        skip = 0,
+        take = 50,
+        include,
+      } = {}) {
         let results = [];
         const rlsOrg = getRlsOrgId();
         for (const inc of incidents.values()) {
@@ -1179,8 +1266,9 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
             }
           }
           if (include?.notificationDeliveries) {
-            item.notificationDeliveries = Array.from(notificationDeliveries.values())
-              .filter((d) => d.incidentId === inc.id);
+            item.notificationDeliveries = Array.from(notificationDeliveries.values()).filter(
+              (d) => d.incidentId === inc.id
+            );
           }
           results.push(item);
         }
@@ -1427,7 +1515,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
         let count = 0;
         for (const [id, log] of auditLogs.entries()) {
           if (where.organizationId && log.organizationId !== where.organizationId) continue;
-          if (where.createdAt?.lt && new Date(log.createdAt) >= new Date(where.createdAt.lt)) continue;
+          if (where.createdAt?.lt && new Date(log.createdAt) >= new Date(where.createdAt.lt))
+            continue;
           auditLogs.delete(id);
           count++;
         }
@@ -1605,7 +1694,13 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
         const list = await mockDb.alertRule.findMany({ where, include, take: 1 });
         return list[0] || null;
       },
-      async findMany({ where = {}, orderBy = { createdAt: 'desc' }, skip = 0, take, include } = {}) {
+      async findMany({
+        where = {},
+        orderBy = { createdAt: 'desc' },
+        skip = 0,
+        take,
+        include,
+      } = {}) {
         let results = [];
         const rlsOrg = getRlsOrgId();
         for (const rule of alertRules.values()) {
@@ -1613,7 +1708,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           if (enforceRls && !rlsOrg && !where.organizationId) continue;
           if (where.organizationId && rule.organizationId !== where.organizationId) continue;
           if (where.isEnabled !== undefined && rule.isEnabled !== where.isEnabled) continue;
-          if (where.escalationPolicyId && rule.escalationPolicyId !== where.escalationPolicyId) continue;
+          if (where.escalationPolicyId && rule.escalationPolicyId !== where.escalationPolicyId)
+            continue;
           if (where.managedBy && (rule.managedBy || 'UI') !== where.managedBy) continue;
           if (where.syncKey && rule.syncKey !== where.syncKey) continue;
           const res = { ...rule };
@@ -1705,7 +1801,13 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
         const list = await mockDb.escalationPolicy.findMany({ where, include, take: 1 });
         return list[0] || null;
       },
-      async findMany({ where = {}, orderBy = { createdAt: 'desc' }, skip = 0, take, include } = {}) {
+      async findMany({
+        where = {},
+        orderBy = { createdAt: 'desc' },
+        skip = 0,
+        take,
+        include,
+      } = {}) {
         let results = [];
         const rlsOrg = getRlsOrgId();
         for (const ep of escalationPolicies.values()) {
@@ -1827,7 +1929,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
       async findMany({ where = {}, orderBy = { stepOrder: 'asc' } } = {}) {
         const results = [];
         for (const step of escalationSteps.values()) {
-          if (where.escalationPolicyId && step.escalationPolicyId !== where.escalationPolicyId) continue;
+          if (where.escalationPolicyId && step.escalationPolicyId !== where.escalationPolicyId)
+            continue;
           results.push(step);
         }
         results.sort((a, b) => a.stepOrder - b.stepOrder);
@@ -1849,7 +1952,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
       async deleteMany({ where = {} } = {}) {
         let count = 0;
         for (const [id, step] of Array.from(escalationSteps.entries())) {
-          if (where.escalationPolicyId && step.escalationPolicyId !== where.escalationPolicyId) continue;
+          if (where.escalationPolicyId && step.escalationPolicyId !== where.escalationPolicyId)
+            continue;
           escalationSteps.delete(id);
           count++;
         }
@@ -1866,8 +1970,9 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           if (enforceRls && rlsOrg && sched.organizationId !== rlsOrg) return null;
           const res = { ...sched };
           if (include?.overrides) {
-            res.overrides = Array.from(onCallOverrides.values())
-              .filter((o) => o.scheduleId === sched.id);
+            res.overrides = Array.from(onCallOverrides.values()).filter(
+              (o) => o.scheduleId === sched.id
+            );
           }
           return res;
         }
@@ -1877,7 +1982,13 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
         const list = await mockDb.onCallSchedule.findMany({ where, include, take: 1 });
         return list[0] || null;
       },
-      async findMany({ where = {}, orderBy = { createdAt: 'desc' }, skip = 0, take, include } = {}) {
+      async findMany({
+        where = {},
+        orderBy = { createdAt: 'desc' },
+        skip = 0,
+        take,
+        include,
+      } = {}) {
         let results = [];
         const rlsOrg = getRlsOrgId();
         for (const sched of onCallSchedules.values()) {
@@ -1886,8 +1997,9 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           if (where.organizationId && sched.organizationId !== where.organizationId) continue;
           const res = { ...sched };
           if (include?.overrides) {
-            res.overrides = Array.from(onCallOverrides.values())
-              .filter((o) => o.scheduleId === sched.id);
+            res.overrides = Array.from(onCallOverrides.values()).filter(
+              (o) => o.scheduleId === sched.id
+            );
           }
           results.push(res);
         }
@@ -1921,8 +2033,9 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
         Object.assign(sched, data, { updatedAt: new Date() });
         const res = { ...sched };
         if (include?.overrides) {
-          res.overrides = Array.from(onCallOverrides.values())
-            .filter((o) => o.scheduleId === sched.id);
+          res.overrides = Array.from(onCallOverrides.values()).filter(
+            (o) => o.scheduleId === sched.id
+          );
         }
         return res;
       },
@@ -1948,7 +2061,11 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
         for (const o of onCallOverrides.values()) {
           if (where.scheduleId && o.scheduleId !== where.scheduleId) continue;
           if (where.startTime && where.endTime) {
-            if (new Date(o.endTime) <= new Date(where.startTime) || new Date(o.startTime) >= new Date(where.endTime)) continue;
+            if (
+              new Date(o.endTime) <= new Date(where.startTime) ||
+              new Date(o.startTime) >= new Date(where.endTime)
+            )
+              continue;
           }
           results.push(o);
         }
@@ -1997,7 +2114,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           if (enforceRls && rlsOrg && mw.organizationId !== rlsOrg) continue;
           if (enforceRls && !rlsOrg && !where.organizationId) continue;
           if (where.organizationId && mw.organizationId !== where.organizationId) continue;
-          if (where.suppressAlerts !== undefined && mw.suppressAlerts !== where.suppressAlerts) continue;
+          if (where.suppressAlerts !== undefined && mw.suppressAlerts !== where.suppressAlerts)
+            continue;
           if (where.activeAt) {
             const time = new Date(where.activeAt).getTime();
             const start = new Date(mw.startTime).getTime();
@@ -2164,10 +2282,14 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           if (where.bucketResolution && ma.bucketResolution !== where.bucketResolution) continue;
           if (where.bucketStart) {
             const bStart = new Date(ma.bucketStart).getTime();
-            if (where.bucketStart.gte && bStart < new Date(where.bucketStart.gte).getTime()) continue;
-            if (where.bucketStart.lte && bStart > new Date(where.bucketStart.lte).getTime()) continue;
-            if (where.bucketStart.gt && bStart <= new Date(where.bucketStart.gt).getTime()) continue;
-            if (where.bucketStart.lt && bStart >= new Date(where.bucketStart.lt).getTime()) continue;
+            if (where.bucketStart.gte && bStart < new Date(where.bucketStart.gte).getTime())
+              continue;
+            if (where.bucketStart.lte && bStart > new Date(where.bucketStart.lte).getTime())
+              continue;
+            if (where.bucketStart.gt && bStart <= new Date(where.bucketStart.gt).getTime())
+              continue;
+            if (where.bucketStart.lt && bStart >= new Date(where.bucketStart.lt).getTime())
+              continue;
           }
           results.push(ma);
         }
@@ -2480,7 +2602,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           serviceId: data.serviceId || null,
           verificationMethod: data.verificationMethod || 'DNS_TXT',
           verificationToken: data.verificationToken,
-          dnsTxtRecord: data.dnsTxtRecord || `_apiwatch-challenge.${data.domain.toLowerCase().trim()}`,
+          dnsTxtRecord:
+            data.dnsTxtRecord || `_apiwatch-challenge.${data.domain.toLowerCase().trim()}`,
           fileTokenPath: data.fileTokenPath || '/.well-known/apiwatch-token.txt',
           fileTokenContent: data.fileTokenContent || data.verificationToken,
           status: data.status || 'PENDING',
@@ -2491,7 +2614,10 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           updatedAt: new Date(),
         };
         domainVerifications.set(id, verification);
-        domainVerifications.set(`${verification.organizationId}:${verification.domain}`, verification);
+        domainVerifications.set(
+          `${verification.organizationId}:${verification.domain}`,
+          verification
+        );
         return { ...verification };
       },
       async update({ where, data }) {
@@ -2894,7 +3020,9 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           if (where.organizationId && c.organizationId !== where.organizationId) continue;
           const res = { ...c };
           if (include?.requests) {
-            res.requests = Array.from(studioRequests.values()).filter((r) => r.collectionId === c.id);
+            res.requests = Array.from(studioRequests.values()).filter(
+              (r) => r.collectionId === c.id
+            );
           }
           list.push(res);
         }
@@ -3166,7 +3294,13 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
         }
         return null;
       },
-      async findMany({ where = {}, orderBy = { createdAt: 'desc' }, skip = 0, take, include } = {}) {
+      async findMany({
+        where = {},
+        orderBy = { createdAt: 'desc' },
+        skip = 0,
+        take,
+        include,
+      } = {}) {
         let results = [];
         const rlsOrg = getRlsOrgId();
         for (const s of slos.values()) {
@@ -3194,7 +3328,13 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
             if (valA === valB) return 0;
             if (valA === null || valA === undefined) return 1;
             if (valB === null || valB === undefined) return -1;
-            return direction.toLowerCase() === 'desc' ? (valA < valB ? 1 : -1) : (valA < valB ? -1 : 1);
+            return direction.toLowerCase() === 'desc'
+              ? valA < valB
+                ? 1
+                : -1
+              : valA < valB
+                ? -1
+                : 1;
           });
         }
         if (skip > 0 || take !== undefined) {
@@ -3216,8 +3356,18 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           name: data.name,
           description: data.description || null,
           sliType: data.sliType || 'availability',
-          target: data.target !== undefined ? data.target : data.targetPercentage !== undefined ? data.targetPercentage : 99.0,
-          targetPercentage: data.targetPercentage !== undefined ? data.targetPercentage : data.target !== undefined ? data.target : 99.0,
+          target:
+            data.target !== undefined
+              ? data.target
+              : data.targetPercentage !== undefined
+                ? data.targetPercentage
+                : 99.0,
+          targetPercentage:
+            data.targetPercentage !== undefined
+              ? data.targetPercentage
+              : data.target !== undefined
+                ? data.target
+                : 99.0,
           latencyThresholdMs: data.latencyThresholdMs || null,
           windowType: data.windowType || 'rolling',
           windowDays: data.windowDays || 30,
@@ -3296,7 +3446,13 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
             if (valA === valB) return 0;
             if (valA === null || valA === undefined) return 1;
             if (valB === null || valB === undefined) return -1;
-            return direction.toLowerCase() === 'desc' ? (valA < valB ? 1 : -1) : (valA < valB ? -1 : 1);
+            return direction.toLowerCase() === 'desc'
+              ? valA < valB
+                ? 1
+                : -1
+              : valA < valB
+                ? -1
+                : 1;
           });
         }
         if (skip > 0 || take !== undefined) {
@@ -3388,7 +3544,13 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
             if (valA === valB) return 0;
             if (valA === null || valA === undefined) return 1;
             if (valB === null || valB === undefined) return -1;
-            return direction.toLowerCase() === 'desc' ? (valA < valB ? 1 : -1) : (valA < valB ? -1 : 1);
+            return direction.toLowerCase() === 'desc'
+              ? valA < valB
+                ? 1
+                : -1
+              : valA < valB
+                ? -1
+                : 1;
           });
         }
         if (skip > 0 || take !== undefined) {
@@ -3468,8 +3630,10 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           if (where.deviationType && e.deviationType !== where.deviationType) continue;
           if (where.severity && e.severity !== where.severity) continue;
           if (where.feedback !== undefined && e.feedback !== where.feedback) continue;
-          if (where.detectedAt?.gte && new Date(e.detectedAt) < new Date(where.detectedAt.gte)) continue;
-          if (where.detectedAt?.lte && new Date(e.detectedAt) > new Date(where.detectedAt.lte)) continue;
+          if (where.detectedAt?.gte && new Date(e.detectedAt) < new Date(where.detectedAt.gte))
+            continue;
+          if (where.detectedAt?.lte && new Date(e.detectedAt) > new Date(where.detectedAt.lte))
+            continue;
           results.push({ ...e });
         }
         if (orderBy) {
@@ -3480,7 +3644,13 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
             if (valA === valB) return 0;
             if (valA === null || valA === undefined) return 1;
             if (valB === null || valB === undefined) return -1;
-            return direction.toLowerCase() === 'desc' ? (valA < valB ? 1 : -1) : (valA < valB ? -1 : 1);
+            return direction.toLowerCase() === 'desc'
+              ? valA < valB
+                ? 1
+                : -1
+              : valA < valB
+                ? -1
+                : 1;
           });
         }
         if (skip > 0 || take !== undefined) {
@@ -3569,7 +3739,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           minSampleSize: data.minSampleSize !== undefined ? data.minSampleSize : 5,
           sustainedPeriods: data.sustainedPeriods !== undefined ? data.sustainedPeriods : 2,
           zScoreThreshold: data.zScoreThreshold !== undefined ? data.zScoreThreshold : 3.0,
-          latencyThresholdPercent: data.latencyThresholdPercent !== undefined ? data.latencyThresholdPercent : 50.0,
+          latencyThresholdPercent:
+            data.latencyThresholdPercent !== undefined ? data.latencyThresholdPercent : 50.0,
           ewmaAlpha: data.ewmaAlpha !== undefined ? data.ewmaAlpha : 0.3,
           createdAt: new Date(),
           updatedAt: new Date(),
@@ -3610,7 +3781,10 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           }
         } else if (where?.customDomain) {
           for (const p of statusPages.values()) {
-            if (p.customDomain && p.customDomain.toLowerCase() === where.customDomain.toLowerCase()) {
+            if (
+              p.customDomain &&
+              p.customDomain.toLowerCase() === where.customDomain.toLowerCase()
+            ) {
               page = p;
               break;
             }
@@ -3618,7 +3792,13 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
         }
         if (!page) return null;
         const rlsOrg = getRlsOrgId();
-        if (enforceRls && rlsOrg && !where?.slug && !where?.customDomain && page.organizationId !== rlsOrg) {
+        if (
+          enforceRls &&
+          rlsOrg &&
+          !where?.slug &&
+          !where?.customDomain &&
+          page.organizationId !== rlsOrg
+        ) {
           return null;
         }
 
@@ -3651,8 +3831,9 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
             }));
         }
         if (include?.subscribers) {
-          res.subscribers = Array.from(statusPageSubscribers.values())
-            .filter((s) => s.statusPageId === page.id);
+          res.subscribers = Array.from(statusPageSubscribers.values()).filter(
+            (s) => s.statusPageId === page.id
+          );
         }
         return res;
       },
@@ -3668,7 +3849,13 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
         }
         return null;
       },
-      async findMany({ where = {}, orderBy = { createdAt: 'desc' }, skip = 0, take, include } = {}) {
+      async findMany({
+        where = {},
+        orderBy = { createdAt: 'desc' },
+        skip = 0,
+        take,
+        include,
+      } = {}) {
         let results = [];
         const rlsOrg = getRlsOrgId();
         for (const p of statusPages.values()) {
@@ -3687,7 +3874,13 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
             if (valA === valB) return 0;
             if (valA === null || valA === undefined) return 1;
             if (valB === null || valB === undefined) return -1;
-            return direction.toLowerCase() === 'desc' ? (valA < valB ? 1 : -1) : (valA < valB ? -1 : 1);
+            return direction.toLowerCase() === 'desc'
+              ? valA < valB
+                ? 1
+                : -1
+              : valA < valB
+                ? -1
+                : 1;
           });
         }
         if (skip > 0 || take !== undefined) {
@@ -3714,7 +3907,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           customDomain: data.customDomain || null,
           domainVerified: Boolean(data.domainVerified),
           domainVerifiedAt: data.domainVerifiedAt || null,
-          domainVerificationToken: data.domainVerificationToken || `apiwatch-sp-${crypto.randomBytes(12).toString('hex')}`,
+          domainVerificationToken:
+            data.domainVerificationToken || `apiwatch-sp-${crypto.randomBytes(12).toString('hex')}`,
           branding: data.branding || {
             primaryColor: '#4f46e5',
             accentColor: '#10b981',
@@ -3751,7 +3945,9 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
         if (enforceRls && rlsOrg && g.organizationId !== rlsOrg) return null;
         const res = { ...g };
         if (include?.components) {
-          res.components = Array.from(statusPageComponents.values()).filter((c) => c.groupId === g.id);
+          res.components = Array.from(statusPageComponents.values()).filter(
+            (c) => c.groupId === g.id
+          );
         }
         return res;
       },
@@ -3941,7 +4137,9 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           severity: data.severity || 'MINOR',
           scheduledStart: data.scheduledStart ? new Date(data.scheduledStart) : null,
           scheduledEnd: data.scheduledEnd ? new Date(data.scheduledEnd) : null,
-          affectedComponentIds: Array.isArray(data.affectedComponentIds) ? data.affectedComponentIds : [],
+          affectedComponentIds: Array.isArray(data.affectedComponentIds)
+            ? data.affectedComponentIds
+            : [],
           createdAt: new Date(),
           updatedAt: new Date(),
         };
@@ -4007,15 +4205,18 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           return s ? { ...s } : null;
         }
         for (const s of statusPageSubscribers.values()) {
-          if (where.verificationToken && s.verificationToken === where.verificationToken) return { ...s };
-          if (where.unsubscribeToken && s.unsubscribeToken === where.unsubscribeToken) return { ...s };
+          if (where.verificationToken && s.verificationToken === where.verificationToken)
+            return { ...s };
+          if (where.unsubscribeToken && s.unsubscribeToken === where.unsubscribeToken)
+            return { ...s };
         }
         return null;
       },
       async findFirst({ where = {} } = {}) {
         for (const s of statusPageSubscribers.values()) {
           if (where.statusPageId && s.statusPageId !== where.statusPageId) continue;
-          if (where.destination && s.destination.toLowerCase() !== where.destination.toLowerCase()) continue;
+          if (where.destination && s.destination.toLowerCase() !== where.destination.toLowerCase())
+            continue;
           if (where.verificationToken && s.verificationToken !== where.verificationToken) continue;
           if (where.unsubscribeToken && s.unsubscribeToken !== where.unsubscribeToken) continue;
           return { ...s };
@@ -4045,7 +4246,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           destination: data.destination,
           verified: Boolean(data.verified),
           verificationToken: data.verificationToken || crypto.randomUUID(),
-          unsubscribeToken: data.unsubscribeToken || `unsub_${crypto.randomBytes(24).toString('hex')}`,
+          unsubscribeToken:
+            data.unsubscribeToken || `unsub_${crypto.randomBytes(24).toString('hex')}`,
           webhookSecret: data.webhookSecret || null,
           componentIds: Array.isArray(data.componentIds) ? data.componentIds : null,
           createdAt: new Date(),
@@ -4108,7 +4310,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           if (where.organizationId && row.organizationId !== where.organizationId) continue;
           if (where.serviceId !== undefined && row.serviceId !== where.serviceId) continue;
           if (where.workflowId !== undefined && row.workflowId !== where.workflowId) continue;
-          if (where.serviceGroupId !== undefined && row.serviceGroupId !== where.serviceGroupId) continue;
+          if (where.serviceGroupId !== undefined && row.serviceGroupId !== where.serviceGroupId)
+            continue;
           if (where.date) {
             if (typeof where.date === 'string' && row.date !== where.date) continue;
             if (where.date.gte && row.date < where.date.gte) continue;
@@ -4178,7 +4381,11 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
         } else if (where.organizationId_source_deliveryId) {
           const { organizationId, source, deliveryId } = where.organizationId_source_deliveryId;
           for (const d of deployments.values()) {
-            if (d.organizationId === organizationId && d.source === source && d.deliveryId === deliveryId) {
+            if (
+              d.organizationId === organizationId &&
+              d.source === source &&
+              d.deliveryId === deliveryId
+            ) {
               found = d;
               break;
             }
@@ -4246,7 +4453,9 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
               d.source === (data.source || 'API') &&
               d.deliveryId === data.deliveryId
             ) {
-              const err = new Error('Unique constraint failed on the fields: (`organizationId`,`source`,`deliveryId`)');
+              const err = new Error(
+                'Unique constraint failed on the fields: (`organizationId`,`source`,`deliveryId`)'
+              );
               err.code = 'P2002';
               throw err;
             }
@@ -4551,7 +4760,9 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
             existing.fromServiceId === data.fromServiceId &&
             existing.toServiceId === data.toServiceId
           ) {
-            const err = new Error('Unique constraint failed on (organizationId, fromServiceId, toServiceId)');
+            const err = new Error(
+              'Unique constraint failed on (organizationId, fromServiceId, toServiceId)'
+            );
             err.code = 'P2002';
             throw err;
           }
@@ -4591,7 +4802,11 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
       async upsert({ where, create, update, include } = {}) {
         const existing = await mockDb.serviceDependency.findUnique({ where });
         if (existing) {
-          return mockDb.serviceDependency.update({ where: { id: existing.id }, data: update, include });
+          return mockDb.serviceDependency.update({
+            where: { id: existing.id },
+            data: update,
+            include,
+          });
         }
         return mockDb.serviceDependency.create({ data: create, include });
       },
@@ -4884,7 +5099,11 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           if (where.statusCode && row.statusCode !== where.statusCode) continue;
           if (where.startTs?.gte && new Date(row.startTs) < new Date(where.startTs.gte)) continue;
           if (where.startTs?.lte && new Date(row.startTs) > new Date(where.startTs.lte)) continue;
-          if (where.durationNs?.gte !== undefined && BigInt(row.durationNs) < BigInt(where.durationNs.gte)) continue;
+          if (
+            where.durationNs?.gte !== undefined &&
+            BigInt(row.durationNs) < BigInt(where.durationNs.gte)
+          )
+            continue;
           results.push({ ...row });
         }
         if (orderBy) {
@@ -5134,7 +5353,9 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
         if (!keyObj) return null;
         const rlsOrg = getRlsOrgId();
         if (enforceRls && rlsOrg && keyObj.organizationId !== rlsOrg) return null;
-        const entry = aiCacheEntries.get(`${keyObj.organizationId}:${keyObj.evidenceHash}:${keyObj.feature}`);
+        const entry = aiCacheEntries.get(
+          `${keyObj.organizationId}:${keyObj.evidenceHash}:${keyObj.feature}`
+        );
         if (!entry) return null;
         return entry;
       },
@@ -5835,7 +6056,10 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
             if (where.organizationId && row.organizationId !== where.organizationId) return false;
             if (where.endpointId && row.endpointId !== where.endpointId) return false;
             if (where.status && row.status !== where.status) return false;
-            if (where.nextRetryAt?.lte && (!row.nextRetryAt || row.nextRetryAt > where.nextRetryAt.lte)) {
+            if (
+              where.nextRetryAt?.lte &&
+              (!row.nextRetryAt || row.nextRetryAt > where.nextRetryAt.lte)
+            ) {
               return false;
             }
             return true;
@@ -6241,7 +6465,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
       async findFirst({ where = {} } = {}) {
         const rows = await mockDb.dashboardVersion.findMany({ where });
         if (where.id) return rows.find((r) => r.id === where.id) || null;
-        if (where.version !== undefined) return rows.find((r) => r.version === where.version) || null;
+        if (where.version !== undefined)
+          return rows.find((r) => r.version === where.version) || null;
         return rows[0] || null;
       },
     },
@@ -6258,7 +6483,12 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           tokenPrefix: data.tokenPrefix,
           label: data.label ?? null,
           createdById: data.createdById ?? null,
-          allowedScopes: data.allowedScopes || ['monitors:read', 'services:read', 'incidents:read', 'deployments:read'],
+          allowedScopes: data.allowedScopes || [
+            'monitors:read',
+            'services:read',
+            'incidents:read',
+            'deployments:read',
+          ],
           expiresAt: data.expiresAt ?? null,
           isRevoked: Boolean(data.isRevoked),
           lastAccessedAt: null,
@@ -6344,7 +6574,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           .filter((row) => {
             if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return false;
             if (where.organizationId && row.organizationId !== where.organizationId) return false;
-            if (where.userId !== undefined && row.userId !== null && row.userId !== where.userId) return false;
+            if (where.userId !== undefined && row.userId !== null && row.userId !== where.userId)
+              return false;
             if (where.isRead !== undefined && row.isRead !== where.isRead) return false;
             return true;
           })
@@ -6603,8 +6834,10 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           }
           if (where.serviceId && row.serviceId !== where.serviceId) continue;
           if (where.statusPageId && row.statusPageId !== where.statusPageId) continue;
-          if (where.publicEnabled !== undefined && row.publicEnabled !== where.publicEnabled) continue;
-          if (where.publicApproved !== undefined && row.publicApproved !== where.publicApproved) continue;
+          if (where.publicEnabled !== undefined && row.publicEnabled !== where.publicEnabled)
+            continue;
+          if (where.publicApproved !== undefined && row.publicApproved !== where.publicApproved)
+            continue;
           out.push(mockDb.postmortem._hydrate(row, include));
         }
         if (orderBy?.createdAt === 'desc') {
@@ -6745,13 +6978,18 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
             if (where.priority.in && !where.priority.in.includes(row.priority)) continue;
             if (typeof where.priority === 'string' && row.priority !== where.priority) continue;
           }
-          if (where.dueDate?.lt && (!row.dueDate || new Date(row.dueDate) >= new Date(where.dueDate.lt))) {
+          if (
+            where.dueDate?.lt &&
+            (!row.dueDate || new Date(row.dueDate) >= new Date(where.dueDate.lt))
+          ) {
             continue;
           }
           out.push({ ...row });
         }
         if (orderBy?.dueDate === 'asc') {
-          out.sort((a, b) => new Date(a.dueDate || '9999-12-31') - new Date(b.dueDate || '9999-12-31'));
+          out.sort(
+            (a, b) => new Date(a.dueDate || '9999-12-31') - new Date(b.dueDate || '9999-12-31')
+          );
         } else if (orderBy?.createdAt === 'desc') {
           out.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
         }
@@ -6923,7 +7161,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           if (where.organizationId && row.organizationId !== where.organizationId) continue;
           if (!checkRlsRead(row.organizationId)) continue;
           if (where.serviceId && row.serviceId !== where.serviceId) continue;
-          if (where.computedAt?.gte && new Date(row.computedAt) < new Date(where.computedAt.gte)) continue;
+          if (where.computedAt?.gte && new Date(row.computedAt) < new Date(where.computedAt.gte))
+            continue;
           out.push({ ...row });
         }
         if (orderBy?.computedAt === 'asc') {
@@ -7359,7 +7598,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           if (where.status && j.status !== where.status) continue;
           out.push({ ...j });
         }
-        if (orderBy?.createdAt === 'desc') out.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        if (orderBy?.createdAt === 'desc')
+          out.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
         if (take) out = out.slice(0, take);
         return out;
       },
@@ -7422,10 +7662,15 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
             if (typeof where.status === 'string' && r.status !== where.status) continue;
             if (where.status.in && !where.status.in.includes(r.status)) continue;
           }
-          if (where.graceEndsAt?.lte && (!r.graceEndsAt || new Date(r.graceEndsAt) > new Date(where.graceEndsAt.lte))) continue;
+          if (
+            where.graceEndsAt?.lte &&
+            (!r.graceEndsAt || new Date(r.graceEndsAt) > new Date(where.graceEndsAt.lte))
+          )
+            continue;
           out.push({ ...r });
         }
-        if (orderBy?.createdAt === 'desc') out.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        if (orderBy?.createdAt === 'desc')
+          out.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
         return out;
       },
       async create({ data }) {
@@ -7524,7 +7769,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           if (where.status && r.status !== where.status) continue;
           out.push({ ...r });
         }
-        if (orderBy?.startedAt === 'desc') out.sort((a, b) => new Date(b.startedAt) - new Date(a.startedAt));
+        if (orderBy?.startedAt === 'desc')
+          out.sort((a, b) => new Date(b.startedAt) - new Date(a.startedAt));
         if (take) out = out.slice(0, take);
         return out;
       },

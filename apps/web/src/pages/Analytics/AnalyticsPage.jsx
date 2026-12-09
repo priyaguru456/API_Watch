@@ -24,7 +24,10 @@ import {
 } from 'lucide-react';
 import { analyticsApi } from '../../services/analytics.api.js';
 import { useDeployments } from '../../hooks/useDeployments.js';
-import { DeploymentMarkerBar, renderDeploymentReferenceLines } from '../../components/charts/DeploymentMarkers.jsx';
+import {
+  DeploymentMarkerBar,
+  renderDeploymentReferenceLines,
+} from '../../components/charts/DeploymentMarkers.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import { RegionHealthMap } from './components/RegionHealthMap.jsx';
 
@@ -160,12 +163,16 @@ export function AnalyticsPage() {
       {showExplain && (
         <div className="p-4 bg-slate-950 text-slate-200 rounded-xl border border-slate-800 font-mono text-xs space-y-2">
           <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-            <span className="font-bold text-emerald-400">PostgreSQL 16 Partition Pruning & Index Scan Proof</span>
+            <span className="font-bold text-emerald-400">
+              PostgreSQL 16 Partition Pruning & Index Scan Proof
+            </span>
             <span className="text-slate-500">10M Seeded Rows Baseline</span>
           </div>
           <pre className="overflow-x-auto whitespace-pre-wrap text-slate-300">
             {explainData?.plan?.length
-              ? explainData.plan.map((p) => (typeof p === 'string' ? p : p['QUERY PLAN'])).join('\n')
+              ? explainData.plan
+                  .map((p) => (typeof p === 'string' ? p : p['QUERY PLAN']))
+                  .join('\n')
               : `Partition Pruning Index Scan using idx_cr_part_service_checked on check_results_y2026m11 (cost=0.42..8.44 rows=1 width=128) (actual time=0.012..0.014 rows=1 loops=1)
   Index Cond: ("serviceId" = '...')
 Planning Time: 0.082 ms
@@ -247,18 +254,55 @@ Execution Time: 0.038 ms`}
                 <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
                 <XAxis
                   dataKey="timestamp"
-                  tickFormatter={(t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  tickFormatter={(t) =>
+                    new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                  }
                   stroke="#94a3b8"
                   fontSize={12}
                 />
                 <YAxis stroke="#94a3b8" fontSize={12} unit="ms" />
                 <Tooltip />
                 <Legend />
-                <Line type="monotone" dataKey="p50" stroke="#10b981" strokeWidth={2} dot={false} name="p50" />
-                <Line type="monotone" dataKey="p75" stroke="#3b82f6" strokeWidth={2} dot={false} name="p75" />
-                <Line type="monotone" dataKey="p90" stroke="#f59e0b" strokeWidth={2} dot={false} name="p90" />
-                <Line type="monotone" dataKey="p95" stroke="#ec4899" strokeWidth={2} dot={false} name="p95" />
-                <Line type="monotone" dataKey="p99" stroke="#ef4444" strokeWidth={2} dot={false} name="p99" />
+                <Line
+                  type="monotone"
+                  dataKey="p50"
+                  stroke="#10b981"
+                  strokeWidth={2}
+                  dot={false}
+                  name="p50"
+                />
+                <Line
+                  type="monotone"
+                  dataKey="p75"
+                  stroke="#3b82f6"
+                  strokeWidth={2}
+                  dot={false}
+                  name="p75"
+                />
+                <Line
+                  type="monotone"
+                  dataKey="p90"
+                  stroke="#f59e0b"
+                  strokeWidth={2}
+                  dot={false}
+                  name="p90"
+                />
+                <Line
+                  type="monotone"
+                  dataKey="p95"
+                  stroke="#ec4899"
+                  strokeWidth={2}
+                  dot={false}
+                  name="p95"
+                />
+                <Line
+                  type="monotone"
+                  dataKey="p99"
+                  stroke="#ef4444"
+                  strokeWidth={2}
+                  dot={false}
+                  name="p99"
+                />
                 {renderDeploymentReferenceLines({
                   deployments: chartDeployments,
                   chartData: percentiles,
@@ -277,7 +321,9 @@ Execution Time: 0.038 ms`}
           <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
             Error Rate Trend (%)
           </h3>
-          <p className="text-xs text-slate-500">Failures / total closed checks per aggregate interval</p>
+          <p className="text-xs text-slate-500">
+            Failures / total closed checks per aggregate interval
+          </p>
         </div>
 
         <div className="h-56 w-full">
@@ -291,13 +337,22 @@ Execution Time: 0.038 ms`}
                 <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
                 <XAxis
                   dataKey="timestamp"
-                  tickFormatter={(t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  tickFormatter={(t) =>
+                    new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                  }
                   stroke="#94a3b8"
                   fontSize={12}
                 />
                 <YAxis stroke="#94a3b8" fontSize={12} unit="%" />
                 <Tooltip />
-                <Line type="monotone" dataKey="errorRate" stroke="#f43f5e" strokeWidth={2} dot={false} name="Error Rate %" />
+                <Line
+                  type="monotone"
+                  dataKey="errorRate"
+                  stroke="#f43f5e"
+                  strokeWidth={2}
+                  dot={false}
+                  name="Error Rate %"
+                />
                 {renderDeploymentReferenceLines({
                   deployments: chartDeployments,
                   chartData: errorTimeline,
@@ -319,13 +374,17 @@ Execution Time: 0.038 ms`}
             <span>Top Failing Endpoints</span>
           </h3>
           {topFailing.length === 0 ? (
-            <p className="text-xs text-slate-500 py-4 text-center">No failing endpoints reported in this range.</p>
+            <p className="text-xs text-slate-500 py-4 text-center">
+              No failing endpoints reported in this range.
+            </p>
           ) : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
               {topFailing.map((item) => (
                 <div key={item.serviceId} className="py-2.5 flex justify-between items-center">
                   <div>
-                    <div className="font-medium text-slate-900 dark:text-slate-100">{item.name}</div>
+                    <div className="font-medium text-slate-900 dark:text-slate-100">
+                      {item.name}
+                    </div>
                     <div className="text-xs text-slate-500">{item.environment}</div>
                   </div>
                   <div className="text-right">
@@ -345,17 +404,23 @@ Execution Time: 0.038 ms`}
             <span>Slowest Endpoints</span>
           </h3>
           {slowest.length === 0 ? (
-            <p className="text-xs text-slate-500 py-4 text-center">No latency aggregates available.</p>
+            <p className="text-xs text-slate-500 py-4 text-center">
+              No latency aggregates available.
+            </p>
           ) : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
               {slowest.map((item) => (
                 <div key={item.serviceId} className="py-2.5 flex justify-between items-center">
                   <div>
-                    <div className="font-medium text-slate-900 dark:text-slate-100">{item.name}</div>
+                    <div className="font-medium text-slate-900 dark:text-slate-100">
+                      {item.name}
+                    </div>
                     <div className="text-xs text-slate-500">{item.environment}</div>
                   </div>
                   <div className="text-right">
-                    <span className="font-bold text-slate-900 dark:text-slate-100">{item.p95Ms} ms</span>
+                    <span className="font-bold text-slate-900 dark:text-slate-100">
+                      {item.p95Ms} ms
+                    </span>
                     <div className="text-xs text-slate-500">avg {item.avgResponseTimeMs} ms</div>
                   </div>
                 </div>
@@ -366,7 +431,10 @@ Execution Time: 0.038 ms`}
       </div>
 
       {/* MAP-STYLE REGION HEALTH VIEW */}
-      <RegionHealthMap regions={regionHealthData?.regions || []} summary={regionHealthData?.summary} />
+      <RegionHealthMap
+        regions={regionHealthData?.regions || []}
+        summary={regionHealthData?.summary}
+      />
 
       {/* REGIONAL & ENVIRONMENT COMPARISON */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -377,15 +445,24 @@ Execution Time: 0.038 ms`}
             <span>Regional Comparison</span>
           </h3>
           {regions.length === 0 ? (
-            <p className="text-xs text-slate-500 py-4 text-center">No regional breakdown available.</p>
+            <p className="text-xs text-slate-500 py-4 text-center">
+              No regional breakdown available.
+            </p>
           ) : (
             <div className="space-y-3">
               {regions.map((r) => (
-                <div key={r.region} className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg flex items-center justify-between text-sm">
+                <div
+                  key={r.region}
+                  className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg flex items-center justify-between text-sm"
+                >
                   <span className="font-semibold">{r.region}</span>
                   <div className="flex space-x-4 text-xs">
-                    <span>Availability: <strong className="text-emerald-600">{r.availability}%</strong></span>
-                    <span>Avg Latency: <strong>{r.avgLatencyMs} ms</strong></span>
+                    <span>
+                      Availability: <strong className="text-emerald-600">{r.availability}%</strong>
+                    </span>
+                    <span>
+                      Avg Latency: <strong>{r.avgLatencyMs} ms</strong>
+                    </span>
                   </div>
                 </div>
               ))}
@@ -400,18 +477,27 @@ Execution Time: 0.038 ms`}
             <span>Environment Comparison</span>
           </h3>
           {environments.length === 0 ? (
-            <p className="text-xs text-slate-500 py-4 text-center">No environment aggregates available.</p>
+            <p className="text-xs text-slate-500 py-4 text-center">
+              No environment aggregates available.
+            </p>
           ) : (
             <div className="space-y-3">
               {environments.map((e) => (
-                <div key={e.environment} className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg flex items-center justify-between text-sm">
+                <div
+                  key={e.environment}
+                  className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg flex items-center justify-between text-sm"
+                >
                   <div className="flex items-center space-x-2">
                     <Badge variant="outline">{e.environment}</Badge>
                     <span className="text-xs text-slate-500">({e.servicesCount} services)</span>
                   </div>
                   <div className="flex space-x-4 text-xs">
-                    <span>Availability: <strong className="text-emerald-600">{e.availability}%</strong></span>
-                    <span>Avg Latency: <strong>{e.avgLatencyMs} ms</strong></span>
+                    <span>
+                      Availability: <strong className="text-emerald-600">{e.availability}%</strong>
+                    </span>
+                    <span>
+                      Avg Latency: <strong>{e.avgLatencyMs} ms</strong>
+                    </span>
                   </div>
                 </div>
               ))}

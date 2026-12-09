@@ -102,7 +102,13 @@ describe('@apiwatch/evidence AI Investigation & Security', () => {
               text: JSON.stringify({
                 summary: 'Auth service failing checks.',
                 impact: 'Users cannot log in.',
-                timeline: [{ timestamp: '2026-12-04T10:00:00Z', event: 'Check failed', evidenceRefs: ['E1'] }],
+                timeline: [
+                  {
+                    timestamp: '2026-12-04T10:00:00Z',
+                    event: 'Check failed',
+                    evidenceRefs: ['E1'],
+                  },
+                ],
                 hypotheses: [
                   {
                     title: 'Auth service error',
@@ -215,7 +221,9 @@ describe('@apiwatch/evidence AI Investigation & Security', () => {
     const pack = buildEvidencePack({
       incident: { id: 'inc-guard', title: 'Latency spike', severity: 'SEV2' },
       failingChecks: [{ id: 'chk-1', serviceId: 'svc-1', statusCode: 504, errorType: 'TIMEOUT' }],
-      deployments: [{ id: 'dep-1', serviceId: 'svc-1', version: 'v2.0.0', deployedAt: '2026-12-04T10:00:00Z' }],
+      deployments: [
+        { id: 'dep-1', serviceId: 'svc-1', version: 'v2.0.0', deployedAt: '2026-12-04T10:00:00Z' },
+      ],
     });
 
     const guarded = applyInvestigationGuardrails(
@@ -256,7 +264,14 @@ describe('@apiwatch/evidence AI Investigation & Security', () => {
             whatWouldConfirm: 'Rollback.',
           },
         ],
-        nextSteps: [{ action: 'Rollback v2.0.0', rationale: 'Suspected deploy', risk: 'HIGH', requiresApproval: false }],
+        nextSteps: [
+          {
+            action: 'Rollback v2.0.0',
+            rationale: 'Suspected deploy',
+            risk: 'HIGH',
+            requiresApproval: false,
+          },
+        ],
         customerUpdateDraft: 'Investigating.',
         openQuestions: [],
       },

@@ -35,10 +35,18 @@ export function StudioPage() {
   const [url, setUrl] = useState('https://httpbin.org/get');
   const [activeReqTab, setActiveReqTab] = useState('params'); // params | headers | body | auth | assertions
   const [params, setParams] = useState([{ key: '', value: '', enabled: true }]);
-  const [headers, setHeaders] = useState([{ key: 'Accept', value: 'application/json', enabled: true }]);
+  const [headers, setHeaders] = useState([
+    { key: 'Accept', value: 'application/json', enabled: true },
+  ]);
   const [bodyType, setBodyType] = useState('json'); // none | json | form | raw
   const [body, setBody] = useState('{\n  "test": true\n}');
-  const [auth, setAuth] = useState({ type: 'none', token: '', key: '', username: '', password: '' });
+  const [auth, setAuth] = useState({
+    type: 'none',
+    token: '',
+    key: '',
+    username: '',
+    password: '',
+  });
   const [assertions, setAssertions] = useState([{ type: 'status_code', expected: 200 }]);
 
   // Execution & Response State
@@ -187,12 +195,22 @@ export function StudioPage() {
     setReqName(req.name);
     setMethod(req.method);
     setUrl(req.url);
-    setParams(Array.isArray(req.params) && req.params.length > 0 ? req.params : [{ key: '', value: '', enabled: true }]);
-    setHeaders(Array.isArray(req.headers) && req.headers.length > 0 ? req.headers : [{ key: '', value: '', enabled: true }]);
+    setParams(
+      Array.isArray(req.params) && req.params.length > 0
+        ? req.params
+        : [{ key: '', value: '', enabled: true }]
+    );
+    setHeaders(
+      Array.isArray(req.headers) && req.headers.length > 0
+        ? req.headers
+        : [{ key: '', value: '', enabled: true }]
+    );
     setBody(typeof req.body === 'object' ? JSON.stringify(req.body, null, 2) : req.body || '');
     setBodyType(req.bodyType || 'none');
     setAuth(req.auth || { type: 'none' });
-    setAssertions(Array.isArray(req.assertions) ? req.assertions : [{ type: 'status_code', expected: 200 }]);
+    setAssertions(
+      Array.isArray(req.assertions) ? req.assertions : [{ type: 'status_code', expected: 200 }]
+    );
     setResponse(null);
   };
 
@@ -307,8 +325,8 @@ export function StudioPage() {
                             req.method === 'GET'
                               ? 'bg-blue-100 text-blue-700'
                               : req.method === 'POST'
-                              ? 'bg-emerald-100 text-emerald-700'
-                              : 'bg-amber-100 text-amber-700'
+                                ? 'bg-emerald-100 text-emerald-700'
+                                : 'bg-amber-100 text-amber-700'
                           }`}
                         >
                           {req.method}
@@ -522,7 +540,10 @@ export function StudioPage() {
             <div className="space-y-3">
               <div className="flex gap-4">
                 {['none', 'bearer', 'basic', 'apiKey'].map((t) => (
-                  <label key={t} className="flex items-center space-x-1.5 text-xs font-medium cursor-pointer">
+                  <label
+                    key={t}
+                    className="flex items-center space-x-1.5 text-xs font-medium cursor-pointer"
+                  >
                     <input
                       type="radio"
                       name="authType"
@@ -643,8 +664,14 @@ export function StudioPage() {
                         : 'border-rose-200 bg-rose-50/40 text-rose-800 dark:text-rose-300'
                     }`}
                   >
-                    {ar.passed ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
-                    <span>{ar.message || (ar.passed ? 'Assertion passed' : 'Assertion failed')}</span>
+                    {ar.passed ? (
+                      <CheckCircle2 className="h-4 w-4" />
+                    ) : (
+                      <XCircle className="h-4 w-4" />
+                    )}
+                    <span>
+                      {ar.message || (ar.passed ? 'Assertion passed' : 'Assertion failed')}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -731,7 +758,9 @@ export function StudioPage() {
               <>
                 <div className="space-y-3">
                   <div>
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Service Name</label>
+                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      Service Name
+                    </label>
                     <input
                       type="text"
                       value={promoteName}
@@ -742,27 +771,32 @@ export function StudioPage() {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Environment</label>
+                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        Environment
+                      </label>
                       <select
                         value={promoteEnvironment}
                         onChange={(e) => setPromoteEnvironment(e.target.value)}
                         className="w-full mt-1 px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950"
                       >
                         {['dev', 'test', 'staging', 'prod', 'preview'].map((env) => (
-                          <option key={env} value={env}>{env}</option>
+                          <option key={env} value={env}>
+                            {env}
+                          </option>
                         ))}
                       </select>
                     </div>
 
                     <div>
-                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Interval (s)</label>
+                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        Interval (s)
+                      </label>
                       <input
                         type="number"
                         value={promoteInterval}
                         onChange={(e) => setPromoteInterval(e.target.value)}
                         className="w-full mt-1 px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950"
-                      >
-                      </input>
+                      ></input>
                     </div>
                   </div>
                 </div>

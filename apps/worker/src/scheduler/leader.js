@@ -60,18 +60,15 @@ export class LeaderElector {
 
     try {
       // SET lockKey workerId NX PX leaseMs
-      const acquired = await this.redis.set(
-        this.lockKey,
-        this.workerId,
-        'PX',
-        this.leaseMs,
-        'NX'
-      );
+      const acquired = await this.redis.set(this.lockKey, this.workerId, 'PX', this.leaseMs, 'NX');
 
       if (acquired === 'OK') {
         if (!this.isLeader) {
           this.isLeader = true;
-          logger.info({ workerId: this.workerId, lockKey: this.lockKey }, '👑 Elected as scheduler leader');
+          logger.info(
+            { workerId: this.workerId, lockKey: this.lockKey },
+            '👑 Elected as scheduler leader'
+          );
           for (const cb of this.onElectedCallbacks) {
             try {
               cb();
@@ -95,7 +92,10 @@ export class LeaderElector {
         return false;
       }
     } catch (err) {
-      logger.error({ err, workerId: this.workerId }, 'Error attempting to acquire scheduler leader lock');
+      logger.error(
+        { err, workerId: this.workerId },
+        'Error attempting to acquire scheduler leader lock'
+      );
       if (this.isLeader) {
         this._handleDemotion();
       }
@@ -118,11 +118,20 @@ export class LeaderElector {
     `;
 
     try {
-      const result = await this.redis.eval(renewScript, 1, this.lockKey, this.workerId, this.leaseMs);
+      const result = await this.redis.eval(
+        renewScript,
+        1,
+        this.lockKey,
+        this.workerId,
+        this.leaseMs
+      );
       if (result === 1) {
         return true;
       } else {
-        logger.warn({ workerId: this.workerId }, 'Leader lease renewal failed; key expired or taken over');
+        logger.warn(
+          { workerId: this.workerId },
+          'Leader lease renewal failed; key expired or taken over'
+        );
         this._handleDemotion();
         return false;
       }

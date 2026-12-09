@@ -144,7 +144,13 @@ export const EVENT_CATALOG = [
     label: 'Latency Threshold Exceeded',
     aggregateType: 'service',
     description: 'Emitted when observed service latency exceeds configured threshold.',
-    fields: ['service.id', 'service.name', 'metric.latencyMs', 'metric.thresholdMs', 'check.region'],
+    fields: [
+      'service.id',
+      'service.name',
+      'metric.latencyMs',
+      'metric.thresholdMs',
+      'check.region',
+    ],
   },
   {
     eventType: 'metric.error_rate_threshold',
@@ -172,21 +178,42 @@ export const EVENT_CATALOG = [
     label: 'Deployment Finished',
     aggregateType: 'deployment',
     description: 'Emitted when a CI/CD deployment completes.',
-    fields: ['deployment.id', 'deployment.version', 'deployment.environment', 'deployment.status', 'service.id', 'service.name'],
+    fields: [
+      'deployment.id',
+      'deployment.version',
+      'deployment.environment',
+      'deployment.status',
+      'service.id',
+      'service.name',
+    ],
   },
   {
     eventType: 'deployment.failed',
     label: 'Deployment Failed',
     aggregateType: 'deployment',
     description: 'Emitted when a CI/CD deployment fails.',
-    fields: ['deployment.id', 'deployment.version', 'deployment.environment', 'deployment.author', 'service.id', 'service.name'],
+    fields: [
+      'deployment.id',
+      'deployment.version',
+      'deployment.environment',
+      'deployment.author',
+      'service.id',
+      'service.name',
+    ],
   },
   {
     eventType: 'anomaly.detected',
     label: 'Anomaly Detected',
     aggregateType: 'anomaly',
     description: 'Emitted when the anomaly detector flags an anomalous metric.',
-    fields: ['anomaly.id', 'anomaly.metric', 'anomaly.severity', 'anomaly.zScore', 'service.id', 'service.name'],
+    fields: [
+      'anomaly.id',
+      'anomaly.metric',
+      'anomaly.severity',
+      'anomaly.zScore',
+      'service.id',
+      'service.name',
+    ],
   },
   {
     eventType: 'schedule.cron',
@@ -337,17 +364,29 @@ export function evaluateConditionAst(ast, eventContext = {}) {
         return actual.some((item) => String(item).toLowerCase() === String(expected).toLowerCase());
       }
       if (actual === undefined || actual === null) return false;
-      return String(actual).toLowerCase().includes(String(expected ?? '').toLowerCase());
+      return String(actual)
+        .toLowerCase()
+        .includes(String(expected ?? '').toLowerCase());
     case 'not_contains':
       if (Array.isArray(actual)) {
-        return !actual.some((item) => String(item).toLowerCase() === String(expected).toLowerCase());
+        return !actual.some(
+          (item) => String(item).toLowerCase() === String(expected).toLowerCase()
+        );
       }
       if (actual === undefined || actual === null) return true;
-      return !String(actual).toLowerCase().includes(String(expected ?? '').toLowerCase());
+      return !String(actual)
+        .toLowerCase()
+        .includes(String(expected ?? '').toLowerCase());
     case 'starts_with':
-      return typeof actual === 'string' && actual.toLowerCase().startsWith(String(expected ?? '').toLowerCase());
+      return (
+        typeof actual === 'string' &&
+        actual.toLowerCase().startsWith(String(expected ?? '').toLowerCase())
+      );
     case 'ends_with':
-      return typeof actual === 'string' && actual.toLowerCase().endsWith(String(expected ?? '').toLowerCase());
+      return (
+        typeof actual === 'string' &&
+        actual.toLowerCase().endsWith(String(expected ?? '').toLowerCase())
+      );
     case 'in':
       return Array.isArray(expected) && expected.includes(actual);
     case 'not_in':
@@ -377,7 +416,11 @@ export function matchesTrigger(trigger, event) {
   const cfg = trigger.config || {};
   const payload = event.payload || {};
 
-  if (cfg.serviceId && payload.service?.id !== cfg.serviceId && payload.serviceId !== cfg.serviceId) {
+  if (
+    cfg.serviceId &&
+    payload.service?.id !== cfg.serviceId &&
+    payload.serviceId !== cfg.serviceId
+  ) {
     return false;
   }
 
@@ -432,7 +475,8 @@ export const AUTOMATION_RECIPES = [
   {
     id: 'payment-failure-sev1',
     name: 'Payment Failure Escalation (SEV1)',
-    description: 'When payment check fails 3 times, set SEV1, notify backend team, and start escalation.',
+    description:
+      'When payment check fails 3 times, set SEV1, notify backend team, and start escalation.',
     category: 'Incidents & Reliability',
     trigger: {
       type: TRIGGER_TYPES.CHECK_FAILED_N,
@@ -481,7 +525,8 @@ export const AUTOMATION_RECIPES = [
   {
     id: 'ssl-expiring-ticket',
     name: 'SSL Expiring — Open Ticket',
-    description: 'When an SSL certificate is within 14 days of expiration, open a tracking ticket and notify ops.',
+    description:
+      'When an SSL certificate is within 14 days of expiration, open a tracking ticket and notify ops.',
     category: 'Security & Certificates',
     trigger: {
       type: TRIGGER_TYPES.SSL_EXPIRING,
@@ -514,7 +559,8 @@ export const AUTOMATION_RECIPES = [
   {
     id: 'deployment-failed-freeze',
     name: 'Deployment Failed — Notify & Freeze',
-    description: 'When a deployment fails, notify the release channel and set a deployment freeze flag.',
+    description:
+      'When a deployment fails, notify the release channel and set a deployment freeze flag.',
     category: 'Deployments & CI/CD',
     trigger: {
       type: TRIGGER_TYPES.DEPLOYMENT_FAILED,

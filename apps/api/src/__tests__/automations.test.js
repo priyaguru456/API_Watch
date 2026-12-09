@@ -82,7 +82,9 @@ describe('Automations REST API, Role Limits, Kill Switch & Versioning', () => {
       .send({
         name: 'Freeze on deploy fail',
         trigger: { type: TRIGGER_TYPES.DEPLOYMENT_FAILED, config: {} },
-        actions: [{ id: 'a1', type: ACTION_TYPES.DEPLOYMENT_SET_FREEZE, config: { environment: 'prod' } }],
+        actions: [
+          { id: 'a1', type: ACTION_TYPES.DEPLOYMENT_SET_FREEZE, config: { environment: 'prod' } },
+        ],
       });
     expect(engRes.status).toBe(403);
 
@@ -93,7 +95,9 @@ describe('Automations REST API, Role Limits, Kill Switch & Versioning', () => {
       .send({
         name: 'Freeze on deploy fail',
         trigger: { type: TRIGGER_TYPES.DEPLOYMENT_FAILED, config: {} },
-        actions: [{ id: 'a1', type: ACTION_TYPES.DEPLOYMENT_SET_FREEZE, config: { environment: 'prod' } }],
+        actions: [
+          { id: 'a1', type: ACTION_TYPES.DEPLOYMENT_SET_FREEZE, config: { environment: 'prod' } },
+        ],
       });
     expect(adminRes.status).toBe(201);
   });

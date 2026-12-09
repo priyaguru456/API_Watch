@@ -61,7 +61,10 @@ describe('Database Safety Guards', () => {
     ).toThrow(/must end with _dev, _test, or _audit/);
 
     expect(() =>
-      assertSafeResetEnvironment('postgresql://postgres@localhost:5432/apiwatch_prod', 'development')
+      assertSafeResetEnvironment(
+        'postgresql://postgres@localhost:5432/apiwatch_prod',
+        'development'
+      )
     ).toThrow(/must end with _dev, _test, or _audit/);
 
     expect(
@@ -71,7 +74,10 @@ describe('Database Safety Guards', () => {
       assertSafeResetEnvironment('postgresql://postgres@localhost:5432/apiwatch_test', 'test')
     ).toBe('apiwatch_test');
     expect(
-      assertSafeResetEnvironment('postgresql://postgres@localhost:5432/apiwatch_audit', 'development')
+      assertSafeResetEnvironment(
+        'postgresql://postgres@localhost:5432/apiwatch_audit',
+        'development'
+      )
     ).toBe('apiwatch_audit');
   });
 });

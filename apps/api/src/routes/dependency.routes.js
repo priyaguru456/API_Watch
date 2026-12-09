@@ -501,16 +501,70 @@ export function createDependencyRouter({
   }
 
   // Mount routes (specific static paths before /:id)
-  router.get('/graph', requireAuth, resolveOrg, requirePermission('services:read'), getGraphHandler);
-  router.get('/blast-radius/:serviceId', requireAuth, resolveOrg, requirePermission('services:read'), getBlastRadiusHandler);
-  router.get('/paths', requireAuth, resolveOrg, requirePermission('services:read'), getPathsHandler);
-  router.post('/import', requireAuth, resolveOrg, requirePermission('services:create'), bulkImportHandler);
-  router.post('/propagate', requireAuth, resolveOrg, requirePermission('services:update'), propagateHandler);
+  router.get(
+    '/graph',
+    requireAuth,
+    resolveOrg,
+    requirePermission('services:read'),
+    getGraphHandler
+  );
+  router.get(
+    '/blast-radius/:serviceId',
+    requireAuth,
+    resolveOrg,
+    requirePermission('services:read'),
+    getBlastRadiusHandler
+  );
+  router.get(
+    '/paths',
+    requireAuth,
+    resolveOrg,
+    requirePermission('services:read'),
+    getPathsHandler
+  );
+  router.post(
+    '/import',
+    requireAuth,
+    resolveOrg,
+    requirePermission('services:create'),
+    bulkImportHandler
+  );
+  router.post(
+    '/propagate',
+    requireAuth,
+    resolveOrg,
+    requirePermission('services:update'),
+    propagateHandler
+  );
 
-  router.get('/', requireAuth, resolveOrg, requirePermission('services:read'), listDependenciesHandler);
-  router.post('/', requireAuth, resolveOrg, requirePermission('services:create'), createDependencyHandler);
-  router.patch('/:id', requireAuth, resolveOrg, requirePermission('services:update'), updateDependencyHandler);
-  router.delete('/:id', requireAuth, resolveOrg, requirePermission('services:delete'), deleteDependencyHandler);
+  router.get(
+    '/',
+    requireAuth,
+    resolveOrg,
+    requirePermission('services:read'),
+    listDependenciesHandler
+  );
+  router.post(
+    '/',
+    requireAuth,
+    resolveOrg,
+    requirePermission('services:create'),
+    createDependencyHandler
+  );
+  router.patch(
+    '/:id',
+    requireAuth,
+    resolveOrg,
+    requirePermission('services:update'),
+    updateDependencyHandler
+  );
+  router.delete(
+    '/:id',
+    requireAuth,
+    resolveOrg,
+    requirePermission('services:delete'),
+    deleteDependencyHandler
+  );
 
   return router;
 }

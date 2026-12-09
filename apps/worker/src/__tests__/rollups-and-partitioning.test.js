@@ -1,10 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createMockPrisma } from '@apiwatch/db';
-import {
-  PartitionManager,
-  RollupEngine,
-  calculatePercentile,
-} from '../index.js';
+import { PartitionManager, RollupEngine, calculatePercentile } from '../index.js';
 
 describe('Monthly Range Partitioning & Metric Aggregates Rollups (apps/worker)', () => {
   let db;

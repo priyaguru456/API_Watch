@@ -9,9 +9,7 @@ import crypto from 'node:crypto';
 export function matchDeploymentPattern(pattern, value) {
   if (!pattern || !value) return false;
   if (pattern === '*' || pattern === value) return true;
-  const escaped = pattern
-    .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
-    .replace(/\*/g, '.*');
+  const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
   const regex = new RegExp(`^${escaped}$`, 'i');
   return regex.test(value);
 }
@@ -135,7 +133,8 @@ export async function resolveDeploymentMappedServices(db, organizationId, deploy
 
   const matchingRules = mappings.filter((m) => {
     if (m.source && deployment.source && m.source !== deployment.source) return false;
-    if (m.environment && deployment.environment && m.environment !== deployment.environment) return false;
+    if (m.environment && deployment.environment && m.environment !== deployment.environment)
+      return false;
     return matchDeploymentPattern(m.pattern, deployment.project);
   });
 
@@ -271,7 +270,11 @@ export async function findSuspectedDeployments({
 
   for (const dep of recentDeployments) {
     // Environment must match if both are known
-    if (targetService.environment && dep.environment && dep.environment !== targetService.environment) {
+    if (
+      targetService.environment &&
+      dep.environment &&
+      dep.environment !== targetService.environment
+    ) {
       continue;
     }
 
@@ -296,7 +299,8 @@ export async function findSuspectedDeployments({
     const deltaMs = Math.max(0, endTime.getTime() - deployTime.getTime());
     const timeProximity = Math.max(0, 1 - deltaMs / windowMs);
     const envScore = targetService.environment === dep.environment ? 1.0 : 0.5;
-    const score = Math.round((timeProximity * 0.5 + bestStrength * 0.35 + envScore * 0.15) * 1000) / 1000;
+    const score =
+      Math.round((timeProximity * 0.5 + bestStrength * 0.35 + envScore * 0.15) * 1000) / 1000;
     const deltaLabel = formatTimeDelta(deltaMs);
 
     candidates.push({
@@ -338,7 +342,9 @@ export async function correlateIncidentWithDeployments({
     return [];
   }
 
-  const incidentTime = new Date(incident.startedAt || incident.detectedAt || incident.createdAt || Date.now());
+  const incidentTime = new Date(
+    incident.startedAt || incident.detectedAt || incident.createdAt || Date.now()
+  );
   const candidates = await findSuspectedDeployments({
     db,
     organizationId: incident.organizationId,
@@ -398,11 +404,15 @@ export async function correlateIncidentWithDeployments({
  * @param {object} params
  * @returns {Promise<{ isRollback: boolean, rollbackReason: string | null }>}
  */
-export async function detectRollback(db, { organizationId, serviceId, project, environment, version, status, isRollback }) {
+export async function detectRollback(
+  db,
+  { organizationId, serviceId, project, environment, version, status, isRollback }
+) {
   if (status === 'ROLLED_BACK' || isRollback === true) {
     return {
       isRollback: true,
-      rollbackReason: status === 'ROLLED_BACK' ? 'Deployment status marked ROLLED_BACK' : 'Marked as rollback',
+      rollbackReason:
+        status === 'ROLLED_BACK' ? 'Deployment status marked ROLLED_BACK' : 'Marked as rollback',
     };
   }
 
@@ -420,9 +430,7 @@ export async function detectRollback(db, { organizationId, serviceId, project, e
     take: 20,
   });
 
-  const scoped = project && !serviceId
-    ? recent.filter((d) => d.project === project)
-    : recent;
+  const scoped = project && !serviceId ? recent.filter((d) => d.project === project) : recent;
 
   if (scoped.length >= 2) {
     const latest = scoped[0];
@@ -443,7 +451,10 @@ export async function detectRollback(db, { organizationId, serviceId, project, e
 /**
  * Checks whether deployments are currently frozen for an org / environment / service.
  */
-export async function isDeploymentFrozen(db, { organizationId, environment = null, serviceId = null }) {
+export async function isDeploymentFrozen(
+  db,
+  { organizationId, environment = null, serviceId = null }
+) {
   if (!db?.deploymentFreeze || !organizationId) {
     return { frozen: false, freezes: [] };
   }
@@ -475,7 +486,15 @@ export async function isDeploymentFrozen(db, { organizationId, environment = nul
  */
 export async function setDeploymentFreeze(
   db,
-  { organizationId, environment = null, serviceId = null, reason, source = 'MANUAL', createdBy = null, expiresAt = null }
+  {
+    organizationId,
+    environment = null,
+    serviceId = null,
+    reason,
+    source = 'MANUAL',
+    createdBy = null,
+    expiresAt = null,
+  }
 ) {
   if (!db?.deploymentFreeze) return null;
   return db.deploymentFreeze.create({

@@ -81,7 +81,8 @@ function filterServices(services, variables = {}) {
   return services.filter((s) => {
     if (variables.environment && s.environment !== variables.environment) return false;
     if (variables.group && s.serviceGroupId !== variables.group) return false;
-    if (variables.service && s.id !== variables.service && s.name !== variables.service) return false;
+    if (variables.service && s.id !== variables.service && s.name !== variables.service)
+      return false;
     if (variables.tag && (!Array.isArray(s.tags) || !s.tags.includes(variables.tag))) return false;
     return true;
   });
@@ -90,7 +91,14 @@ function filterServices(services, variables = {}) {
 /**
  * Executes a single widget query using aggregates and snapshots only.
  */
-async function executeSingleWidget({ db, organizationId, widget, variables, timeRange, allowedScopes }) {
+async function executeSingleWidget({
+  db,
+  organizationId,
+  widget,
+  variables,
+  timeRange,
+  allowedScopes,
+}) {
   const { id, widgetType, config = {} } = widget;
 
   // 1. Scope / RBAC check
@@ -129,7 +137,9 @@ async function executeSingleWidget({ db, organizationId, widget, variables, time
         where: { organizationId, bucketStart: { gte: startDate } },
         orderBy: { bucketStart: 'asc' },
       });
-      const scopedAggs = aggregates.filter((a) => targetServiceIds.length === 0 || targetServiceIds.includes(a.serviceId));
+      const scopedAggs = aggregates.filter(
+        (a) => targetServiceIds.length === 0 || targetServiceIds.includes(a.serviceId)
+      );
 
       let value = 0;
       let label = cfg.metric;
@@ -149,11 +159,15 @@ async function executeSingleWidget({ db, organizationId, widget, variables, time
         label = 'Open Incidents';
       } else if (cfg.metric === 'slo_compliance') {
         const slos = await db.slo.findMany({ where: { organizationId } });
-        const scopedSlos = slos.filter((s) => !s.serviceId || serviceIds.size === 0 || serviceIds.has(s.serviceId));
+        const scopedSlos = slos.filter(
+          (s) => !s.serviceId || serviceIds.size === 0 || serviceIds.has(s.serviceId)
+        );
         if (scopedSlos.length === 0) {
           value = 100;
         } else {
-          const compliant = scopedSlos.filter((s) => (s.currentSli ?? 100) >= (s.target ?? 99.9)).length;
+          const compliant = scopedSlos.filter(
+            (s) => (s.currentSli ?? 100) >= (s.target ?? 99.9)
+          ).length;
           value = Number(((compliant / scopedSlos.length) * 100).toFixed(2));
         }
         label = 'SLO Compliance';
@@ -195,7 +209,9 @@ async function executeSingleWidget({ db, organizationId, widget, variables, time
           if (totalChecks > 0) {
             value = Number((((totalChecks - failedChecks) / totalChecks) * 100).toFixed(2));
           } else if (filteredServices.length > 0) {
-            const up = filteredServices.filter((s) => s.status === 'OPERATIONAL' || s.status === 'ACTIVE').length;
+            const up = filteredServices.filter(
+              (s) => s.status === 'OPERATIONAL' || s.status === 'ACTIVE'
+            ).length;
             value = Number(((up / filteredServices.length) * 100).toFixed(2));
           } else {
             value = 100;
@@ -215,7 +231,15 @@ async function executeSingleWidget({ db, organizationId, widget, variables, time
 
       return {
         value,
-        unit: cfg.unit || (cfg.metric.includes('latency') ? 'ms' : cfg.metric === 'uptime' || cfg.metric === 'error_rate' || cfg.metric === 'slo_compliance' ? '%' : ''),
+        unit:
+          cfg.unit ||
+          (cfg.metric.includes('latency')
+            ? 'ms'
+            : cfg.metric === 'uptime' ||
+                cfg.metric === 'error_rate' ||
+                cfg.metric === 'slo_compliance'
+              ? '%'
+              : ''),
         label,
         sparkline: cfg.showSparkline ? sparkline.slice(-24) : [],
       };
@@ -227,7 +251,9 @@ async function executeSingleWidget({ db, organizationId, widget, variables, time
         where: { organizationId, bucketStart: { gte: startDate } },
         orderBy: { bucketStart: 'asc' },
       });
-      const scopedAggs = aggregates.filter((a) => targetServiceIds.length === 0 || targetServiceIds.includes(a.serviceId));
+      const scopedAggs = aggregates.filter(
+        (a) => targetServiceIds.length === 0 || targetServiceIds.includes(a.serviceId)
+      );
 
       const buckets = new Map();
       for (const agg of scopedAggs) {
@@ -246,9 +272,13 @@ async function executeSingleWidget({ db, organizationId, widget, variables, time
       const series = Array.from(buckets.values()).map((b) => {
         let value = 0;
         if (cfg.metric === 'availability') {
-          value = b.totalChecks > 0 ? Number((((b.totalChecks - b.failedChecks) / b.totalChecks) * 100).toFixed(2)) : 100;
+          value =
+            b.totalChecks > 0
+              ? Number((((b.totalChecks - b.failedChecks) / b.totalChecks) * 100).toFixed(2))
+              : 100;
         } else if (cfg.metric === 'error_rate') {
-          value = b.totalChecks > 0 ? Number(((b.failedChecks / b.totalChecks) * 100).toFixed(2)) : 0;
+          value =
+            b.totalChecks > 0 ? Number(((b.failedChecks / b.totalChecks) * 100).toFixed(2)) : 0;
         } else if (cfg.metric === 'throughput') {
           value = b.totalChecks;
         } else if (cfg.metric === 'latency_p95') {
@@ -265,7 +295,12 @@ async function executeSingleWidget({ db, organizationId, widget, variables, time
         deployments = deps
           .filter((d) => new Date(d.deployedAt || d.createdAt) >= startDate)
           .slice(0, 10)
-          .map((d) => ({ id: d.id, version: d.version, status: d.status, deployedAt: d.deployedAt || d.createdAt }));
+          .map((d) => ({
+            id: d.id,
+            version: d.version,
+            status: d.status,
+            deployedAt: d.deployedAt || d.createdAt,
+          }));
       }
 
       return { series, deployments, chartStyle: cfg.chartStyle, metric: cfg.metric };
@@ -365,7 +400,8 @@ async function executeSingleWidget({ db, organizationId, widget, variables, time
         .filter((inc) => {
           if (inc.serviceId && serviceIds.size > 0 && !serviceIds.has(inc.serviceId)) return false;
           if (cfg.status === 'OPEN' && inc.status === 'RESOLVED') return false;
-          if (cfg.status !== 'ALL' && cfg.status !== 'OPEN' && inc.status !== cfg.status) return false;
+          if (cfg.status !== 'ALL' && cfg.status !== 'OPEN' && inc.status !== cfg.status)
+            return false;
           if (cfg.severity !== 'ALL' && inc.severity !== cfg.severity) return false;
           return true;
         })
@@ -385,8 +421,10 @@ async function executeSingleWidget({ db, organizationId, widget, variables, time
     case 'service_health_grid': {
       const items = filteredServices
         .filter((s) => {
-          if (cfg.statusFilter === 'DEGRADED_OR_DOWN') return s.status === 'DEGRADED' || s.status === 'DOWN';
-          if (cfg.statusFilter === 'OPERATIONAL') return s.status === 'OPERATIONAL' || s.status === 'ACTIVE';
+          if (cfg.statusFilter === 'DEGRADED_OR_DOWN')
+            return s.status === 'DEGRADED' || s.status === 'DOWN';
+          if (cfg.statusFilter === 'OPERATIONAL')
+            return s.status === 'OPERATIONAL' || s.status === 'ACTIVE';
           return true;
         })
         .slice(0, cfg.limit)
@@ -474,7 +512,13 @@ async function executeSingleWidget({ db, organizationId, widget, variables, time
         items = [...filteredServices]
           .sort((a, b) => (b.consecutiveFailures || 0) - (a.consecutiveFailures || 0))
           .slice(0, cfg.n)
-          .map((s) => ({ id: s.id, name: s.name, value: s.consecutiveFailures || 0, unit: 'failures', status: s.status }));
+          .map((s) => ({
+            id: s.id,
+            name: s.name,
+            value: s.consecutiveFailures || 0,
+            unit: 'failures',
+            status: s.status,
+          }));
       } else if (cfg.metric === 'highest_burn_slos') {
         const slos = await db.slo.findMany({ where: { organizationId } });
         items = [...slos]
@@ -573,7 +617,13 @@ export async function executeBatchedWidgetQueries({
       try {
         const cached = await getCached(redis, cacheKey);
         if (cached) {
-          return { id: widget.id, widgetType: widget.widgetType, ok: true, cached: true, data: cached };
+          return {
+            id: widget.id,
+            widgetType: widget.widgetType,
+            ok: true,
+            cached: true,
+            data: cached,
+          };
         }
 
         const data = await executeSingleWidget({

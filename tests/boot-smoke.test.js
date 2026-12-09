@@ -3,10 +3,22 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { describe, it, expect } from 'vitest';
-import { startServer as startApiServer, stopServer as stopApiServer } from '../apps/api/src/server.js';
-import { startServer as startWorkerServer, stopServer as stopWorkerServer } from '../apps/worker/src/index.js';
-import { startServer as startIngestServer, stopServer as stopIngestServer } from '../apps/ingest/src/server.js';
-import { startServer as startStatusServer, stopServer as stopStatusServer } from '../apps/status/src/index.js';
+import {
+  startServer as startApiServer,
+  stopServer as stopApiServer,
+} from '../apps/api/src/server.js';
+import {
+  startServer as startWorkerServer,
+  stopServer as stopWorkerServer,
+} from '../apps/worker/src/index.js';
+import {
+  startServer as startIngestServer,
+  stopServer as stopIngestServer,
+} from '../apps/ingest/src/server.js';
+import {
+  startServer as startStatusServer,
+  stopServer as stopStatusServer,
+} from '../apps/status/src/index.js';
 
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -141,7 +153,11 @@ describe('Process Boot Smoke Tests', () => {
 describe('Startup Environment Validation', () => {
   const entrypoints = [
     { name: 'api', file: 'apps/api/src/server.js', expectedVars: ['DATABASE_URL', 'REDIS_URL'] },
-    { name: 'worker', file: 'apps/worker/src/index.js', expectedVars: ['DATABASE_URL', 'REDIS_URL'] },
+    {
+      name: 'worker',
+      file: 'apps/worker/src/index.js',
+      expectedVars: ['DATABASE_URL', 'REDIS_URL'],
+    },
     { name: 'ingest', file: 'apps/ingest/src/server.js', expectedVars: ['DATABASE_URL'] },
     { name: 'status', file: 'apps/status/src/index.js', expectedVars: ['DATABASE_URL'] },
   ];

@@ -90,7 +90,8 @@ export function StatusPagesPage() {
             Public & Private Status Pages
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Build branded status pages with 90-day uptime bars, component groups, custom domains, and subscriber notifications.
+            Build branded status pages with 90-day uptime bars, component groups, custom domains,
+            and subscriber notifications.
           </p>
         </div>
         <Button onClick={() => setIsCreateModalOpen(true)}>
@@ -107,7 +108,8 @@ export function StatusPagesPage() {
           <Radio className="w-10 h-10 mx-auto text-slate-400 mb-3" />
           <h3 className="font-semibold text-slate-800 dark:text-slate-200">No Status Pages Yet</h3>
           <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-4">
-            Publish an external status page to keep customers informed during incidents and scheduled maintenance.
+            Publish an external status page to keep customers informed during incidents and
+            scheduled maintenance.
           </p>
           <Button onClick={() => setIsCreateModalOpen(true)}>Create Your First Status Page</Button>
         </div>
@@ -131,7 +133,10 @@ export function StatusPagesPage() {
                       </h3>
                       <p className="text-xs text-slate-400 font-mono mt-0.5">/status/{page.slug}</p>
                     </div>
-                    <Badge variant={isPrivate ? 'secondary' : 'default'} className="flex items-center gap-1">
+                    <Badge
+                      variant={isPrivate ? 'secondary' : 'default'}
+                      className="flex items-center gap-1"
+                    >
                       {isPrivate ? <Lock className="w-3 h-3" /> : <Globe className="w-3 h-3" />}
                       {page.visibility}
                     </Badge>
@@ -145,10 +150,16 @@ export function StatusPagesPage() {
 
                   <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/60 grid grid-cols-2 gap-2 text-xs text-slate-500">
                     <div>
-                      Components: <strong className="text-slate-800 dark:text-slate-200">{componentCount}</strong>
+                      Components:{' '}
+                      <strong className="text-slate-800 dark:text-slate-200">
+                        {componentCount}
+                      </strong>
                     </div>
                     <div>
-                      Subscribers: <strong className="text-slate-800 dark:text-slate-200">{subscriberCount}</strong>
+                      Subscribers:{' '}
+                      <strong className="text-slate-800 dark:text-slate-200">
+                        {subscriberCount}
+                      </strong>
                     </div>
                     {page.customDomain && (
                       <div className="col-span-2 text-[11px] truncate flex items-center">
@@ -215,7 +226,12 @@ export function StatusPagesPage() {
             onChange={(e) => {
               setTitle(e.target.value);
               if (!slug) {
-                setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30));
+                setSlug(
+                  e.target.value
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .slice(0, 30)
+                );
               }
             }}
             required

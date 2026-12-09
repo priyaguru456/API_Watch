@@ -73,7 +73,8 @@ export function WorkflowsPage() {
             </h1>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Simulate and monitor complex customer journeys, multi-step checkout flows, and API chaining.
+            Simulate and monitor complex customer journeys, multi-step checkout flows, and API
+            chaining.
           </p>
         </div>
 
@@ -92,9 +93,12 @@ export function WorkflowsPage() {
       ) : workflows.length === 0 ? (
         <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
           <Layers className="h-10 w-10 text-slate-300 dark:text-slate-700 mx-auto" />
-          <h3 className="font-semibold text-sm text-slate-700 dark:text-slate-300">No workflows configured</h3>
+          <h3 className="font-semibold text-sm text-slate-700 dark:text-slate-300">
+            No workflows configured
+          </h3>
           <p className="text-xs text-slate-400 max-w-sm mx-auto">
-            Create an ordered HTTP workflow to simulate checkouts, login authentication flows, or service dependency chains.
+            Create an ordered HTTP workflow to simulate checkouts, login authentication flows, or
+            service dependency chains.
           </p>
           <Link
             to="/workflows/builder"
@@ -131,9 +135,13 @@ export function WorkflowsPage() {
                     </span>
                   </div>
 
-                  <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100">{wf.name}</h3>
+                  <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                    {wf.name}
+                  </h3>
                   {wf.description && (
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{wf.description}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                      {wf.description}
+                    </p>
                   )}
                 </div>
 
@@ -162,7 +170,11 @@ export function WorkflowsPage() {
                       onClick={() => handleDelete(wf.id)}
                       disabled={wf.managedBy === 'CODE'}
                       className="p-1.5 hover:bg-rose-50 text-rose-600 rounded-lg transition disabled:opacity-40 disabled:cursor-not-allowed"
-                      title={wf.managedBy === 'CODE' ? 'Managed by Code (read-only in UI)' : 'Delete workflow'}
+                      title={
+                        wf.managedBy === 'CODE'
+                          ? 'Managed by Code (read-only in UI)'
+                          : 'Delete workflow'
+                      }
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>

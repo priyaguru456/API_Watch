@@ -5,8 +5,18 @@ import { processServiceCheck } from '../service-processor.js';
 import { IncidentEngine } from '../incidents/incident-engine.js';
 import { createCheckWorker } from '../worker.js';
 import { WorkerHeartbeat } from '../heartbeat.js';
-import { runSslCheck, runDnsCheck, runTcpCheck, runRedirectCheck, runSecurityHeadersCheck } from '../security/check-runners.js';
-import { verifyDomainOwnership, assertServiceOwnership, checkServiceOwnership } from '../security/ownership.js';
+import {
+  runSslCheck,
+  runDnsCheck,
+  runTcpCheck,
+  runRedirectCheck,
+  runSecurityHeadersCheck,
+} from '../security/check-runners.js';
+import {
+  verifyDomainOwnership,
+  assertServiceOwnership,
+  checkServiceOwnership,
+} from '../security/ownership.js';
 
 class MockRedis {
   constructor() {

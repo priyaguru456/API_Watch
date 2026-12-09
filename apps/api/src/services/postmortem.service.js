@@ -1,10 +1,6 @@
 import crypto from 'node:crypto';
 import { prisma } from '@apiwatch/db';
-import {
-  BadRequestError,
-  NotFoundError,
-  detectBlameLanguage,
-} from '@apiwatch/shared';
+import { BadRequestError, NotFoundError, detectBlameLanguage } from '@apiwatch/shared';
 import { investigateIncidentWithAi } from './ai-investigation.service.js';
 
 /**
@@ -27,9 +23,7 @@ export async function assemblePostmortemTimeline({
 
   if (!incidents.length) return [];
 
-  const serviceIds = Array.from(
-    new Set(incidents.map((i) => i.serviceId).filter(Boolean))
-  );
+  const serviceIds = Array.from(new Set(incidents.map((i) => i.serviceId).filter(Boolean)));
   const createdTimes = incidents.map((i) => new Date(i.createdAt).getTime());
   const resolvedTimes = incidents.map((i) =>
     i.resolvedAt ? new Date(i.resolvedAt).getTime() : Date.now()
@@ -42,27 +36,26 @@ export async function assemblePostmortemTimeline({
   const startMs = windowStart.getTime();
   const endMs = windowEnd.getTime();
 
-  const [rawIncidentEvents, rawNotificationDeliveries, rawNotifications, rawDeployments, rawAnomalies] =
-    await Promise.all([
-      db.incidentEvent
-        ? db.incidentEvent.findMany({ where: { organizationId } })
-        : [],
-      db.notificationDelivery
-        ? db.notificationDelivery.findMany({ where: { organizationId } })
-        : [],
-      db.notification
-        ? db.notification.findMany({ where: { organizationId } })
-        : [],
-      serviceIds.length && db.deployment
-        ? db.deployment.findMany({ where: { organizationId } })
-        : [],
-      serviceIds.length && db.anomalyEvent
-        ? db.anomalyEvent.findMany({ where: { organizationId } })
-        : [],
-    ]);
+  const [
+    rawIncidentEvents,
+    rawNotificationDeliveries,
+    rawNotifications,
+    rawDeployments,
+    rawAnomalies,
+  ] = await Promise.all([
+    db.incidentEvent ? db.incidentEvent.findMany({ where: { organizationId } }) : [],
+    db.notificationDelivery ? db.notificationDelivery.findMany({ where: { organizationId } }) : [],
+    db.notification ? db.notification.findMany({ where: { organizationId } }) : [],
+    serviceIds.length && db.deployment ? db.deployment.findMany({ where: { organizationId } }) : [],
+    serviceIds.length && db.anomalyEvent
+      ? db.anomalyEvent.findMany({ where: { organizationId } })
+      : [],
+  ]);
 
   const incidentEvents = rawIncidentEvents.filter((e) => incSet.has(e.incidentId));
-  const notificationDeliveries = rawNotificationDeliveries.filter((nd) => incSet.has(nd.incidentId));
+  const notificationDeliveries = rawNotificationDeliveries.filter((nd) =>
+    incSet.has(nd.incidentId)
+  );
   const notifications = rawNotifications.filter((n) => incSet.has(n.entityId || n.resourceId));
   const deployments = rawDeployments.filter((d) => {
     if (!svcSet.has(d.serviceId)) return false;
@@ -223,12 +216,7 @@ export async function generateAiPostmortemDraft({
   };
 }
 
-export async function createPostmortem({
-  db = prisma,
-  organizationId,
-  userId,
-  input,
-}) {
+export async function createPostmortem({ db = prisma, organizationId, userId, input }) {
   const incidents = await db.incident.findMany({
     where: { organizationId, id: { in: input.incidentIds } },
   });
@@ -238,8 +226,7 @@ export async function createPostmortem({
   }
 
   const primary = incidents[0];
-  const title =
-    input.title || `Postmortem: ${primary.title} (${primary.severity || 'INCIDENT'})`;
+  const title = input.title || `Postmortem: ${primary.title} (${primary.severity || 'INCIDENT'})`;
 
   const timeline =
     input.autoAssembleTimeline !== false
@@ -255,10 +242,7 @@ export async function createPostmortem({
     impact: primary.severity ? `Severity ${primary.severity} incident.` : '',
     rootCauseFiveWhys: primary.rootCause ? [primary.rootCause] : ['', '', '', '', ''],
     contributingFactors: [],
-    detectionAnalysis:
-      primary.mttdSeconds != null
-        ? `Detected in ${primary.mttdSeconds}s.`
-        : '',
+    detectionAnalysis: primary.mttdSeconds != null ? `Detected in ${primary.mttdSeconds}s.` : '',
     whatWentWell: [],
     whatWentPoorly: [],
     lessons: [],
@@ -356,8 +340,14 @@ export function collectBlamelessWarnings(pm) {
     ['summary', pm.summary],
     ['impact', pm.impact],
     ['detectionAnalysis', pm.detectionAnalysis],
-    ['rootCauseFiveWhys', Array.isArray(pm.rootCauseFiveWhys) ? pm.rootCauseFiveWhys.join(' ') : ''],
-    ['contributingFactors', Array.isArray(pm.contributingFactors) ? pm.contributingFactors.join(' ') : ''],
+    [
+      'rootCauseFiveWhys',
+      Array.isArray(pm.rootCauseFiveWhys) ? pm.rootCauseFiveWhys.join(' ') : '',
+    ],
+    [
+      'contributingFactors',
+      Array.isArray(pm.contributingFactors) ? pm.contributingFactors.join(' ') : '',
+    ],
     ['whatWentPoorly', Array.isArray(pm.whatWentPoorly) ? pm.whatWentPoorly.join(' ') : ''],
     ['lessons', Array.isArray(pm.lessons) ? pm.lessons.join(' ') : ''],
   ];
@@ -394,20 +384,13 @@ export async function listPostmortems({
   });
 
   if (incidentId) {
-    items = items.filter((pm) =>
-      (pm.incidents || []).some((pi) => pi.incidentId === incidentId)
-    );
+    items = items.filter((pm) => (pm.incidents || []).some((pi) => pi.incidentId === incidentId));
   }
 
   return items;
 }
 
-export async function updatePostmortem({
-  db = prisma,
-  organizationId,
-  postmortemId,
-  data,
-}) {
+export async function updatePostmortem({ db = prisma, organizationId, postmortemId, data }) {
   const existing = await db.postmortem.findUnique({ where: { id: postmortemId } });
   if (!existing || existing.organizationId !== organizationId) {
     throw new NotFoundError('Postmortem not found');
@@ -538,12 +521,7 @@ export async function submitPostmortemReviewDecision({
   return getPostmortemById({ db, organizationId, postmortemId });
 }
 
-export async function publishPostmortem({
-  db = prisma,
-  organizationId,
-  postmortemId,
-  userId,
-}) {
+export async function publishPostmortem({ db = prisma, organizationId, postmortemId, userId }) {
   const existing = await db.postmortem.findUnique({
     where: { id: postmortemId },
     include: { reviewers: true },
@@ -904,7 +882,9 @@ export function renderPostmortemMarkdown(postmortem) {
   lines.push('');
 
   lines.push('## Contributing Factors');
-  const factors = Array.isArray(postmortem.contributingFactors) ? postmortem.contributingFactors : [];
+  const factors = Array.isArray(postmortem.contributingFactors)
+    ? postmortem.contributingFactors
+    : [];
   if (factors.length === 0) {
     lines.push('_None recorded._');
   } else {
@@ -1019,7 +999,9 @@ export function renderPostmortemPdf(postmortem) {
     }
     streamParts.push('ET');
     const stream = streamParts.join('\n');
-    const contentId = addObj(`<< /Length ${Buffer.byteLength(stream, 'utf8')} >>\nstream\n${stream}\nendstream`);
+    const contentId = addObj(
+      `<< /Length ${Buffer.byteLength(stream, 'utf8')} >>\nstream\n${stream}\nendstream`
+    );
     const pageId = addObj(
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 ${fontId} 0 R >> >> /Contents ${contentId} 0 R >>`
     );

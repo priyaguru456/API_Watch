@@ -13,22 +13,22 @@ Send your API key in either header:
 
 Every `/v1` endpoint enforces least-privilege scopes. Write scopes do **not** implicitly grant read scopes unless both (or `<resource>:*`) are assigned.
 
-| Scope | Grants |
-| --- | --- |
-| `services:read` | List and inspect services |
-| `services:write` | Create, update, and delete services |
-| `incidents:read` | List and inspect incidents |
-| `incidents:write` | Acknowledge and resolve incidents |
-| `deployments:read` | List deployment records |
-| `deployments:write` | Record new deployments |
-| `slos:read` | List SLO definitions |
-| `analytics:read` | Query pre-aggregated availability and latency metrics |
-| `webhooks:read` | List webhook endpoints and delivery logs |
-| `webhooks:write` | Register webhooks, rotate secrets, and replay deliveries |
-| `integrations:read` | List connected integrations and health status |
+| Scope                | Grants                                                      |
+| -------------------- | ----------------------------------------------------------- |
+| `services:read`      | List and inspect services                                   |
+| `services:write`     | Create, update, and delete services                         |
+| `incidents:read`     | List and inspect incidents                                  |
+| `incidents:write`    | Acknowledge and resolve incidents                           |
+| `deployments:read`   | List deployment records                                     |
+| `deployments:write`  | Record new deployments                                      |
+| `slos:read`          | List SLO definitions                                        |
+| `analytics:read`     | Query pre-aggregated availability and latency metrics       |
+| `webhooks:read`      | List webhook endpoints and delivery logs                    |
+| `webhooks:write`     | Register webhooks, rotate secrets, and replay deliveries    |
+| `integrations:read`  | List connected integrations and health status               |
 | `integrations:write` | Connect, health-check, trigger, and disconnect integrations |
-| `reports:read` | List report history and download reports |
-| `reports:write` | Generate reports and manage report schedules |
+| `reports:read`       | List report history and download reports                    |
+| `reports:write`      | Generate reports and manage report schedules                |
 
 ## Error Format (RFC 7807)
 

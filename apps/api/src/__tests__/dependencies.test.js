@@ -110,9 +110,18 @@ describe('Dependency Map, Health Propagation, Blast Radius & Tenant Isolation', 
     const grp = await db.serviceGroup.create({
       data: { organizationId: orgA.id, name: 'Core Platform' },
     });
-    const gw = await seedService(orgA.id, 'api-gateway', { serviceGroupId: grp.id, criticality: 'CRITICAL' });
-    const auth = await seedService(orgA.id, 'auth-service', { serviceGroupId: grp.id, criticality: 'HIGH' });
-    const usersDb = await seedService(orgA.id, 'users-db', { serviceGroupId: grp.id, criticality: 'CRITICAL' });
+    const gw = await seedService(orgA.id, 'api-gateway', {
+      serviceGroupId: grp.id,
+      criticality: 'CRITICAL',
+    });
+    const auth = await seedService(orgA.id, 'auth-service', {
+      serviceGroupId: grp.id,
+      criticality: 'HIGH',
+    });
+    const usersDb = await seedService(orgA.id, 'users-db', {
+      serviceGroupId: grp.id,
+      criticality: 'CRITICAL',
+    });
     await seedService(orgA.id, 'staging-worker', { environment: 'staging' });
 
     // CSV bulk import
@@ -158,7 +167,10 @@ describe('Dependency Map, Health Propagation, Blast Radius & Tenant Isolation', 
     const web = await seedService(orgA.id, 'web-frontend', { criticality: 'HIGH' });
     const gw = await seedService(orgA.id, 'api-gateway', { criticality: 'CRITICAL' });
     const auth = await seedService(orgA.id, 'auth-service', { criticality: 'HIGH' });
-    const leafDb = await seedService(orgA.id, 'users-db', { criticality: 'MEDIUM', failureThreshold: 1 });
+    const leafDb = await seedService(orgA.id, 'users-db', {
+      criticality: 'MEDIUM',
+      failureThreshold: 1,
+    });
 
     // Build chain: web -> gw -> auth -> leafDb
     await request(app)

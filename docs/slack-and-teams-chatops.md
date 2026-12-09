@@ -17,17 +17,17 @@ Run incidents directly from Slack without opening the APIWatch web app.
 
 ## 3. Slash Commands (`/apiwatch`)
 
-| Command | Required Permission | Description |
-| --- | --- | --- |
-| `/apiwatch status [service]` | `services:read` | Org-wide summary or single-service health & active incident |
-| `/apiwatch incidents` | `incidents:read` | List open incidents with severity, `INC-<n>` code, and status |
-| `/apiwatch ack INC-12` | `incidents:update` | Acknowledge an incident and record MTTD |
-| `/apiwatch resolve INC-12` | `incidents:update` | Resolve an incident, record MTTR, post recovery notice |
-| `/apiwatch assign INC-12 @user` | `incidents:update` | Assign incident to a team member (`<@U...>` or email) |
-| `/apiwatch oncall` | `incidents:read` | Show current on-call responders across schedules & overrides |
-| `/apiwatch silence <service> 1h` | `monitors:update` | Create a timed `MaintenanceWindow` suppressing alerts |
-| `/apiwatch check <service>` | `monitors:update` | Trigger an immediate one-off health check |
-| `/apiwatch explain INC-12` | `incidents:read` | Run D4 AI investigation (`explain` mode) with citations & fallback |
+| Command                          | Required Permission | Description                                                        |
+| -------------------------------- | ------------------- | ------------------------------------------------------------------ |
+| `/apiwatch status [service]`     | `services:read`     | Org-wide summary or single-service health & active incident        |
+| `/apiwatch incidents`            | `incidents:read`    | List open incidents with severity, `INC-<n>` code, and status      |
+| `/apiwatch ack INC-12`           | `incidents:update`  | Acknowledge an incident and record MTTD                            |
+| `/apiwatch resolve INC-12`       | `incidents:update`  | Resolve an incident, record MTTR, post recovery notice             |
+| `/apiwatch assign INC-12 @user`  | `incidents:update`  | Assign incident to a team member (`<@U...>` or email)              |
+| `/apiwatch oncall`               | `incidents:read`    | Show current on-call responders across schedules & overrides       |
+| `/apiwatch silence <service> 1h` | `monitors:update`   | Create a timed `MaintenanceWindow` suppressing alerts              |
+| `/apiwatch check <service>`      | `monitors:update`   | Trigger an immediate one-off health check                          |
+| `/apiwatch explain INC-12`       | `incidents:read`    | Run D4 AI investigation (`explain` mode) with citations & fallback |
 
 ## 4. Interactive Alerts, Threads & War-Room Mode
 

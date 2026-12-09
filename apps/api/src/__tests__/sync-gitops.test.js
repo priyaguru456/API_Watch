@@ -5,7 +5,10 @@ import { createMockPrisma } from '@apiwatch/db';
 import { createVaultService } from '@apiwatch/vault';
 import { createApp } from '../app.js';
 
-async function seedOrgAndKey(db, scopes = ['sync:read', 'sync:write', 'secrets:read', 'secrets:write']) {
+async function seedOrgAndKey(
+  db,
+  scopes = ['sync:read', 'sync:write', 'secrets:read', 'secrets:write']
+) {
   const org = await db.organization.create({
     data: { name: 'GitOps Org', slug: `gitops-${crypto.randomBytes(4).toString('hex')}` },
   });

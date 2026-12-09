@@ -95,10 +95,20 @@ export function buildEvidencePack(input = {}, options = {}) {
   timelineEntries.sort((a, b) => (a.timestamp || '').localeCompare(b.timestamp || ''));
 
   for (const entry of timelineEntries) {
-    const safeData = allowlistFields(entry, ['kind', 'type', 'message', 'body', 'authorName', 'timestamp']);
+    const safeData = allowlistFields(entry, [
+      'kind',
+      'type',
+      'message',
+      'body',
+      'authorName',
+      'timestamp',
+    ]);
     rawItems.push({
       type: EVIDENCE_TYPES.INCIDENT_TIMELINE,
-      title: entry.kind === 'comment' ? `Comment by ${safeData.authorName || 'responder'}` : `Event: ${safeData.type || 'status_change'}`,
+      title:
+        entry.kind === 'comment'
+          ? `Comment by ${safeData.authorName || 'responder'}`
+          : `Event: ${safeData.type || 'status_change'}`,
       timestamp: safeData.timestamp,
       priority: TYPE_PRIORITY[EVIDENCE_TYPES.INCIDENT_TIMELINE],
       untrusted: entry.untrusted,
@@ -221,7 +231,8 @@ export function buildEvidencePack(input = {}, options = {}) {
       type: EVIDENCE_TYPES.SUSPECTED_DEPLOYMENTS,
       title: `Deployment ${safeData.version || safeData.commitSha || dep.id} (${safeData.environment || 'prod'})`,
       timestamp: toIso(dep.deployedAt || dep.createdAt),
-      priority: TYPE_PRIORITY[EVIDENCE_TYPES.SUSPECTED_DEPLOYMENTS] + (Number(dep.correlationScore) || 0),
+      priority:
+        TYPE_PRIORITY[EVIDENCE_TYPES.SUSPECTED_DEPLOYMENTS] + (Number(dep.correlationScore) || 0),
       untrusted: false,
       data: safeData,
       source: {
@@ -262,7 +273,15 @@ export function buildEvidencePack(input = {}, options = {}) {
 
   // 7. Top log patterns (untrusted)
   for (const log of logs || []) {
-    const safeData = allowlistFields(log, ['id', 'level', 'pattern', 'message', 'count', 'serviceId', 'timestamp']);
+    const safeData = allowlistFields(log, [
+      'id',
+      'level',
+      'pattern',
+      'message',
+      'count',
+      'serviceId',
+      'timestamp',
+    ]);
     rawItems.push({
       type: EVIDENCE_TYPES.LOG_PATTERNS,
       title: `Log pattern (${safeData.level || 'ERROR'}, count=${safeData.count ?? 1})`,

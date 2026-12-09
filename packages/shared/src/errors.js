@@ -92,7 +92,10 @@ export class ServiceUnavailableError extends ApiError {
 }
 
 export class DomainNotVerifiedError extends ApiError {
-  constructor(message = 'Service domain ownership has not been verified for this organization', details = null) {
+  constructor(
+    message = 'Service domain ownership has not been verified for this organization',
+    details = null
+  ) {
     super(403, message, details);
     this.code = 'DOMAIN_NOT_VERIFIED';
   }
@@ -106,7 +109,10 @@ export class ProbeAuthError extends ApiError {
 }
 
 export class QuorumNotMetError extends ApiError {
-  constructor(message = 'Quorum threshold not met across configured probe regions', details = null) {
+  constructor(
+    message = 'Quorum threshold not met across configured probe regions',
+    details = null
+  ) {
     super(422, message, details);
     this.code = 'QUORUM_NOT_MET';
   }

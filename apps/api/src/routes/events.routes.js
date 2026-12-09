@@ -54,7 +54,11 @@ export function createEventsRouter({ db = prisma } = {}) {
    * Server-Sent Events (SSE) stream scoped by organization.
    */
   async function sseStreamHandler(req, res) {
-    const organizationId = req.params.organizationId || req.organizationId || req.query.organizationId || req.user?.memberships?.[0]?.organizationId;
+    const organizationId =
+      req.params.organizationId ||
+      req.organizationId ||
+      req.query.organizationId ||
+      req.user?.memberships?.[0]?.organizationId;
 
     if (!organizationId) {
       return res.status(400).json({ error: 'Organization ID is required for event stream' });
@@ -64,16 +68,18 @@ export function createEventsRouter({ db = prisma } = {}) {
     res.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache, no-transform',
-      'Connection': 'keep-alive',
+      Connection: 'keep-alive',
       'X-Accel-Buffering': 'no',
     });
 
     // Send initial connection event
-    res.write(`event: connected\ndata: ${JSON.stringify({
-      connected: true,
-      organizationId,
-      time: new Date().toISOString(),
-    })}\n\n`);
+    res.write(
+      `event: connected\ndata: ${JSON.stringify({
+        connected: true,
+        organizationId,
+        time: new Date().toISOString(),
+      })}\n\n`
+    );
 
     // Keep-alive heartbeat interval (15s)
     const heartbeatInterval = setInterval(() => {

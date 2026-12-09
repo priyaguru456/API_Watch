@@ -57,7 +57,9 @@ export async function checkMaintenanceWindowSuppression({
 export function checkQuietHoursSuppression(quietHours, severity, atTime = new Date()) {
   if (!quietHours || !quietHours.enabled) return false;
 
-  const bypass = Array.isArray(quietHours.bypassSeverities) ? quietHours.bypassSeverities : ['SEV1'];
+  const bypass = Array.isArray(quietHours.bypassSeverities)
+    ? quietHours.bypassSeverities
+    : ['SEV1'];
   if (bypass.includes(severity)) {
     return false; // Critical severity bypasses quiet hours
   }
@@ -96,10 +98,10 @@ export function checkQuietHoursSuppression(quietHours, severity, atTime = new Da
  * @param {any} context.db
  * @param {any} [context.vault]
  */
-export async function processAlertNotification(job, {
-  db,
-  vault = createVaultService({ db }),
-} = {}) {
+export async function processAlertNotification(
+  job,
+  { db, vault = createVaultService({ db }) } = {}
+) {
   const {
     organizationId,
     incidentId,

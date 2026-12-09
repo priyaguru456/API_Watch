@@ -26,14 +26,24 @@ import { ROUTES } from '../../constants/routes.js';
 const RECENT_KEY = 'apiwatch_recent_palette_items';
 
 const NAV_PAGES = [
-  { id: 'nav-dashboard', title: 'Go to Command Center', path: ROUTES.DASHBOARD, icon: LayoutDashboard },
+  {
+    id: 'nav-dashboard',
+    title: 'Go to Command Center',
+    path: ROUTES.DASHBOARD,
+    icon: LayoutDashboard,
+  },
   { id: 'nav-services', title: 'Go to Services', path: ROUTES.SERVICES, icon: Server },
   { id: 'nav-incidents', title: 'Go to Incidents', path: ROUTES.INCIDENTS, icon: AlertTriangle },
   { id: 'nav-deployments', title: 'Go to Deployments', path: ROUTES.DEPLOYMENTS, icon: GitCommit },
   { id: 'nav-slos', title: 'Go to SLOs & Budgets', path: ROUTES.SLOS, icon: Activity },
   { id: 'nav-logs', title: 'Go to Logs Explorer', path: ROUTES.LOGS, icon: Activity },
   { id: 'nav-traces', title: 'Go to Traces', path: ROUTES.TRACES, icon: Activity },
-  { id: 'nav-settings', title: 'Go to Settings & Preferences', path: ROUTES.SETTINGS, icon: Settings },
+  {
+    id: 'nav-settings',
+    title: 'Go to Settings & Preferences',
+    path: ROUTES.SETTINGS,
+    icon: Settings,
+  },
 ];
 
 export function CommandPalette({ open, onOpenChange, onOpenShortcuts }) {
@@ -92,7 +102,9 @@ export function CommandPalette({ open, onOpenChange, onOpenShortcuts }) {
   };
 
   const handleAckFirstIncident = async () => {
-    const openInc = results.incidents?.find((i) => i.status !== 'ACKNOWLEDGED' && i.status !== 'RESOLVED');
+    const openInc = results.incidents?.find(
+      (i) => i.status !== 'ACKNOWLEDGED' && i.status !== 'RESOLVED'
+    );
     if (openInc) {
       await incidentsApi.updateStatus(openInc.id, 'ACKNOWLEDGED').catch(() => {});
       go(openInc.path, openInc.title, 'incident');
@@ -129,7 +141,10 @@ export function CommandPalette({ open, onOpenChange, onOpenShortcuts }) {
           </Command.Empty>
 
           {!query && recent.length > 0 && (
-            <Command.Group heading="Recent" className="px-1 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <Command.Group
+              heading="Recent"
+              className="px-1 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400"
+            >
               {recent.map((item) => (
                 <Command.Item
                   key={`recent-${item.path}`}
@@ -144,7 +159,10 @@ export function CommandPalette({ open, onOpenChange, onOpenShortcuts }) {
             </Command.Group>
           )}
 
-          <Command.Group heading="Actions" className="px-1 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          <Command.Group
+            heading="Actions"
+            className="px-1 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400"
+          >
             <Command.Item
               value="create service new monitor"
               onSelect={() => go(`${ROUTES.SERVICES}?create=1`, 'Create Service')}
@@ -169,7 +187,11 @@ export function CommandPalette({ open, onOpenChange, onOpenShortcuts }) {
               }}
               className="flex items-center gap-2.5 px-3 py-2 rounded-xl cursor-pointer text-slate-700 dark:text-slate-200 aria-selected:bg-indigo-600 aria-selected:text-white"
             >
-              {theme === 'dark' ? <Sun className="w-3.5 h-3.5 shrink-0" /> : <Moon className="w-3.5 h-3.5 shrink-0" />}
+              {theme === 'dark' ? (
+                <Sun className="w-3.5 h-3.5 shrink-0" />
+              ) : (
+                <Moon className="w-3.5 h-3.5 shrink-0" />
+              )}
               <span>Switch Theme ({theme === 'dark' ? 'Light' : 'Dark'})</span>
             </Command.Item>
             <Command.Item
@@ -207,7 +229,10 @@ export function CommandPalette({ open, onOpenChange, onOpenShortcuts }) {
             </Command.Item>
           </Command.Group>
 
-          <Command.Group heading="Pages" className="px-1 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          <Command.Group
+            heading="Pages"
+            className="px-1 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400"
+          >
             {NAV_PAGES.map((p) => {
               const Icon = p.icon;
               return (
@@ -225,7 +250,10 @@ export function CommandPalette({ open, onOpenChange, onOpenShortcuts }) {
           </Command.Group>
 
           {results.dashboards?.length > 0 && (
-            <Command.Group heading="Dashboards" className="px-1 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <Command.Group
+              heading="Dashboards"
+              className="px-1 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400"
+            >
               {results.dashboards.map((d) => (
                 <Command.Item
                   key={`dash-${d.id}`}
@@ -244,7 +272,10 @@ export function CommandPalette({ open, onOpenChange, onOpenShortcuts }) {
           )}
 
           {results.services?.length > 0 && (
-            <Command.Group heading="Services" className="px-1 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <Command.Group
+              heading="Services"
+              className="px-1 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400"
+            >
               {results.services.map((s) => (
                 <Command.Item
                   key={`svc-${s.id}`}
@@ -263,7 +294,10 @@ export function CommandPalette({ open, onOpenChange, onOpenShortcuts }) {
           )}
 
           {results.incidents?.length > 0 && (
-            <Command.Group heading="Incidents" className="px-1 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <Command.Group
+              heading="Incidents"
+              className="px-1 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400"
+            >
               {results.incidents.map((inc) => (
                 <Command.Item
                   key={`inc-${inc.id}`}
@@ -282,7 +316,10 @@ export function CommandPalette({ open, onOpenChange, onOpenShortcuts }) {
           )}
 
           {results.runbooks?.length > 0 && (
-            <Command.Group heading="Runbooks" className="px-1 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <Command.Group
+              heading="Runbooks"
+              className="px-1 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400"
+            >
               {results.runbooks.map((rb) => (
                 <Command.Item
                   key={`rb-${rb.id}`}
@@ -301,7 +338,10 @@ export function CommandPalette({ open, onOpenChange, onOpenShortcuts }) {
           )}
 
           {results.settings?.length > 0 && (
-            <Command.Group heading="Settings" className="px-1 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <Command.Group
+              heading="Settings"
+              className="px-1 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400"
+            >
               {results.settings.map((st) => (
                 <Command.Item
                   key={`st-${st.id}`}

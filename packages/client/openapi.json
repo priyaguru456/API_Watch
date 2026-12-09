@@ -66,19 +66,13 @@
       "get": {
         "operationId": "listServices",
         "summary": "List services",
-        "tags": [
-          "Services"
-        ],
+        "tags": ["Services"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "services:read"
-            ]
+            "ApiKeyAuth": ["services:read"]
           },
           {
-            "BearerAuth": [
-              "services:read"
-            ]
+            "BearerAuth": ["services:read"]
           }
         ],
         "parameters": [
@@ -136,10 +130,7 @@
                       "$ref": "#/components/schemas/Pagination"
                     }
                   },
-                  "required": [
-                    "data",
-                    "pagination"
-                  ]
+                  "required": ["data", "pagination"]
                 }
               }
             }
@@ -189,19 +180,13 @@
       "post": {
         "operationId": "createService",
         "summary": "Create a service",
-        "tags": [
-          "Services"
-        ],
+        "tags": ["Services"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "services:write"
-            ]
+            "ApiKeyAuth": ["services:write"]
           },
           {
-            "BearerAuth": [
-              "services:write"
-            ]
+            "BearerAuth": ["services:write"]
           }
         ],
         "parameters": [
@@ -237,9 +222,7 @@
                       "$ref": "#/components/schemas/Service"
                     }
                   },
-                  "required": [
-                    "data"
-                  ]
+                  "required": ["data"]
                 }
               }
             }
@@ -291,19 +274,13 @@
       "get": {
         "operationId": "getService",
         "summary": "Get service by ID",
-        "tags": [
-          "Services"
-        ],
+        "tags": ["Services"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "services:read"
-            ]
+            "ApiKeyAuth": ["services:read"]
           },
           {
-            "BearerAuth": [
-              "services:read"
-            ]
+            "BearerAuth": ["services:read"]
           }
         ],
         "parameters": [
@@ -328,9 +305,7 @@
                       "$ref": "#/components/schemas/Service"
                     }
                   },
-                  "required": [
-                    "data"
-                  ]
+                  "required": ["data"]
                 }
               }
             }
@@ -380,19 +355,13 @@
       "patch": {
         "operationId": "updateService",
         "summary": "Update a service",
-        "tags": [
-          "Services"
-        ],
+        "tags": ["Services"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "services:write"
-            ]
+            "ApiKeyAuth": ["services:write"]
           },
           {
-            "BearerAuth": [
-              "services:write"
-            ]
+            "BearerAuth": ["services:write"]
           }
         ],
         "parameters": [
@@ -436,9 +405,7 @@
                       "$ref": "#/components/schemas/Service"
                     }
                   },
-                  "required": [
-                    "data"
-                  ]
+                  "required": ["data"]
                 }
               }
             }
@@ -488,19 +455,13 @@
       "delete": {
         "operationId": "deleteService",
         "summary": "Delete a service",
-        "tags": [
-          "Services"
-        ],
+        "tags": ["Services"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "services:write"
-            ]
+            "ApiKeyAuth": ["services:write"]
           },
           {
-            "BearerAuth": [
-              "services:write"
-            ]
+            "BearerAuth": ["services:write"]
           }
         ],
         "parameters": [
@@ -579,19 +540,13 @@
       "get": {
         "operationId": "listIncidents",
         "summary": "List incidents",
-        "tags": [
-          "Incidents"
-        ],
+        "tags": ["Incidents"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "incidents:read"
-            ]
+            "ApiKeyAuth": ["incidents:read"]
           },
           {
-            "BearerAuth": [
-              "incidents:read"
-            ]
+            "BearerAuth": ["incidents:read"]
           }
         ],
         "parameters": [
@@ -649,10 +604,7 @@
                       "$ref": "#/components/schemas/Pagination"
                     }
                   },
-                  "required": [
-                    "data",
-                    "pagination"
-                  ]
+                  "required": ["data", "pagination"]
                 }
               }
             }
@@ -704,19 +656,13 @@
       "get": {
         "operationId": "getIncident",
         "summary": "Get incident by ID",
-        "tags": [
-          "Incidents"
-        ],
+        "tags": ["Incidents"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "incidents:read"
-            ]
+            "ApiKeyAuth": ["incidents:read"]
           },
           {
-            "BearerAuth": [
-              "incidents:read"
-            ]
+            "BearerAuth": ["incidents:read"]
           }
         ],
         "parameters": [
@@ -741,9 +687,7 @@
                       "$ref": "#/components/schemas/Incident"
                     }
                   },
-                  "required": [
-                    "data"
-                  ]
+                  "required": ["data"]
                 }
               }
             }
@@ -795,19 +739,13 @@
       "post": {
         "operationId": "acknowledgeIncident",
         "summary": "Acknowledge an incident",
-        "tags": [
-          "Incidents"
-        ],
+        "tags": ["Incidents"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "incidents:write"
-            ]
+            "ApiKeyAuth": ["incidents:write"]
           },
           {
-            "BearerAuth": [
-              "incidents:write"
-            ]
+            "BearerAuth": ["incidents:write"]
           }
         ],
         "parameters": [
@@ -892,19 +830,13 @@
       "post": {
         "operationId": "resolveIncident",
         "summary": "Resolve an incident",
-        "tags": [
-          "Incidents"
-        ],
+        "tags": ["Incidents"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "incidents:write"
-            ]
+            "ApiKeyAuth": ["incidents:write"]
           },
           {
-            "BearerAuth": [
-              "incidents:write"
-            ]
+            "BearerAuth": ["incidents:write"]
           }
         ],
         "parameters": [
@@ -989,19 +921,13 @@
       "get": {
         "operationId": "listDeployments",
         "summary": "List deployments",
-        "tags": [
-          "Deployments"
-        ],
+        "tags": ["Deployments"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "deployments:read"
-            ]
+            "ApiKeyAuth": ["deployments:read"]
           },
           {
-            "BearerAuth": [
-              "deployments:read"
-            ]
+            "BearerAuth": ["deployments:read"]
           }
         ],
         "parameters": [
@@ -1052,10 +978,7 @@
                       "$ref": "#/components/schemas/Pagination"
                     }
                   },
-                  "required": [
-                    "data",
-                    "pagination"
-                  ]
+                  "required": ["data", "pagination"]
                 }
               }
             }
@@ -1105,19 +1028,13 @@
       "post": {
         "operationId": "createDeployment",
         "summary": "Record a deployment event",
-        "tags": [
-          "Deployments"
-        ],
+        "tags": ["Deployments"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "deployments:write"
-            ]
+            "ApiKeyAuth": ["deployments:write"]
           },
           {
-            "BearerAuth": [
-              "deployments:write"
-            ]
+            "BearerAuth": ["deployments:write"]
           }
         ],
         "parameters": [
@@ -1204,19 +1121,13 @@
       "get": {
         "operationId": "listSlos",
         "summary": "List SLOs",
-        "tags": [
-          "SLOs"
-        ],
+        "tags": ["SLOs"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "slos:read"
-            ]
+            "ApiKeyAuth": ["slos:read"]
           },
           {
-            "BearerAuth": [
-              "slos:read"
-            ]
+            "BearerAuth": ["slos:read"]
           }
         ],
         "parameters": [
@@ -1311,19 +1222,13 @@
       "get": {
         "operationId": "getAnalyticsAvailability",
         "summary": "Get aggregated availability metrics",
-        "tags": [
-          "Analytics"
-        ],
+        "tags": ["Analytics"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "analytics:read"
-            ]
+            "ApiKeyAuth": ["analytics:read"]
           },
           {
-            "BearerAuth": [
-              "analytics:read"
-            ]
+            "BearerAuth": ["analytics:read"]
           }
         ],
         "parameters": [
@@ -1332,13 +1237,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "1h",
-                "24h",
-                "7d",
-                "30d",
-                "90d"
-              ]
+              "enum": ["1h", "24h", "7d", "30d", "90d"]
             }
           },
           {
@@ -1407,19 +1306,13 @@
       "get": {
         "operationId": "listWebhooks",
         "summary": "List webhook endpoints",
-        "tags": [
-          "Webhooks"
-        ],
+        "tags": ["Webhooks"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "webhooks:read"
-            ]
+            "ApiKeyAuth": ["webhooks:read"]
           },
           {
-            "BearerAuth": [
-              "webhooks:read"
-            ]
+            "BearerAuth": ["webhooks:read"]
           }
         ],
         "parameters": [
@@ -1512,19 +1405,13 @@
       "post": {
         "operationId": "createWebhook",
         "summary": "Register a webhook endpoint",
-        "tags": [
-          "Webhooks"
-        ],
+        "tags": ["Webhooks"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "webhooks:write"
-            ]
+            "ApiKeyAuth": ["webhooks:write"]
           },
           {
-            "BearerAuth": [
-              "webhooks:write"
-            ]
+            "BearerAuth": ["webhooks:write"]
           }
         ],
         "parameters": [
@@ -1611,19 +1498,13 @@
       "post": {
         "operationId": "rotateWebhookSecret",
         "summary": "Rotate webhook signing secret (two active secrets)",
-        "tags": [
-          "Webhooks"
-        ],
+        "tags": ["Webhooks"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "webhooks:write"
-            ]
+            "ApiKeyAuth": ["webhooks:write"]
           },
           {
-            "BearerAuth": [
-              "webhooks:write"
-            ]
+            "BearerAuth": ["webhooks:write"]
           }
         ],
         "parameters": [
@@ -1687,19 +1568,13 @@
       "get": {
         "operationId": "listWebhookDeliveries",
         "summary": "List webhook delivery logs",
-        "tags": [
-          "Webhooks"
-        ],
+        "tags": ["Webhooks"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "webhooks:read"
-            ]
+            "ApiKeyAuth": ["webhooks:read"]
           },
           {
-            "BearerAuth": [
-              "webhooks:read"
-            ]
+            "BearerAuth": ["webhooks:read"]
           }
         ],
         "parameters": [
@@ -1784,19 +1659,13 @@
       "post": {
         "operationId": "replayWebhookDelivery",
         "summary": "Manually replay a webhook delivery",
-        "tags": [
-          "Webhooks"
-        ],
+        "tags": ["Webhooks"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "webhooks:write"
-            ]
+            "ApiKeyAuth": ["webhooks:write"]
           },
           {
-            "BearerAuth": [
-              "webhooks:write"
-            ]
+            "BearerAuth": ["webhooks:write"]
           }
         ],
         "parameters": [
@@ -1868,19 +1737,13 @@
       "get": {
         "operationId": "listIntegrations",
         "summary": "List connected integrations",
-        "tags": [
-          "Integrations"
-        ],
+        "tags": ["Integrations"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "integrations:read"
-            ]
+            "ApiKeyAuth": ["integrations:read"]
           },
           {
-            "BearerAuth": [
-              "integrations:read"
-            ]
+            "BearerAuth": ["integrations:read"]
           }
         ],
         "responses": {
@@ -1934,19 +1797,13 @@
       "post": {
         "operationId": "checkIntegrationHealth",
         "summary": "Run health check on an integration",
-        "tags": [
-          "Integrations"
-        ],
+        "tags": ["Integrations"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "integrations:write"
-            ]
+            "ApiKeyAuth": ["integrations:write"]
           },
           {
-            "BearerAuth": [
-              "integrations:write"
-            ]
+            "BearerAuth": ["integrations:write"]
           }
         ],
         "parameters": [
@@ -2010,19 +1867,13 @@
       "delete": {
         "operationId": "disconnectIntegration",
         "summary": "Disconnect integration and revoke tokens",
-        "tags": [
-          "Integrations"
-        ],
+        "tags": ["Integrations"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "integrations:write"
-            ]
+            "ApiKeyAuth": ["integrations:write"]
           },
           {
-            "BearerAuth": [
-              "integrations:write"
-            ]
+            "BearerAuth": ["integrations:write"]
           }
         ],
         "parameters": [
@@ -2086,19 +1937,13 @@
       "get": {
         "operationId": "listReports",
         "summary": "List generated report history",
-        "tags": [
-          "Reports"
-        ],
+        "tags": ["Reports"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "reports:read"
-            ]
+            "ApiKeyAuth": ["reports:read"]
           },
           {
-            "BearerAuth": [
-              "reports:read"
-            ]
+            "BearerAuth": ["reports:read"]
           }
         ],
         "parameters": [
@@ -2175,19 +2020,13 @@
       "post": {
         "operationId": "generateReport",
         "summary": "Generate an on-demand report",
-        "tags": [
-          "Reports"
-        ],
+        "tags": ["Reports"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "reports:write"
-            ]
+            "ApiKeyAuth": ["reports:write"]
           },
           {
-            "BearerAuth": [
-              "reports:write"
-            ]
+            "BearerAuth": ["reports:write"]
           }
         ],
         "parameters": [
@@ -2262,19 +2101,13 @@
       "get": {
         "operationId": "listReportSchedules",
         "summary": "List report schedules",
-        "tags": [
-          "Reports"
-        ],
+        "tags": ["Reports"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "reports:read"
-            ]
+            "ApiKeyAuth": ["reports:read"]
           },
           {
-            "BearerAuth": [
-              "reports:read"
-            ]
+            "BearerAuth": ["reports:read"]
           }
         ],
         "responses": {
@@ -2326,19 +2159,13 @@
       "post": {
         "operationId": "createReportSchedule",
         "summary": "Create a scheduled report",
-        "tags": [
-          "Reports"
-        ],
+        "tags": ["Reports"],
         "security": [
           {
-            "ApiKeyAuth": [
-              "reports:write"
-            ]
+            "ApiKeyAuth": ["reports:write"]
           },
           {
-            "BearerAuth": [
-              "reports:write"
-            ]
+            "BearerAuth": ["reports:write"]
           }
         ],
         "parameters": [
@@ -2464,21 +2291,13 @@
             }
           }
         },
-        "required": [
-          "type",
-          "title",
-          "status",
-          "detail"
-        ]
+        "required": ["type", "title", "status", "detail"]
       },
       "Pagination": {
         "type": "object",
         "properties": {
           "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "hasMore": {
             "type": "boolean"
@@ -2487,11 +2306,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "nextCursor",
-          "hasMore",
-          "limit"
-        ]
+        "required": ["nextCursor", "hasMore", "limit"]
       },
       "Service": {
         "type": "object",
@@ -2536,12 +2351,7 @@
             "format": "date-time"
           }
         },
-        "required": [
-          "id",
-          "name",
-          "url",
-          "method"
-        ]
+        "required": ["id", "name", "url", "method"]
       },
       "ServiceCreate": {
         "type": "object",
@@ -2570,10 +2380,7 @@
             "default": 5000
           }
         },
-        "required": [
-          "name",
-          "url"
-        ]
+        "required": ["name", "url"]
       },
       "ServiceUpdate": {
         "type": "object",
@@ -2622,19 +2429,11 @@
             "format": "date-time"
           },
           "resolvedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           }
         },
-        "required": [
-          "id",
-          "title",
-          "severity",
-          "status"
-        ]
+        "required": ["id", "title", "severity", "status"]
       },
       "Deployment": {
         "type": "object",
@@ -2643,10 +2442,7 @@
             "type": "string"
           },
           "serviceId": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "environment": {
             "type": "string"
@@ -2655,10 +2451,7 @@
             "type": "string"
           },
           "commitSha": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "status": {
             "type": "string"
@@ -2668,11 +2461,7 @@
             "format": "date-time"
           }
         },
-        "required": [
-          "id",
-          "environment",
-          "version"
-        ]
+        "required": ["id", "environment", "version"]
       },
       "DeploymentCreate": {
         "type": "object",
@@ -2694,9 +2483,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "version"
-        ]
+        "required": ["version"]
       },
       "Slo": {
         "type": "object",
@@ -2714,11 +2501,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "id",
-          "name",
-          "target"
-        ]
+        "required": ["id", "name", "target"]
       },
       "WebhookEndpoint": {
         "type": "object",
@@ -2746,13 +2529,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "id",
-          "name",
-          "url",
-          "eventTypes",
-          "isActive"
-        ]
+        "required": ["id", "name", "url", "eventTypes", "isActive"]
       },
       "WebhookCreate": {
         "type": "object",
@@ -2774,11 +2551,7 @@
             }
           }
         },
-        "required": [
-          "name",
-          "url",
-          "eventTypes"
-        ]
+        "required": ["name", "url", "eventTypes"]
       },
       "WebhookDelivery": {
         "type": "object",
@@ -2799,10 +2572,7 @@
             "type": "integer"
           },
           "responseStatus": {
-            "type": [
-              "integer",
-              "null"
-            ]
+            "type": ["integer", "null"]
           }
         }
       },
@@ -2822,10 +2592,7 @@
             "type": "string"
           },
           "lastEventAt": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           }
         }
@@ -2835,48 +2602,25 @@
         "properties": {
           "reportType": {
             "type": "string",
-            "enum": [
-              "RELIABILITY",
-              "SLA",
-              "SLO",
-              "INCIDENT",
-              "PERFORMANCE",
-              "SECURITY"
-            ]
+            "enum": ["RELIABILITY", "SLA", "SLO", "INCIDENT", "PERFORMANCE", "SECURITY"]
           },
           "frequency": {
             "type": "string",
-            "enum": [
-              "DAILY",
-              "WEEKLY",
-              "MONTHLY"
-            ]
+            "enum": ["DAILY", "WEEKLY", "MONTHLY"]
           },
           "scopeType": {
             "type": "string",
-            "enum": [
-              "ORG",
-              "TEAM",
-              "SERVICE_GROUP"
-            ]
+            "enum": ["ORG", "TEAM", "SERVICE_GROUP"]
           },
           "scopeId": {
             "type": "string"
           },
           "format": {
             "type": "string",
-            "enum": [
-              "JSON",
-              "HTML",
-              "CSV",
-              "PDF"
-            ]
+            "enum": ["JSON", "HTML", "CSV", "PDF"]
           }
         },
-        "required": [
-          "reportType",
-          "frequency"
-        ]
+        "required": ["reportType", "frequency"]
       },
       "ReportScheduleCreate": {
         "type": "object",
@@ -2886,30 +2630,15 @@
           },
           "reportType": {
             "type": "string",
-            "enum": [
-              "RELIABILITY",
-              "SLA",
-              "SLO",
-              "INCIDENT",
-              "PERFORMANCE",
-              "SECURITY"
-            ]
+            "enum": ["RELIABILITY", "SLA", "SLO", "INCIDENT", "PERFORMANCE", "SECURITY"]
           },
           "frequency": {
             "type": "string",
-            "enum": [
-              "DAILY",
-              "WEEKLY",
-              "MONTHLY"
-            ]
+            "enum": ["DAILY", "WEEKLY", "MONTHLY"]
           },
           "scopeType": {
             "type": "string",
-            "enum": [
-              "ORG",
-              "TEAM",
-              "SERVICE_GROUP"
-            ]
+            "enum": ["ORG", "TEAM", "SERVICE_GROUP"]
           },
           "scopeId": {
             "type": "string"
@@ -2927,12 +2656,7 @@
           },
           "format": {
             "type": "string",
-            "enum": [
-              "PDF",
-              "HTML",
-              "CSV",
-              "JSON"
-            ],
+            "enum": ["PDF", "HTML", "CSV", "JSON"],
             "default": "PDF"
           },
           "retentionDays": {
@@ -2940,12 +2664,7 @@
             "default": 90
           }
         },
-        "required": [
-          "name",
-          "reportType",
-          "frequency",
-          "recipients"
-        ]
+        "required": ["name", "reportType", "frequency", "recipients"]
       }
     }
   }

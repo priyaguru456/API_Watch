@@ -122,7 +122,7 @@ export function serializePublicStatusPage({
       timezone: String(statusPage.timezone || 'UTC'),
       isPasswordProtected: Boolean(
         (statusPage.visibility === 'PASSWORD' || statusPage.visibility === 'PRIVATE') &&
-          statusPage.passwordHash
+        statusPage.passwordHash
       ),
       customDomain: statusPage.customDomain ? String(statusPage.customDomain) : null,
       domainVerified: Boolean(statusPage.domainVerified || statusPage.domainVerifiedAt),

@@ -38,7 +38,11 @@ describe('Slack ChatOps & Incident Management', () => {
     }
   }
 
-  function signedHeaders(rawBody, timestamp = Math.floor(Date.now() / 1000), secret = SIGNING_SECRET) {
+  function signedHeaders(
+    rawBody,
+    timestamp = Math.floor(Date.now() / 1000),
+    secret = SIGNING_SECRET
+  ) {
     return {
       'x-slack-request-timestamp': String(timestamp),
       'x-slack-signature': signSlackRequest({ rawBody, timestamp, signingSecret: secret }),
@@ -57,7 +61,11 @@ describe('Slack ChatOps & Incident Management', () => {
       const parsedBody = init.body ? JSON.parse(init.body) : null;
       slackApiCalls.push({ url, method: init.method || 'GET', body: parsedBody });
       if (url.includes('conversations.create')) {
-        return { ok: true, status: 200, json: async () => ({ ok: true, channel: { id: 'C_WAR_ROOM_1' } }) };
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ ok: true, channel: { id: 'C_WAR_ROOM_1' } }),
+        };
       }
       return {
         ok: true,
@@ -80,15 +88,31 @@ describe('Slack ChatOps & Incident Management', () => {
       data: { email: 'eng@chatops.io', passwordHash: 'h', name: 'Alice Eng', emailVerified: true },
     });
     viewer = await db.user.create({
-      data: { email: 'viewer@chatops.io', passwordHash: 'h', name: 'Bob Viewer', emailVerified: true },
+      data: {
+        email: 'viewer@chatops.io',
+        passwordHash: 'h',
+        name: 'Bob Viewer',
+        emailVerified: true,
+      },
     });
     unverifiedUser = await db.user.create({
-      data: { email: 'unverified@chatops.io', passwordHash: 'h', name: 'Unverified', emailVerified: false },
+      data: {
+        email: 'unverified@chatops.io',
+        passwordHash: 'h',
+        name: 'Unverified',
+        emailVerified: false,
+      },
     });
 
-    await db.membership.create({ data: { organizationId: org.id, userId: engineer.id, role: 'ENGINEER' } });
-    await db.membership.create({ data: { organizationId: org.id, userId: viewer.id, role: 'VIEWER' } });
-    await db.membership.create({ data: { organizationId: org.id, userId: unverifiedUser.id, role: 'ENGINEER' } });
+    await db.membership.create({
+      data: { organizationId: org.id, userId: engineer.id, role: 'ENGINEER' },
+    });
+    await db.membership.create({
+      data: { organizationId: org.id, userId: viewer.id, role: 'VIEWER' },
+    });
+    await db.membership.create({
+      data: { organizationId: org.id, userId: unverifiedUser.id, role: 'ENGINEER' },
+    });
 
     const encryptedTokens = await vault.encrypt(org.id, { accessToken: 'xoxb-test-token' });
     integration = await db.integration.create({
@@ -248,7 +272,9 @@ describe('Slack ChatOps & Incident Management', () => {
 
       // Denied attempt is audited
       const logs = await db.auditLog.findMany({ where: { organizationId: org.id } });
-      expect(logs.some((l) => l.action === 'slack.command.denied' && l.userId === viewer.id)).toBe(true);
+      expect(logs.some((l) => l.action === 'slack.command.denied' && l.userId === viewer.id)).toBe(
+        true
+      );
     });
   });
 
@@ -449,7 +475,9 @@ describe('Slack ChatOps & Incident Management', () => {
         .send(resolveBody);
 
       expect(slackApiCalls.some((c) => c.url.includes('conversations.archive'))).toBe(true);
-      const thread = await db.incidentSlackThread.findUnique({ where: { incidentId: incident.id } });
+      const thread = await db.incidentSlackThread.findUnique({
+        where: { incidentId: incident.id },
+      });
       expect(thread.warRoomArchived).toBe(true);
     });
 
@@ -473,8 +501,12 @@ describe('Slack ChatOps & Incident Management', () => {
       expect(res.synced).toBe(false);
       expect(res.retryScheduled).toBe(true);
 
-      const deliveries = await db.notificationDelivery.findMany({ where: { incidentId: incident.id } });
-      expect(deliveries.some((d) => d.channelType === 'SLACK' && d.status === 'RETRYING')).toBe(true);
+      const deliveries = await db.notificationDelivery.findMany({
+        where: { incidentId: incident.id },
+      });
+      expect(deliveries.some((d) => d.channelType === 'SLACK' && d.status === 'RETRYING')).toBe(
+        true
+      );
     });
   });
 });

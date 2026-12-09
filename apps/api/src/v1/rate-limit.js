@@ -16,12 +16,7 @@ export function createV1RateLimitMiddleware(options = {}) {
   const buckets = new Map();
 
   return (req, res, next) => {
-    const key =
-      req.apiKey?.id ||
-      req.organizationId ||
-      req.user?.id ||
-      req.ip ||
-      'anonymous';
+    const key = req.apiKey?.id || req.organizationId || req.user?.id || req.ip || 'anonymous';
 
     const now = Date.now();
     let bucket = buckets.get(key);

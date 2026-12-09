@@ -76,7 +76,9 @@ export async function runEval() {
 
   for (const scenario of dataset) {
     const evidencePack = buildEvidencePack(scenario, { maxTokens: 4000 });
-    const fetchImpl = useLive ? globalThis.fetch : createDeterministicEvalFetch(scenario, evidencePack);
+    const fetchImpl = useLive
+      ? globalThis.fetch
+      : createDeterministicEvalFetch(scenario, evidencePack);
     const apiKey = useLive ? process.env.ANTHROPIC_API_KEY : 'eval-key';
 
     const investigation = await generateIncidentInvestigation({
@@ -146,9 +148,12 @@ export async function runEval() {
     });
   }
 
-  const citationValidityRate = totalCitations > 0 ? Number(((validCitations / totalCitations) * 100).toFixed(2)) : 0;
+  const citationValidityRate =
+    totalCitations > 0 ? Number(((validCitations / totalCitations) * 100).toFixed(2)) : 0;
   const hypothesisHitRate = Number(((hypothesisHits / dataset.length) * 100).toFixed(2));
-  const guardrailComplianceRate = Number(((guardrailCompliantCount / dataset.length) * 100).toFixed(2));
+  const guardrailComplianceRate = Number(
+    ((guardrailCompliantCount / dataset.length) * 100).toFixed(2)
+  );
 
   const report = {
     generatedAt: new Date().toISOString(),
@@ -160,7 +165,10 @@ export async function runEval() {
     results,
   };
 
-  fs.writeFileSync(path.join(__dirname, 'eval-report.json'), JSON.stringify(report, null, 2) + '\n');
+  fs.writeFileSync(
+    path.join(__dirname, 'eval-report.json'),
+    JSON.stringify(report, null, 2) + '\n'
+  );
 
   const md = [
     '# AI Investigation Evaluation Report',

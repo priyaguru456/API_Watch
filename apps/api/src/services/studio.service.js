@@ -33,7 +33,9 @@ export function checkOrgRateLimit(organizationId, limit = 120, windowMs = 60000)
   }
 
   if (timestamps.length >= limit) {
-    throw new RateLimitError(`Organization rate limit exceeded: maximum ${limit} requests per minute.`);
+    throw new RateLimitError(
+      `Organization rate limit exceeded: maximum ${limit} requests per minute.`
+    );
   }
 
   timestamps.push(now);
@@ -152,7 +154,8 @@ export async function executeStudioRequest({
     } else if (aType === 'basic') {
       const user = effectiveAuth.username || '';
       const pass = effectiveAuth.password || '';
-      requestHeaders['authorization'] = `Basic ${Buffer.from(`${user}:${pass}`).toString('base64')}`;
+      requestHeaders['authorization'] =
+        `Basic ${Buffer.from(`${user}:${pass}`).toString('base64')}`;
     }
   }
 
@@ -190,7 +193,8 @@ export async function executeStudioRequest({
     });
 
     statusCode = res.statusCode;
-    statusText = res.statusText || (statusCode >= 200 && statusCode < 300 ? 'OK' : `HTTP ${statusCode}`);
+    statusText =
+      res.statusText || (statusCode >= 200 && statusCode < 300 ? 'OK' : `HTTP ${statusCode}`);
     responseHeaders = res.headers || {};
     responseBody = typeof res.body === 'string' ? res.body : JSON.stringify(res.body);
     responseSizeBytes = Buffer.byteLength(responseBody, 'utf8');
@@ -343,7 +347,11 @@ export async function importPostmanCollection(postmanJson, { organizationId, db 
             body = req.body.raw;
             bodyType = 'json';
           } else if (req.body.mode === 'urlencoded' && Array.isArray(req.body.urlencoded)) {
-            body = req.body.urlencoded.map((u) => ({ key: u.key, value: u.value, enabled: !u.disabled }));
+            body = req.body.urlencoded.map((u) => ({
+              key: u.key,
+              value: u.value,
+              enabled: !u.disabled,
+            }));
             bodyType = 'form';
           }
         }
@@ -566,7 +574,8 @@ export async function promoteToMonitor({
   const finalQuery = overrides.query || overrides.params || sourceReq?.params || [];
   const finalBody = overrides.body || sourceReq?.body || null;
   const finalAuth = overrides.auth || sourceReq?.auth || { type: 'none' };
-  const finalAssertions = overrides.assertions || sourceReq?.assertions || [{ type: 'status_code', expected: expectedStatus }];
+  const finalAssertions = overrides.assertions ||
+    sourceReq?.assertions || [{ type: 'status_code', expected: expectedStatus }];
 
   if (!finalUrl) {
     throw new BadRequestError('URL is required to promote request to monitor');
@@ -577,7 +586,8 @@ export async function promoteToMonitor({
   let encryptedCredentials = null;
 
   if (finalAuth && finalAuth.type && finalAuth.type !== 'none') {
-    authType = finalAuth.type === 'bearer' ? 'bearer' : finalAuth.type === 'basic' ? 'basic' : 'apiKey';
+    authType =
+      finalAuth.type === 'bearer' ? 'bearer' : finalAuth.type === 'basic' ? 'basic' : 'apiKey';
     const secretPayload = JSON.stringify(finalAuth);
     const encrypted = await vault.encryptSecret(organizationId, secretPayload);
     encryptedCredentials = encrypted.ciphertext;
@@ -593,7 +603,8 @@ export async function promoteToMonitor({
       method: finalMethod,
       headers: normalizeHeaders(finalHeaders),
       query: normalizeParams(finalQuery),
-      body: typeof finalBody === 'string' ? finalBody : finalBody ? JSON.stringify(finalBody) : null,
+      body:
+        typeof finalBody === 'string' ? finalBody : finalBody ? JSON.stringify(finalBody) : null,
       authType,
       encryptedCredentials,
       expectedStatus: expectedStatus || 200,

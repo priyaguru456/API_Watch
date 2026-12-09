@@ -22,7 +22,7 @@ services:
       - us-east-1
       - eu-west-1
     headers:
-      Authorization: "Bearer ${secrets.PAYMENT_TOKEN}"
+      Authorization: 'Bearer ${secrets.PAYMENT_TOKEN}'
     assertions:
       - type: jsonPath
         target: $.status
@@ -51,7 +51,7 @@ workflows:
         method: POST
         url: https://payments.acme.com/v1/tokens
         headers:
-          Authorization: "Bearer ${secrets.PAYMENT_TOKEN}"
+          Authorization: 'Bearer ${secrets.PAYMENT_TOKEN}'
         expectedStatus: 201
 
 escalationPolicies:

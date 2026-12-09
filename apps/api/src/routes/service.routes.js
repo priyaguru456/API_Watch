@@ -139,14 +139,22 @@ export function parseServicesCsv(csvContent) {
       method: rowObj.method?.toUpperCase() || 'GET',
       environment: rowObj.environment?.toLowerCase() || 'prod',
       authType: rowObj.authtype || rowObj.auth_type || 'none',
-      expectedStatus: rowObj.expectedstatus || rowObj.expected_status ? parseInt(rowObj.expectedstatus || rowObj.expected_status, 10) : 200,
+      expectedStatus:
+        rowObj.expectedstatus || rowObj.expected_status
+          ? parseInt(rowObj.expectedstatus || rowObj.expected_status, 10)
+          : 200,
       timeout: rowObj.timeout ? parseInt(rowObj.timeout, 10) : 30,
       interval: rowObj.interval ? parseInt(rowObj.interval, 10) : 60,
       retries: rowObj.retries ? parseInt(rowObj.retries, 10) : 0,
       criticality: rowObj.criticality?.toUpperCase() || 'MEDIUM',
       owner: rowObj.owner || null,
       team: rowObj.team || null,
-      tags: rowObj.tags ? rowObj.tags.split(';').map((t) => t.trim()).filter(Boolean) : [],
+      tags: rowObj.tags
+        ? rowObj.tags
+            .split(';')
+            .map((t) => t.trim())
+            .filter(Boolean)
+        : [],
     };
 
     rows.push(formatted);
@@ -263,7 +271,11 @@ export function createServiceRouter({
         );
       }
 
-      if (limits.maxRegions && Array.isArray(data.regions) && data.regions.length > limits.maxRegions) {
+      if (
+        limits.maxRegions &&
+        Array.isArray(data.regions) &&
+        data.regions.length > limits.maxRegions
+      ) {
         throw new PlanLimitError(
           `Plan limit exceeded: Maximum regions per service is ${limits.maxRegions} (requested: ${data.regions.length})`
         );
@@ -273,7 +285,10 @@ export function createServiceRouter({
         where: { organizationId },
       });
 
-      const pct = limits.maxServices > 0 ? Math.round((currentServiceCount / limits.maxServices) * 1000) / 10 : 100;
+      const pct =
+        limits.maxServices > 0
+          ? Math.round((currentServiceCount / limits.maxServices) * 1000) / 10
+          : 100;
       applyQuotaHeaders(res, {
         resource: 'services',
         limit: limits.maxServices,
@@ -678,7 +693,9 @@ export function createServiceRouter({
       } else if (Array.isArray(req.body?.services)) {
         rawRows = req.body.services;
       } else {
-        throw new BadRequestError('Invalid bulk import format. Provide CSV text or { csv: string }');
+        throw new BadRequestError(
+          'Invalid bulk import format. Provide CSV text or { csv: string }'
+        );
       }
 
       if (rawRows.length === 0) {
@@ -797,11 +814,15 @@ export function createServiceRouter({
         statusCode = response.status;
         responseHeaders = response.headers || {};
         responseBody = response.data;
-        bodyText = typeof response.data === 'string' ? response.data : JSON.stringify(response.data);
+        bodyText =
+          typeof response.data === 'string' ? response.data : JSON.stringify(response.data);
         isSuccess = statusCode >= 200 && statusCode < 400;
       } catch (err) {
         errorMessage = err.message || 'Request failed';
-        errorType = err.name === 'SsrfError' || err.code === 'SSRF_BLOCKED' ? 'SSRF_BLOCKED' : 'NETWORK_ERROR';
+        errorType =
+          err.name === 'SsrfError' || err.code === 'SSRF_BLOCKED'
+            ? 'SSRF_BLOCKED'
+            : 'NETWORK_ERROR';
         isSuccess = false;
       }
 
@@ -869,7 +890,9 @@ export function createServiceRouter({
           statusCode: isDown ? 503 : 200,
           responseTimeMs: isDown ? 1250 : 85,
           isSuccess: !isDown,
-          errorMessage: isDown ? 'Service returned 503 Service Unavailable (Simulated Outage)' : null,
+          errorMessage: isDown
+            ? 'Service returned 503 Service Unavailable (Simulated Outage)'
+            : null,
           errorType: isDown ? 'HTTP_STATUS_MISMATCH' : null,
           region: (service.regions && service.regions[0]) || 'us-east-1',
           assertionResults: isDown
@@ -1051,21 +1074,93 @@ export function createServiceRouter({
   // ROUTE REGISTRATIONS
   // ==========================================
   router.get('/', requireAuth, resolveOrg, requirePermission('services:read'), listServicesHandler);
-  router.post('/', requireAuth, resolveOrg, requirePermission('services:create'), createServiceHandler);
-  router.post('/bulk-import', requireAuth, resolveOrg, requirePermission('services:create'), bulkImportHandler);
-  router.post('/bulk-actions', requireAuth, resolveOrg, requirePermission('services:update'), bulkActionsHandler);
+  router.post(
+    '/',
+    requireAuth,
+    resolveOrg,
+    requirePermission('services:create'),
+    createServiceHandler
+  );
+  router.post(
+    '/bulk-import',
+    requireAuth,
+    resolveOrg,
+    requirePermission('services:create'),
+    bulkImportHandler
+  );
+  router.post(
+    '/bulk-actions',
+    requireAuth,
+    resolveOrg,
+    requirePermission('services:update'),
+    bulkActionsHandler
+  );
   router.post('/test-request', requireAuth, resolveOrg, testRequestHandler);
 
-  router.get('/:id', requireAuth, resolveOrg, requirePermission('services:read'), getServiceHandler);
-  router.get('/:id/checks', requireAuth, resolveOrg, requirePermission('services:read'), listServiceChecksHandler);
-  router.put('/:id', requireAuth, resolveOrg, requirePermission('services:update'), updateServiceHandler);
-  router.patch('/:id', requireAuth, resolveOrg, requirePermission('services:update'), updateServiceHandler);
-  router.delete('/:id', requireAuth, resolveOrg, requirePermission('services:delete'), deleteServiceHandler);
+  router.get(
+    '/:id',
+    requireAuth,
+    resolveOrg,
+    requirePermission('services:read'),
+    getServiceHandler
+  );
+  router.get(
+    '/:id/checks',
+    requireAuth,
+    resolveOrg,
+    requirePermission('services:read'),
+    listServiceChecksHandler
+  );
+  router.put(
+    '/:id',
+    requireAuth,
+    resolveOrg,
+    requirePermission('services:update'),
+    updateServiceHandler
+  );
+  router.patch(
+    '/:id',
+    requireAuth,
+    resolveOrg,
+    requirePermission('services:update'),
+    updateServiceHandler
+  );
+  router.delete(
+    '/:id',
+    requireAuth,
+    resolveOrg,
+    requirePermission('services:delete'),
+    deleteServiceHandler
+  );
 
-  router.post('/:id/pause', requireAuth, resolveOrg, requirePermission('services:update'), pauseServiceHandler);
-  router.post('/:id/resume', requireAuth, resolveOrg, requirePermission('services:update'), resumeServiceHandler);
-  router.post('/:id/clone', requireAuth, resolveOrg, requirePermission('services:create'), cloneServiceHandler);
-  router.post('/:id/simulate-flip', requireAuth, resolveOrg, requirePermission('services:update'), simulateFlipHandler);
+  router.post(
+    '/:id/pause',
+    requireAuth,
+    resolveOrg,
+    requirePermission('services:update'),
+    pauseServiceHandler
+  );
+  router.post(
+    '/:id/resume',
+    requireAuth,
+    resolveOrg,
+    requirePermission('services:update'),
+    resumeServiceHandler
+  );
+  router.post(
+    '/:id/clone',
+    requireAuth,
+    resolveOrg,
+    requirePermission('services:create'),
+    cloneServiceHandler
+  );
+  router.post(
+    '/:id/simulate-flip',
+    requireAuth,
+    resolveOrg,
+    requirePermission('services:update'),
+    simulateFlipHandler
+  );
 
   return router;
 }

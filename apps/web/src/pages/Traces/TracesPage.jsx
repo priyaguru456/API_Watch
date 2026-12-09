@@ -53,7 +53,10 @@ export function TracesPage() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 grid grid-cols-1 md:grid-cols-5 gap-3">
+      <form
+        onSubmit={handleSubmit}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 grid grid-cols-1 md:grid-cols-5 gap-3"
+      >
         <div className="md:col-span-2 relative">
           <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -109,13 +112,18 @@ export function TracesPage() {
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {traces.length === 0 ? (
               <tr>
-                <td colSpan={6} className="p-8 text-center text-slate-500">No traces found.</td>
+                <td colSpan={6} className="p-8 text-center text-slate-500">
+                  No traces found.
+                </td>
               </tr>
             ) : (
               traces.map((t) => (
                 <tr key={t.traceId} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
                   <td className="px-4 py-3">
-                    <Link to={`/traces/${t.traceId}`} className="font-semibold text-indigo-600 hover:underline block">
+                    <Link
+                      to={`/traces/${t.traceId}`}
+                      className="font-semibold text-indigo-600 hover:underline block"
+                    >
                       {t.rootSpanName}
                     </Link>
                     <span className="font-mono text-xs text-slate-400">{t.traceId}</span>
@@ -123,7 +131,9 @@ export function TracesPage() {
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-1">
                       {t.services.map((s) => (
-                        <Badge key={s} variant="neutral">{s}</Badge>
+                        <Badge key={s} variant="neutral">
+                          {s}
+                        </Badge>
                       ))}
                     </div>
                   </td>

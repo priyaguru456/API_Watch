@@ -91,7 +91,13 @@ export function DashboardPage() {
         setActiveDashboard(target);
         setDashboardName(target.name);
         setLayout(Array.isArray(target.layout) ? target.layout : []);
-        setVariables({ environment: '', group: '', tag: '', service: '', ...(target.variables || {}) });
+        setVariables({
+          environment: '',
+          group: '',
+          tag: '',
+          service: '',
+          ...(target.variables || {}),
+        });
         setTimeRange(target.timeRange || preferences.defaultTimeRange || '24h');
         setRefreshInterval(target.refreshInterval || 0);
       } else if (tpls.length > 0) {
@@ -100,7 +106,13 @@ export function DashboardPage() {
         setActiveDashboard(null);
         setDashboardName(sre.name);
         setLayout(sre.layout || []);
-        setVariables({ environment: '', group: '', tag: '', service: '', ...(sre.variables || {}) });
+        setVariables({
+          environment: '',
+          group: '',
+          tag: '',
+          service: '',
+          ...(sre.variables || {}),
+        });
         setTimeRange(sre.timeRange || '24h');
         setRefreshInterval(sre.refreshInterval || 0);
       }
@@ -367,9 +379,7 @@ export function DashboardPage() {
   return (
     <div
       className={
-        isKiosk
-          ? 'fixed inset-0 z-50 bg-slate-950 text-slate-100 p-6 overflow-y-auto'
-          : 'space-y-4'
+        isKiosk ? 'fixed inset-0 z-50 bg-slate-950 text-slate-100 p-6 overflow-y-auto' : 'space-y-4'
       }
     >
       {/* Top Toolbar */}
@@ -572,7 +582,11 @@ export function DashboardPage() {
             title={isKiosk ? 'Exit Kiosk Mode (Esc)' : 'TV / Kiosk Mode'}
             className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
-            {isKiosk ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            {isKiosk ? (
+              <Minimize2 className="w-3.5 h-3.5" />
+            ) : (
+              <Maximize2 className="w-3.5 h-3.5" />
+            )}
           </button>
         </div>
       </div>
@@ -642,8 +656,12 @@ export function DashboardPage() {
                   className="flex flex-col items-start p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-indigo-500 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30 text-left transition-colors"
                 >
                   <Icon className="w-4 h-4 text-indigo-500 mb-1.5" />
-                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">{w.label}</span>
-                  <span className="text-[10px] text-slate-400 line-clamp-2 mt-0.5">{w.description}</span>
+                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                    {w.label}
+                  </span>
+                  <span className="text-[10px] text-slate-400 line-clamp-2 mt-0.5">
+                    {w.description}
+                  </span>
                 </button>
               );
             })}
@@ -730,7 +748,9 @@ export function DashboardPage() {
             onSubmit={handleCreateFromTemplate}
             className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-2xl"
           >
-            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Create Dashboard</h2>
+            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              Create Dashboard
+            </h2>
             <div>
               <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Dashboard Name

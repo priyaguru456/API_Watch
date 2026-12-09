@@ -147,9 +147,7 @@ describe('Real-time Events (SSE), Live Test Request, and Alerting Endpoints', ()
         .send({
           url: 'https://1.1.1.1',
           method: 'GET',
-          assertions: [
-            { type: 'statusCode', expected: 200 },
-          ],
+          assertions: [{ type: 'statusCode', expected: 200 }],
         });
 
       expect(res.status).toBe(200);
@@ -234,10 +232,20 @@ describe('Real-time Events (SSE), Live Test Request, and Alerting Endpoints', ()
 
     it('executes bulk actions on services', async () => {
       const s1 = await db.service.create({
-        data: { organizationId: orgA.id, name: 'S1', url: 'https://s1.example.com', status: 'OPERATIONAL' },
+        data: {
+          organizationId: orgA.id,
+          name: 'S1',
+          url: 'https://s1.example.com',
+          status: 'OPERATIONAL',
+        },
       });
       const s2 = await db.service.create({
-        data: { organizationId: orgA.id, name: 'S2', url: 'https://s2.example.com', status: 'OPERATIONAL' },
+        data: {
+          organizationId: orgA.id,
+          name: 'S2',
+          url: 'https://s2.example.com',
+          status: 'OPERATIONAL',
+        },
       });
 
       const res = await request(app)

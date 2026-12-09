@@ -3,11 +3,7 @@ import zlib from 'node:zlib';
 import { describe, it, expect, beforeEach } from 'vitest';
 import request from 'supertest';
 import { createMockPrisma } from '@apiwatch/db';
-import {
-  hashToken,
-  encodeOtlpTracesProtobuf,
-  encodeOtlpLogsProtobuf,
-} from '@apiwatch/shared';
+import { hashToken, encodeOtlpTracesProtobuf, encodeOtlpLogsProtobuf } from '@apiwatch/shared';
 import { createIngestApp } from '../app.js';
 import { buildDemoTelemetryBatch } from '../../../otel-demo/src/index.js';
 
@@ -20,8 +16,12 @@ describe('OTLP/HTTP Ingestion, Key Scoping, Scrubbing, Quotas & Backpressure', (
 
   beforeEach(async () => {
     db = createMockPrisma({ enforceRls: false });
-    orgA = await db.organization.create({ data: { name: 'Org Alpha', slug: 'org-alpha', plan: 'free' } });
-    orgB = await db.organization.create({ data: { name: 'Org Beta', slug: 'org-beta', plan: 'pro' } });
+    orgA = await db.organization.create({
+      data: { name: 'Org Alpha', slug: 'org-alpha', plan: 'free' },
+    });
+    orgB = await db.organization.create({
+      data: { name: 'Org Beta', slug: 'org-beta', plan: 'pro' },
+    });
 
     rawKeyA = `ak_ingest_staging_${crypto.randomBytes(12).toString('hex')}`;
     await db.ingestApiKey.create({

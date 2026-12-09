@@ -76,12 +76,12 @@ function renderUptimeBarsHtml(days = [], overallUptimePercentage = 100) {
         d.status === 'MAJOR_OUTAGE'
           ? '#ef4444'
           : d.status === 'PARTIAL_OUTAGE'
-          ? '#f97316'
-          : d.status === 'DEGRADED_PERFORMANCE'
-          ? '#f59e0b'
-          : d.status === 'UNDER_MAINTENANCE'
-          ? '#6366f1'
-          : '#10b981';
+            ? '#f97316'
+            : d.status === 'DEGRADED_PERFORMANCE'
+              ? '#f59e0b'
+              : d.status === 'UNDER_MAINTENANCE'
+                ? '#6366f1'
+                : '#10b981';
       return `<div class="bar" style="background:${color}" title="${escapeHtml(d.date)}: ${Number(d.uptimePercentage).toFixed(2)}%"></div>`;
     })
     .join('');
@@ -117,7 +117,10 @@ function renderComponentHtml(comp) {
   `;
 }
 
-function renderAnnouncementsHtml(announcements = [], emptyText = 'No active incidents or scheduled maintenance.') {
+function renderAnnouncementsHtml(
+  announcements = [],
+  emptyText = 'No active incidents or scheduled maintenance.'
+) {
   if (!announcements || announcements.length === 0) {
     return `<p style="color:var(--muted);margin:0;font-size:14px;">${escapeHtml(emptyText)}</p>`;
   }
@@ -242,10 +245,7 @@ export function renderHistoryHtml(payload, { theme: requestedTheme = null } = {}
   const theme = resolveTheme(payload, requestedTheme);
   const branding = payload.branding || {};
   const slug = encodeURIComponent(payload.slug);
-  const all = [
-    ...(payload.activeAnnouncements || []),
-    ...(payload.resolvedAnnouncements || []),
-  ];
+  const all = [...(payload.activeAnnouncements || []), ...(payload.resolvedAnnouncements || [])];
 
   return `<!DOCTYPE html>
 <html lang="en" data-theme="${escapeHtml(theme)}">

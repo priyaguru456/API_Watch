@@ -192,12 +192,48 @@ export function createServiceGroupRouter({
   }
 
   // Routes
-  router.get('/', requireAuth, resolveOrg, requirePermission('service_groups:read', 'services:read'), listServiceGroupsHandler);
-  router.post('/', requireAuth, resolveOrg, requirePermission('service_groups:create', 'services:create'), createServiceGroupHandler);
-  router.get('/:id', requireAuth, resolveOrg, requirePermission('service_groups:read', 'services:read'), getServiceGroupHandler);
-  router.put('/:id', requireAuth, resolveOrg, requirePermission('service_groups:update', 'services:update'), updateServiceGroupHandler);
-  router.patch('/:id', requireAuth, resolveOrg, requirePermission('service_groups:update', 'services:update'), updateServiceGroupHandler);
-  router.delete('/:id', requireAuth, resolveOrg, requirePermission('service_groups:delete', 'services:delete'), deleteServiceGroupHandler);
+  router.get(
+    '/',
+    requireAuth,
+    resolveOrg,
+    requirePermission('service_groups:read', 'services:read'),
+    listServiceGroupsHandler
+  );
+  router.post(
+    '/',
+    requireAuth,
+    resolveOrg,
+    requirePermission('service_groups:create', 'services:create'),
+    createServiceGroupHandler
+  );
+  router.get(
+    '/:id',
+    requireAuth,
+    resolveOrg,
+    requirePermission('service_groups:read', 'services:read'),
+    getServiceGroupHandler
+  );
+  router.put(
+    '/:id',
+    requireAuth,
+    resolveOrg,
+    requirePermission('service_groups:update', 'services:update'),
+    updateServiceGroupHandler
+  );
+  router.patch(
+    '/:id',
+    requireAuth,
+    resolveOrg,
+    requirePermission('service_groups:update', 'services:update'),
+    updateServiceGroupHandler
+  );
+  router.delete(
+    '/:id',
+    requireAuth,
+    resolveOrg,
+    requirePermission('service_groups:delete', 'services:delete'),
+    deleteServiceGroupHandler
+  );
 
   return router;
 }

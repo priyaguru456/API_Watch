@@ -29,7 +29,8 @@ function isMutedByRules(rules, notif) {
     if (rule.mutedUntil && new Date(rule.mutedUntil) < now) return false;
     if (rule.type && rule.type !== notif.type) return false;
     if (rule.severity && rule.severity !== notif.severity) return false;
-    if (rule.serviceId && notif.entityType === 'service' && rule.serviceId !== notif.entityId) return false;
+    if (rule.serviceId && notif.entityType === 'service' && rule.serviceId !== notif.entityId)
+      return false;
     return true;
   });
 }

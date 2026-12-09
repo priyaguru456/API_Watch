@@ -51,7 +51,11 @@ export function evaluateCondition(conditional, variables = {}) {
  * @param {Record<string, any>} currentVariables
  * @returns {Record<string, any>} Extracted key-values
  */
-export function extractVariablesFromResponse(extractRules = [], response = {}, currentVariables = {}) {
+export function extractVariablesFromResponse(
+  extractRules = [],
+  response = {},
+  currentVariables = {}
+) {
   const extracted = {};
 
   for (const rule of extractRules) {
@@ -110,13 +114,16 @@ export function extractVariablesFromResponse(extractRules = [], response = {}, c
  * @param {any} [options.alertQueue] - Optional BullMQ alert notifications queue
  * @returns {Promise<object>} Run summary
  */
-export async function executeWorkflow(workflow, {
-  db,
-  region = 'us-east-1',
-  incidentEngine = null,
-  alertQueue = null,
-  requestFn = safeRequest,
-} = {}) {
+export async function executeWorkflow(
+  workflow,
+  {
+    db,
+    region = 'us-east-1',
+    incidentEngine = null,
+    alertQueue = null,
+    requestFn = safeRequest,
+  } = {}
+) {
   const runStart = Date.now();
   const organizationId = workflow.organizationId;
   const workflowId = workflow.id;
@@ -177,10 +184,14 @@ export async function executeWorkflow(workflow, {
     let interpolatedBody = interpolateVariables(step.body, variables);
 
     // 3. Auth reuse: Apply step auth or inherit from workflow authConfig
-    const effectiveAuth = step.auth && step.auth.inherit === false ? step.auth : (step.auth || authConfig);
+    const effectiveAuth =
+      step.auth && step.auth.inherit === false ? step.auth : step.auth || authConfig;
     if (effectiveAuth) {
       if (effectiveAuth.authType === 'bearer' || effectiveAuth.type === 'bearer') {
-        const token = interpolateVariables(effectiveAuth.token || effectiveAuth.bearerToken, variables);
+        const token = interpolateVariables(
+          effectiveAuth.token || effectiveAuth.bearerToken,
+          variables
+        );
         if (token) {
           interpolatedHeaders['authorization'] = `Bearer ${token}`;
         }
@@ -194,12 +205,17 @@ export async function executeWorkflow(workflow, {
         const user = interpolateVariables(effectiveAuth.username, variables);
         const pass = interpolateVariables(effectiveAuth.password, variables);
         if (user || pass) {
-          interpolatedHeaders['authorization'] = `Basic ${Buffer.from(`${user || ''}:${pass || ''}`).toString('base64')}`;
+          interpolatedHeaders['authorization'] =
+            `Basic ${Buffer.from(`${user || ''}:${pass || ''}`).toString('base64')}`;
         }
       }
     }
 
-    if (interpolatedBody && typeof interpolatedBody === 'object' && !interpolatedHeaders['content-type']) {
+    if (
+      interpolatedBody &&
+      typeof interpolatedBody === 'object' &&
+      !interpolatedHeaders['content-type']
+    ) {
       interpolatedHeaders['content-type'] = 'application/json';
     }
 
@@ -219,7 +235,10 @@ export async function executeWorkflow(workflow, {
           method: step.method || 'GET',
           headers: interpolatedHeaders,
           query: interpolatedQuery,
-          body: typeof interpolatedBody === 'object' ? JSON.stringify(interpolatedBody) : interpolatedBody,
+          body:
+            typeof interpolatedBody === 'object'
+              ? JSON.stringify(interpolatedBody)
+              : interpolatedBody,
           timeout: step.timeoutMs || 10000,
           maxResponseBytes: 2 * 1024 * 1024,
         });
@@ -255,13 +274,15 @@ export async function executeWorkflow(workflow, {
           // Default assertion: status code 2xx / 3xx
           if (response.statusCode >= 400) {
             allPassed = false;
-            assertionResults = [{
-              type: 'status_code',
-              expected: 200,
-              actual: response.statusCode,
-              passed: false,
-              message: `Expected status < 400, received ${response.statusCode}`,
-            }];
+            assertionResults = [
+              {
+                type: 'status_code',
+                expected: 200,
+                actual: response.statusCode,
+                passed: false,
+                message: `Expected status < 400, received ${response.statusCode}`,
+              },
+            ];
           }
         }
 
@@ -298,13 +319,15 @@ export async function executeWorkflow(workflow, {
           durationMs: stepDurationMs,
           headers: {},
           body: null,
-          assertionResults: [{
-            type: 'network',
-            expected: 'success',
-            actual: err.code || err.name,
-            passed: false,
-            message: err.message,
-          }],
+          assertionResults: [
+            {
+              type: 'network',
+              expected: 'success',
+              actual: err.code || err.name,
+              passed: false,
+              message: err.message,
+            },
+          ],
           isSuccess: false,
         };
       }
@@ -344,7 +367,8 @@ export async function executeWorkflow(workflow, {
         errorMessage: stepError ? stepError.message : null,
         requestHeaders: interpolatedHeaders,
         responseHeaders: stepOutcome?.headers || {},
-        responseBody: typeof stepOutcome?.body === 'string' ? stepOutcome.body.slice(0, 5000) : null,
+        responseBody:
+          typeof stepOutcome?.body === 'string' ? stepOutcome.body.slice(0, 5000) : null,
       },
     });
 

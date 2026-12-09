@@ -24,10 +24,18 @@ export function verifySlackSignature({
   maxAgeSeconds = DEFAULT_MAX_AGE_SECONDS,
 }) {
   if (!signingSecret) {
-    return { valid: false, code: 'MISSING_SIGNING_SECRET', reason: 'Slack signing secret is not configured' };
+    return {
+      valid: false,
+      code: 'MISSING_SIGNING_SECRET',
+      reason: 'Slack signing secret is not configured',
+    };
   }
   if (!timestampHeader || !signatureHeader) {
-    return { valid: false, code: 'MISSING_HEADERS', reason: 'Missing Slack signature or timestamp headers' };
+    return {
+      valid: false,
+      code: 'MISSING_HEADERS',
+      reason: 'Missing Slack signature or timestamp headers',
+    };
   }
 
   const ts = Number(timestampHeader);
@@ -36,7 +44,11 @@ export function verifySlackSignature({
   }
 
   if (Math.abs(nowSeconds - ts) > maxAgeSeconds) {
-    return { valid: false, code: 'REPLAY_REJECTED', reason: 'Slack request timestamp outside replay window' };
+    return {
+      valid: false,
+      code: 'REPLAY_REJECTED',
+      reason: 'Slack request timestamp outside replay window',
+    };
   }
 
   const bodyStr = Buffer.isBuffer(rawBody) ? rawBody.toString('utf8') : String(rawBody ?? '');
@@ -105,7 +117,9 @@ export function createSafeLinkToken({
   slackTeamId,
   slackUserId,
   organizationId,
-  secret = process.env.JWT_SECRET || process.env.SLACK_SIGNING_SECRET || 'apiwatch-slack-link-secret',
+  secret = process.env.JWT_SECRET ||
+    process.env.SLACK_SIGNING_SECRET ||
+    'apiwatch-slack-link-secret',
   ttlSeconds = 900,
 }) {
   const payload = {
@@ -125,7 +139,9 @@ export function createSafeLinkToken({
  */
 export function verifySafeLinkToken(
   token,
-  secret = process.env.JWT_SECRET || process.env.SLACK_SIGNING_SECRET || 'apiwatch-slack-link-secret'
+  secret = process.env.JWT_SECRET ||
+    process.env.SLACK_SIGNING_SECRET ||
+    'apiwatch-slack-link-secret'
 ) {
   if (!token || typeof token !== 'string' || !token.includes('.')) return null;
   const [encoded, sig] = token.split('.');

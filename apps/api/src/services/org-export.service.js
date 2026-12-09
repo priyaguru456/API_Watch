@@ -198,7 +198,11 @@ export class OrgExportService {
         safeFindMany('alertChannel', { where: { organizationId }, take: 10000 }),
         safeFindMany('alertRule', { where: { organizationId }, take: 10000 }),
         safeFindMany('escalationPolicy', { where: { organizationId }, take: 10000 }),
-        safeFindMany('auditLog', { where: { organizationId }, orderBy: { createdAt: 'asc' }, take: 50000 }),
+        safeFindMany('auditLog', {
+          where: { organizationId },
+          orderBy: { createdAt: 'asc' },
+          take: 50000,
+        }),
         safeFindMany('telemetryQuotaUsage', { where: { organizationId }, take: 10000 }),
         safeFindMany('aiUsageLog', { where: { organizationId }, take: 10000 }),
         safeFindMany('usageDaily', { where: { organizationId }, take: 10000 }),
@@ -220,9 +224,25 @@ export class OrgExportService {
         escalationPolicies: escalationPoliciesRaw.map(stripSecretsDeep),
       };
       const alertConfigRows = [
-        ...alertConfigData.channels.map((c) => ({ kind: 'channel', id: c.id, name: c.name, type: c.type, enabled: c.enabled })),
-        ...alertConfigData.rules.map((r) => ({ kind: 'rule', id: r.id, name: r.name, type: r.conditionType || r.type, enabled: r.enabled })),
-        ...alertConfigData.escalationPolicies.map((p) => ({ kind: 'escalation_policy', id: p.id, name: p.name })),
+        ...alertConfigData.channels.map((c) => ({
+          kind: 'channel',
+          id: c.id,
+          name: c.name,
+          type: c.type,
+          enabled: c.enabled,
+        })),
+        ...alertConfigData.rules.map((r) => ({
+          kind: 'rule',
+          id: r.id,
+          name: r.name,
+          type: r.conditionType || r.type,
+          enabled: r.enabled,
+        })),
+        ...alertConfigData.escalationPolicies.map((p) => ({
+          kind: 'escalation_policy',
+          id: p.id,
+          name: p.name,
+        })),
       ];
       const auditData = auditLogsRaw.map((l) => stripSecretsDeep(formatAuditLogResponse(l)));
       const usageData = [
@@ -252,17 +272,40 @@ export class OrgExportService {
         { name: 'services.json', content: JSON.stringify(servicesData, null, 2) },
         {
           name: 'services.csv',
-          content: objectsToCsv(servicesData, ['kind', 'id', 'name', 'url', 'method', 'status', 'createdAt']),
+          content: objectsToCsv(servicesData, [
+            'kind',
+            'id',
+            'name',
+            'url',
+            'method',
+            'status',
+            'createdAt',
+          ]),
         },
         { name: 'incidents.json', content: JSON.stringify(incidentsData, null, 2) },
         {
           name: 'incidents.csv',
-          content: objectsToCsv(incidentsData, ['id', 'title', 'severity', 'status', 'serviceId', 'startedAt', 'resolvedAt']),
+          content: objectsToCsv(incidentsData, [
+            'id',
+            'title',
+            'severity',
+            'status',
+            'serviceId',
+            'startedAt',
+            'resolvedAt',
+          ]),
         },
         { name: 'postmortems.json', content: JSON.stringify(postmortemsData, null, 2) },
         {
           name: 'postmortems.csv',
-          content: objectsToCsv(postmortemsData, ['id', 'title', 'status', 'severity', 'createdAt', 'publishedAt']),
+          content: objectsToCsv(postmortemsData, [
+            'id',
+            'title',
+            'status',
+            'severity',
+            'createdAt',
+            'publishedAt',
+          ]),
         },
         { name: 'alert-config.json', content: JSON.stringify(alertConfigData, null, 2) },
         {

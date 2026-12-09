@@ -15,7 +15,9 @@ function toMs(ns) {
 
 function isDbSpan(span) {
   const attrs = span.attributes || {};
-  return Boolean(attrs['db.system'] || attrs['db.statement'] || attrs['db.operation'] || attrs['db.name']);
+  return Boolean(
+    attrs['db.system'] || attrs['db.statement'] || attrs['db.operation'] || attrs['db.name']
+  );
 }
 
 function isExternalSpan(span) {

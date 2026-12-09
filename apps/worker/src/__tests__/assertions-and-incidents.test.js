@@ -70,11 +70,7 @@ describe('Per-Service Assertions Engine & Sandboxed Execution', () => {
 
     // 3. Script attempting to exceed execution timeout (infinite loop)
     const scriptTimeout = 'while (true) {}';
-    const resTimeout = runSandboxedJsAssertion(
-      scriptTimeout,
-      {},
-      { timeoutMs: 30 }
-    );
+    const resTimeout = runSandboxedJsAssertion(scriptTimeout, {}, { timeoutMs: 30 });
     expect(resTimeout.passed).toBe(false);
     expect(resTimeout.message).toMatch(/timed out|execution error/i);
   });
@@ -127,7 +123,12 @@ describe('Per-Service Assertions Engine & Sandboxed Execution', () => {
       { type: 'statusCode', operator: 'equals', expected: 200 },
       { type: 'responseTime', expected: 200 },
       { type: 'body', operator: 'regex', expected: 'order-\\d{4}' },
-      { type: 'header', target: 'Content-Type', operator: 'contains', expected: 'application/json' },
+      {
+        type: 'header',
+        target: 'Content-Type',
+        operator: 'contains',
+        expected: 'application/json',
+      },
       { type: 'jsonPath', target: '$.orderId', operator: 'exists' },
       {
         type: 'jsonSchema',
@@ -185,8 +186,12 @@ describe('Incident Engine, Multi-Region Quorum & Hysteresis State Machine', () =
   });
 
   it('computes incident severity correctly from criticality and regional scope', () => {
-    expect(calculateIncidentSeverity('CRITICAL', { regionsFailing: 2, totalRegions: 3 })).toBe('SEV1');
-    expect(calculateIncidentSeverity('CRITICAL', { regionsFailing: 1, totalRegions: 3 })).toBe('SEV2');
+    expect(calculateIncidentSeverity('CRITICAL', { regionsFailing: 2, totalRegions: 3 })).toBe(
+      'SEV1'
+    );
+    expect(calculateIncidentSeverity('CRITICAL', { regionsFailing: 1, totalRegions: 3 })).toBe(
+      'SEV2'
+    );
     expect(calculateIncidentSeverity('HIGH', { regionsFailing: 1, totalRegions: 3 })).toBe('SEV3');
     expect(calculateIncidentSeverity('MEDIUM')).toBe('SEV3');
     expect(calculateIncidentSeverity('LOW')).toBe('SEV4');
@@ -269,31 +274,50 @@ describe('Incident Engine, Multi-Region Quorum & Hysteresis State Machine', () =
     let current = flappingService;
 
     // Failure 1: DEGRADED (1 failure < threshold 2)
-    const res1 = await incidentEngine.processCheckResult(current, { isSuccess: false, region: 'us-east-1', errorMessage: 'Fail 1' });
+    const res1 = await incidentEngine.processCheckResult(current, {
+      isSuccess: false,
+      region: 'us-east-1',
+      errorMessage: 'Fail 1',
+    });
     expect(res1.serviceStatus).toBe('DEGRADED');
     expect(res1.action).toBe('none');
 
     // Failure 2: Reaches threshold 2 -> Incident Opened!
     current = await db.service.findUnique({ where: { id: flappingService.id } });
-    const res2 = await incidentEngine.processCheckResult(current, { isSuccess: false, region: 'us-east-1', errorMessage: 'Fail 2' });
+    const res2 = await incidentEngine.processCheckResult(current, {
+      isSuccess: false,
+      region: 'us-east-1',
+      errorMessage: 'Fail 2',
+    });
     expect(res2.serviceStatus).toBe('DOWN');
     expect(res2.action).toBe('opened');
     const firstIncidentId = res2.incident.id;
 
     // FLAP 1: Flaps to 1 success (Hysteresis requires 2 successes to resolve, so incident remains OPEN!)
     current = await db.service.findUnique({ where: { id: flappingService.id } });
-    const resFlapSuccess1 = await incidentEngine.processCheckResult(current, { isSuccess: true, region: 'us-east-1' });
+    const resFlapSuccess1 = await incidentEngine.processCheckResult(current, {
+      isSuccess: true,
+      region: 'us-east-1',
+    });
     expect(resFlapSuccess1.serviceStatus).toBe('DEGRADED'); // Not OPERATIONAL yet!
     expect(resFlapSuccess1.action).toBe('none'); // Incident NOT resolved!
 
     // FLAP 2: Flaps back to failure
     current = await db.service.findUnique({ where: { id: flappingService.id } });
-    const resFlapFail = await incidentEngine.processCheckResult(current, { isSuccess: false, region: 'us-east-1', errorMessage: 'Fail again' });
+    const resFlapFail = await incidentEngine.processCheckResult(current, {
+      isSuccess: false,
+      region: 'us-east-1',
+      errorMessage: 'Fail again',
+    });
     expect(resFlapFail.serviceStatus).toBe('DEGRADED');
 
     // FLAP 3: Another failure (consecutiveFailures = 2 again while incident is ongoing)
     current = await db.service.findUnique({ where: { id: flappingService.id } });
-    const resFlapFail2 = await incidentEngine.processCheckResult(current, { isSuccess: false, region: 'us-east-1', errorMessage: 'Fail again 2' });
+    const resFlapFail2 = await incidentEngine.processCheckResult(current, {
+      isSuccess: false,
+      region: 'us-east-1',
+      errorMessage: 'Fail again 2',
+    });
     // DEDUPLICATION: Must NOT create a new incident; must deduplicate into existing incident!
     expect(resFlapFail2.action).toBe('deduplicated');
     expect(resFlapFail2.incident.id).toBe(firstIncidentId);
@@ -304,7 +328,10 @@ describe('Incident Engine, Multi-Region Quorum & Hysteresis State Machine', () =
 
     // FLAP 5: Consecutive Success 2 (Meets successThreshold = 2 -> Finally auto-resolves!)
     current = await db.service.findUnique({ where: { id: flappingService.id } });
-    const resResolve = await incidentEngine.processCheckResult(current, { isSuccess: true, region: 'us-east-1' });
+    const resResolve = await incidentEngine.processCheckResult(current, {
+      isSuccess: true,
+      region: 'us-east-1',
+    });
     expect(resResolve.serviceStatus).toBe('OPERATIONAL');
     expect(resResolve.action).toBe('resolved');
     expect(resResolve.incident.status).toBe('RESOLVED');

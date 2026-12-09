@@ -14,7 +14,8 @@ export const analyticsApi = {
   getMostUnstable: (params = {}) => apiClient.get('/analytics/most-unstable', { params }),
   getRegionComparison: (params = {}) => apiClient.get('/analytics/region-comparison', { params }),
   getRegionHealth: (params = {}) => apiClient.get('/analytics/region-health', { params }),
-  getEnvironmentComparison: (params = {}) => apiClient.get('/analytics/environment-comparison', { params }),
+  getEnvironmentComparison: (params = {}) =>
+    apiClient.get('/analytics/environment-comparison', { params }),
   getExplainAnalyze: () => apiClient.get('/analytics/explain-analyze'),
 
   // Backwards compatibility

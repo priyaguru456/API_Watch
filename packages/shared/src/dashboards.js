@@ -20,7 +20,17 @@ export const WIDGET_TYPES = [
 
 // Typed widget configs
 export const kpiConfigSchema = z.object({
-  metric: z.enum(['uptime', 'latency_p95', 'latency_avg', 'error_rate', 'open_incidents', 'total_services', 'slo_compliance']).default('uptime'),
+  metric: z
+    .enum([
+      'uptime',
+      'latency_p95',
+      'latency_avg',
+      'error_rate',
+      'open_incidents',
+      'total_services',
+      'slo_compliance',
+    ])
+    .default('uptime'),
   unit: z.string().max(16).optional(),
   target: z.number().optional(),
   showSparkline: z.boolean().default(true),
@@ -28,14 +38,23 @@ export const kpiConfigSchema = z.object({
 });
 
 export const timeSeriesConfigSchema = z.object({
-  metric: z.enum(['latency_p95', 'latency_avg', 'availability', 'error_rate', 'throughput']).default('latency_p95'),
+  metric: z
+    .enum(['latency_p95', 'latency_avg', 'availability', 'error_rate', 'throughput'])
+    .default('latency_p95'),
   chartStyle: z.enum(['area', 'line']).default('area'),
   showDeploymentMarkers: z.boolean().default(true),
   serviceId: z.string().optional(),
 });
 
 export const barChartConfigSchema = z.object({
-  metric: z.enum(['incidents_by_severity', 'services_by_status', 'deployments_by_status', 'latency_by_service']).default('services_by_status'),
+  metric: z
+    .enum([
+      'incidents_by_severity',
+      'services_by_status',
+      'deployments_by_status',
+      'latency_by_service',
+    ])
+    .default('services_by_status'),
   orientation: z.enum(['vertical', 'horizontal']).default('vertical'),
   limit: z.number().int().min(1).max(50).default(10),
 });
@@ -50,7 +69,9 @@ export const tableConfigSchema = z.object({
 
 export const incidentListConfigSchema = z.object({
   status: z.enum(['ALL', 'OPEN', 'ACKNOWLEDGED', 'RESOLVED']).default('OPEN'),
-  severity: z.enum(['ALL', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'SEV1', 'SEV2', 'SEV3', 'SEV4']).default('ALL'),
+  severity: z
+    .enum(['ALL', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'SEV1', 'SEV2', 'SEV3', 'SEV4'])
+    .default('ALL'),
   limit: z.number().int().min(1).max(200).default(25),
 });
 
@@ -78,12 +99,17 @@ export const deploymentListConfigSchema = z.object({
 });
 
 export const topNConfigSchema = z.object({
-  metric: z.enum(['slowest_services', 'most_failing_services', 'highest_burn_slos', 'most_incidents']).default('slowest_services'),
+  metric: z
+    .enum(['slowest_services', 'most_failing_services', 'highest_burn_slos', 'most_incidents'])
+    .default('slowest_services'),
   n: z.number().int().min(1).max(25).default(5),
 });
 
 export const markdownNoteConfigSchema = z.object({
-  content: z.string().max(10000).default('## Dashboard Note\nAdd runbook links, context, or on-call notes here.'),
+  content: z
+    .string()
+    .max(10000)
+    .default('## Dashboard Note\nAdd runbook links, context, or on-call notes here.'),
   tone: z.enum(['neutral', 'info', 'warning']).default('neutral'),
 });
 
@@ -230,14 +256,102 @@ export const DASHBOARD_TEMPLATES = {
     refreshInterval: 30,
     variables: { environment: '', group: '', tag: '', service: '' },
     layout: [
-      { i: 'sre-kpi-uptime', x: 0, y: 0, w: 3, h: 2, minW: 2, minH: 2, widgetType: 'kpi', title: 'Fleet Availability', config: { metric: 'uptime', unit: '%', showSparkline: true } },
-      { i: 'sre-kpi-p95', x: 3, y: 0, w: 3, h: 2, minW: 2, minH: 2, widgetType: 'kpi', title: 'P95 Latency', config: { metric: 'latency_p95', unit: 'ms', showSparkline: true } },
-      { i: 'sre-kpi-inc', x: 6, y: 0, w: 3, h: 2, minW: 2, minH: 2, widgetType: 'kpi', title: 'Open Incidents', config: { metric: 'open_incidents', showSparkline: false } },
-      { i: 'sre-slo-gauge', x: 9, y: 0, w: 3, h: 2, minW: 2, minH: 2, widgetType: 'slo_gauge', title: 'SLO Error Budget', config: { showBurnRate: true, showErrorBudget: true } },
-      { i: 'sre-ts-latency', x: 0, y: 2, w: 8, h: 4, minW: 4, minH: 3, widgetType: 'time_series', title: 'Latency & Availability Trend', config: { metric: 'latency_p95', chartStyle: 'area', showDeploymentMarkers: true } },
-      { i: 'sre-incidents', x: 8, y: 2, w: 4, h: 4, minW: 3, minH: 3, widgetType: 'incident_list', title: 'Active Incidents', config: { status: 'OPEN', severity: 'ALL', limit: 25 } },
-      { i: 'sre-health-grid', x: 0, y: 6, w: 6, h: 4, minW: 4, minH: 3, widgetType: 'service_health_grid', title: 'Service Health Grid', config: { columns: 3, showLatency: true, statusFilter: 'ALL', limit: 30 } },
-      { i: 'sre-heatmap', x: 6, y: 6, w: 6, h: 4, minW: 4, minH: 3, widgetType: 'availability_heatmap', title: '30-Day Availability Heatmap', config: { days: 30 } },
+      {
+        i: 'sre-kpi-uptime',
+        x: 0,
+        y: 0,
+        w: 3,
+        h: 2,
+        minW: 2,
+        minH: 2,
+        widgetType: 'kpi',
+        title: 'Fleet Availability',
+        config: { metric: 'uptime', unit: '%', showSparkline: true },
+      },
+      {
+        i: 'sre-kpi-p95',
+        x: 3,
+        y: 0,
+        w: 3,
+        h: 2,
+        minW: 2,
+        minH: 2,
+        widgetType: 'kpi',
+        title: 'P95 Latency',
+        config: { metric: 'latency_p95', unit: 'ms', showSparkline: true },
+      },
+      {
+        i: 'sre-kpi-inc',
+        x: 6,
+        y: 0,
+        w: 3,
+        h: 2,
+        minW: 2,
+        minH: 2,
+        widgetType: 'kpi',
+        title: 'Open Incidents',
+        config: { metric: 'open_incidents', showSparkline: false },
+      },
+      {
+        i: 'sre-slo-gauge',
+        x: 9,
+        y: 0,
+        w: 3,
+        h: 2,
+        minW: 2,
+        minH: 2,
+        widgetType: 'slo_gauge',
+        title: 'SLO Error Budget',
+        config: { showBurnRate: true, showErrorBudget: true },
+      },
+      {
+        i: 'sre-ts-latency',
+        x: 0,
+        y: 2,
+        w: 8,
+        h: 4,
+        minW: 4,
+        minH: 3,
+        widgetType: 'time_series',
+        title: 'Latency & Availability Trend',
+        config: { metric: 'latency_p95', chartStyle: 'area', showDeploymentMarkers: true },
+      },
+      {
+        i: 'sre-incidents',
+        x: 8,
+        y: 2,
+        w: 4,
+        h: 4,
+        minW: 3,
+        minH: 3,
+        widgetType: 'incident_list',
+        title: 'Active Incidents',
+        config: { status: 'OPEN', severity: 'ALL', limit: 25 },
+      },
+      {
+        i: 'sre-health-grid',
+        x: 0,
+        y: 6,
+        w: 6,
+        h: 4,
+        minW: 4,
+        minH: 3,
+        widgetType: 'service_health_grid',
+        title: 'Service Health Grid',
+        config: { columns: 3, showLatency: true, statusFilter: 'ALL', limit: 30 },
+      },
+      {
+        i: 'sre-heatmap',
+        x: 6,
+        y: 6,
+        w: 6,
+        h: 4,
+        minW: 4,
+        minH: 3,
+        widgetType: 'availability_heatmap',
+        title: '30-Day Availability Heatmap',
+        config: { days: 30 },
+      },
     ],
   },
   executive: {
@@ -248,12 +362,82 @@ export const DASHBOARD_TEMPLATES = {
     refreshInterval: 60,
     variables: { environment: 'prod', group: '', tag: '', service: '' },
     layout: [
-      { i: 'exec-kpi-uptime', x: 0, y: 0, w: 4, h: 2, minW: 2, minH: 2, widgetType: 'kpi', title: '30-Day SLA Uptime', config: { metric: 'uptime', unit: '%', showSparkline: true } },
-      { i: 'exec-kpi-slo', x: 4, y: 0, w: 4, h: 2, minW: 2, minH: 2, widgetType: 'kpi', title: 'SLO Compliance', config: { metric: 'slo_compliance', unit: '%', showSparkline: true } },
-      { i: 'exec-kpi-services', x: 8, y: 0, w: 4, h: 2, minW: 2, minH: 2, widgetType: 'kpi', title: 'Monitored Services', config: { metric: 'total_services', showSparkline: false } },
-      { i: 'exec-heatmap', x: 0, y: 2, w: 7, h: 4, minW: 4, minH: 3, widgetType: 'availability_heatmap', title: 'Monthly Availability', config: { days: 30 } },
-      { i: 'exec-bar-status', x: 7, y: 2, w: 5, h: 4, minW: 3, minH: 3, widgetType: 'bar_chart', title: 'Incidents by Severity', config: { metric: 'incidents_by_severity', orientation: 'vertical', limit: 10 } },
-      { i: 'exec-note', x: 0, y: 6, w: 12, h: 2, minW: 3, minH: 2, widgetType: 'markdown_note', title: 'Executive Brief', config: { content: '### Monthly Reliability Overview\nAll production SLOs are tracked against a 99.9% availability target. Review burn-rate alerts before major release windows.', tone: 'info' } },
+      {
+        i: 'exec-kpi-uptime',
+        x: 0,
+        y: 0,
+        w: 4,
+        h: 2,
+        minW: 2,
+        minH: 2,
+        widgetType: 'kpi',
+        title: '30-Day SLA Uptime',
+        config: { metric: 'uptime', unit: '%', showSparkline: true },
+      },
+      {
+        i: 'exec-kpi-slo',
+        x: 4,
+        y: 0,
+        w: 4,
+        h: 2,
+        minW: 2,
+        minH: 2,
+        widgetType: 'kpi',
+        title: 'SLO Compliance',
+        config: { metric: 'slo_compliance', unit: '%', showSparkline: true },
+      },
+      {
+        i: 'exec-kpi-services',
+        x: 8,
+        y: 0,
+        w: 4,
+        h: 2,
+        minW: 2,
+        minH: 2,
+        widgetType: 'kpi',
+        title: 'Monitored Services',
+        config: { metric: 'total_services', showSparkline: false },
+      },
+      {
+        i: 'exec-heatmap',
+        x: 0,
+        y: 2,
+        w: 7,
+        h: 4,
+        minW: 4,
+        minH: 3,
+        widgetType: 'availability_heatmap',
+        title: 'Monthly Availability',
+        config: { days: 30 },
+      },
+      {
+        i: 'exec-bar-status',
+        x: 7,
+        y: 2,
+        w: 5,
+        h: 4,
+        minW: 3,
+        minH: 3,
+        widgetType: 'bar_chart',
+        title: 'Incidents by Severity',
+        config: { metric: 'incidents_by_severity', orientation: 'vertical', limit: 10 },
+      },
+      {
+        i: 'exec-note',
+        x: 0,
+        y: 6,
+        w: 12,
+        h: 2,
+        minW: 3,
+        minH: 2,
+        widgetType: 'markdown_note',
+        title: 'Executive Brief',
+        config: {
+          content:
+            '### Monthly Reliability Overview\nAll production SLOs are tracked against a 99.9% availability target. Review burn-rate alerts before major release windows.',
+          tone: 'info',
+        },
+      },
     ],
   },
   developer: {
@@ -264,10 +448,59 @@ export const DASHBOARD_TEMPLATES = {
     refreshInterval: 30,
     variables: { environment: '', group: '', tag: '', service: '' },
     layout: [
-      { i: 'dev-ts-err', x: 0, y: 0, w: 8, h: 4, minW: 4, minH: 3, widgetType: 'time_series', title: 'Error Rate & Latency', config: { metric: 'error_rate', chartStyle: 'line', showDeploymentMarkers: true } },
-      { i: 'dev-deploys', x: 8, y: 0, w: 4, h: 4, minW: 3, minH: 3, widgetType: 'deployment_list', title: 'Recent Deployments', config: { status: 'ALL', limit: 15 } },
-      { i: 'dev-topn', x: 0, y: 4, w: 5, h: 4, minW: 3, minH: 3, widgetType: 'top_n', title: 'Top 5 Slowest Services', config: { metric: 'slowest_services', n: 5 } },
-      { i: 'dev-table', x: 5, y: 4, w: 7, h: 4, minW: 4, minH: 3, widgetType: 'table', title: 'Services Inventory', config: { dataset: 'services', columns: ['name', 'status', 'environment', 'uptime'], pageSize: 50, sortDir: 'desc' } },
+      {
+        i: 'dev-ts-err',
+        x: 0,
+        y: 0,
+        w: 8,
+        h: 4,
+        minW: 4,
+        minH: 3,
+        widgetType: 'time_series',
+        title: 'Error Rate & Latency',
+        config: { metric: 'error_rate', chartStyle: 'line', showDeploymentMarkers: true },
+      },
+      {
+        i: 'dev-deploys',
+        x: 8,
+        y: 0,
+        w: 4,
+        h: 4,
+        minW: 3,
+        minH: 3,
+        widgetType: 'deployment_list',
+        title: 'Recent Deployments',
+        config: { status: 'ALL', limit: 15 },
+      },
+      {
+        i: 'dev-topn',
+        x: 0,
+        y: 4,
+        w: 5,
+        h: 4,
+        minW: 3,
+        minH: 3,
+        widgetType: 'top_n',
+        title: 'Top 5 Slowest Services',
+        config: { metric: 'slowest_services', n: 5 },
+      },
+      {
+        i: 'dev-table',
+        x: 5,
+        y: 4,
+        w: 7,
+        h: 4,
+        minW: 4,
+        minH: 3,
+        widgetType: 'table',
+        title: 'Services Inventory',
+        config: {
+          dataset: 'services',
+          columns: ['name', 'status', 'environment', 'uptime'],
+          pageSize: 50,
+          sortDir: 'desc',
+        },
+      },
     ],
   },
 };
@@ -281,7 +514,9 @@ export function validateWidgetConfig(widgetType, config) {
   if (!result.success) {
     return {
       success: false,
-      error: result.error.issues.map((i) => `${i.path.join('.') || 'config'}: ${i.message}`).join('; '),
+      error: result.error.issues
+        .map((i) => `${i.path.join('.') || 'config'}: ${i.message}`)
+        .join('; '),
     };
   }
   return { success: true, data: result.data };

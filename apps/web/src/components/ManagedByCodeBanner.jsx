@@ -22,13 +22,18 @@ export function ManagedByCodeBanner({ resource, resourceLabel = 'resource' }) {
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
             <span className="text-sm font-semibold">Managed by Code (Read-Only)</span>
-            <Badge variant="outline" className="text-[10px] border-indigo-300 text-indigo-700 dark:border-indigo-700 dark:text-indigo-300">
+            <Badge
+              variant="outline"
+              className="text-[10px] border-indigo-300 text-indigo-700 dark:border-indigo-700 dark:text-indigo-300"
+            >
               <GitBranch className="w-3 h-3 mr-1 inline" />
               {resource.syncKey || 'GitOps'}
             </Badge>
           </div>
           <p className="text-xs text-indigo-800/80 dark:text-indigo-200/80">
-            This {resourceLabel} is declaratively synced from <code className="font-mono">apiwatch.yml</code>. Edit it in Git and merge to apply changes.
+            This {resourceLabel} is declaratively synced from{' '}
+            <code className="font-mono">apiwatch.yml</code>. Edit it in Git and merge to apply
+            changes.
           </p>
         </div>
       </div>

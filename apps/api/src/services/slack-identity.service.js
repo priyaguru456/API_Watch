@@ -81,7 +81,13 @@ export function hasSlackPermission(permissions = [], requiredPermission) {
 /**
  * Fetches a Slack user's email from Slack's users.info API using the integration's bot token.
  */
-async function fetchSlackUserEmail({ integration, vault, organizationId, slackUserId, fetchFn = safeFetch }) {
+async function fetchSlackUserEmail({
+  integration,
+  vault,
+  organizationId,
+  slackUserId,
+  fetchFn = safeFetch,
+}) {
   if (!integration?.encryptedTokens) return null;
   try {
     const vaultSvc = vault || createVaultService({ db: prisma });
@@ -92,10 +98,13 @@ async function fetchSlackUserEmail({ integration, vault, organizationId, slackUs
       return null;
     }
 
-    const res = await fetchFn(`https://slack.com/api/users.info?user=${encodeURIComponent(slackUserId)}`, {
-      method: 'GET',
-      headers: { Authorization: `Bearer ${tokens.accessToken}` },
-    });
+    const res = await fetchFn(
+      `https://slack.com/api/users.info?user=${encodeURIComponent(slackUserId)}`,
+      {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${tokens.accessToken}` },
+      }
+    );
     const json = typeof res.json === 'function' ? await res.json() : res;
     if (json?.ok && json?.user?.profile?.email) {
       return {

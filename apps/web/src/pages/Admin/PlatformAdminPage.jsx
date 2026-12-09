@@ -128,7 +128,9 @@ export function PlatformAdminPage() {
                 <tr key={c.organizationId}>
                   <td className="py-2 pr-4 font-semibold">{c.name}</td>
                   <td className="py-2 pr-4">{c.planCode}</td>
-                  <td className="py-2 pr-4">{Number(c.usage.checksExecuted || 0).toLocaleString()}</td>
+                  <td className="py-2 pr-4">
+                    {Number(c.usage.checksExecuted || 0).toLocaleString()}
+                  </td>
                   <td className="py-2 pr-4">{Number(c.usage.apiCalls || 0).toLocaleString()}</td>
                   <td className="py-2 pr-4">{Number(c.usage.aiTokens || 0).toLocaleString()}</td>
                   <td className="py-2">{Number(c.usage.ingestBytes || 0).toLocaleString()}</td>

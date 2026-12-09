@@ -107,7 +107,10 @@ export function tokenizeQuery(input) {
         val += input[i++];
       }
       if (!closed) {
-        throw new QuerySyntaxError(`Unterminated string literal starting at position ${start}`, start);
+        throw new QuerySyntaxError(
+          `Unterminated string literal starting at position ${start}`,
+          start
+        );
       }
       tokens.push({ type: 'STRING', value: val, pos: start });
       continue;
@@ -166,7 +169,10 @@ export function parseQueryToAst(input) {
   }
 
   function isPrimaryStart(tok) {
-    return tok && (tok.type === 'LPAREN' || tok.type === 'WORD' || tok.type === 'STRING' || tok.type === 'NOT');
+    return (
+      tok &&
+      (tok.type === 'LPAREN' || tok.type === 'WORD' || tok.type === 'STRING' || tok.type === 'NOT')
+    );
   }
 
   function parseNot() {
@@ -224,7 +230,10 @@ export function parseQueryToAst(input) {
   const ast = parseOr();
   if (idx < tokens.length) {
     const extra = tokens[idx];
-    throw new QuerySyntaxError(`Unexpected token '${extra.value}' at position ${extra.pos}`, extra.pos);
+    throw new QuerySyntaxError(
+      `Unexpected token '${extra.value}' at position ${extra.pos}`,
+      extra.pos
+    );
   }
   return ast;
 }
@@ -273,7 +282,9 @@ function levelsMatchingOp(op, targetLevel) {
   const upper = String(targetLevel).toUpperCase();
   const targetRank = LEVEL_RANK[upper];
   if (!targetRank) {
-    throw new QuerySyntaxError(`Invalid log level '${targetLevel}'. Expected TRACE, DEBUG, INFO, WARN, ERROR, or FATAL`);
+    throw new QuerySyntaxError(
+      `Invalid log level '${targetLevel}'. Expected TRACE, DEBUG, INFO, WARN, ERROR, or FATAL`
+    );
   }
   return Object.entries(LEVEL_RANK)
     .filter(([, rank]) => {
@@ -336,7 +347,15 @@ export function compileAstToSql(ast, { table = 'logs', startParamIndex = 1 } = {
       // Duration comparison on spans (duration>200ms)
       if (fieldLower === 'duration' && table === 'spans') {
         const ns = parseDurationNs(node.value);
-        const sqlOp = { '=': '=', ':': '=', '!=': '!=', '>': '>', '>=': '>=', '<': '<', '<=': '<=' }[op];
+        const sqlOp = {
+          '=': '=',
+          ':': '=',
+          '!=': '!=',
+          '>': '>',
+          '>=': '>=',
+          '<': '<',
+          '<=': '<=',
+        }[op];
         if (!sqlOp) throw new QuerySyntaxError(`Unsupported operator '${op}' for duration`);
         const p = pushParam(ns);
         return `"durationNs" ${sqlOp} ${p}`;
@@ -356,7 +375,9 @@ export function compileAstToSql(ast, { table = 'logs', startParamIndex = 1 } = {
         if (op === '>' || op === '>=' || op === '<' || op === '<=') {
           const num = Number(node.value);
           if (!Number.isFinite(num)) {
-            throw new QuerySyntaxError(`Numeric value required for operator '${op}' on attr.${attrKey}`);
+            throw new QuerySyntaxError(
+              `Numeric value required for operator '${op}' on attr.${attrKey}`
+            );
           }
           const vParam = pushParam(num);
           return `(("attributes"->>${kParam})::double precision ${op} ${vParam})`;
@@ -402,8 +423,10 @@ export function parseAndCompileQuery(queryString, options = {}) {
  */
 export function evaluateAst(ast, record, { type = 'logs' } = {}) {
   if (!ast || ast.type === 'MATCH_ALL') return true;
-  if (ast.type === 'AND') return evaluateAst(ast.left, record, { type }) && evaluateAst(ast.right, record, { type });
-  if (ast.type === 'OR') return evaluateAst(ast.left, record, { type }) || evaluateAst(ast.right, record, { type });
+  if (ast.type === 'AND')
+    return evaluateAst(ast.left, record, { type }) && evaluateAst(ast.right, record, { type });
+  if (ast.type === 'OR')
+    return evaluateAst(ast.left, record, { type }) || evaluateAst(ast.right, record, { type });
   if (ast.type === 'NOT') return !evaluateAst(ast.expr, record, { type });
 
   if (ast.type === 'PREDICATE') {
@@ -472,7 +495,10 @@ export function evaluateAst(ast, record, { type = 'logs' } = {}) {
     const prop = propMap[fieldLower];
     if (!prop) return false;
     const actual = record[prop];
-    if (op === '~') return String(actual || '').toLowerCase().includes(String(val).toLowerCase());
+    if (op === '~')
+      return String(actual || '')
+        .toLowerCase()
+        .includes(String(val).toLowerCase());
     const eq = String(actual || '') === String(val);
     return op === '!=' ? !eq : eq;
   }

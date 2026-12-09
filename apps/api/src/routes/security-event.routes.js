@@ -71,9 +71,11 @@ export function createSecurityEventRouter({ db = prisma } = {}) {
         acknowledged: allEvents.filter((e) => e.status === 'ACKNOWLEDGED').length,
         resolved: allEvents.filter((e) => e.status === 'RESOLVED').length,
         bySeverity: {
-          CRITICAL: allEvents.filter((e) => e.severity === 'CRITICAL' && e.status !== 'RESOLVED').length,
+          CRITICAL: allEvents.filter((e) => e.severity === 'CRITICAL' && e.status !== 'RESOLVED')
+            .length,
           HIGH: allEvents.filter((e) => e.severity === 'HIGH' && e.status !== 'RESOLVED').length,
-          MEDIUM: allEvents.filter((e) => e.severity === 'MEDIUM' && e.status !== 'RESOLVED').length,
+          MEDIUM: allEvents.filter((e) => e.severity === 'MEDIUM' && e.status !== 'RESOLVED')
+            .length,
           LOW: allEvents.filter((e) => e.severity === 'LOW' && e.status !== 'RESOLVED').length,
         },
       };

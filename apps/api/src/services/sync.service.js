@@ -99,7 +99,8 @@ export function normalizeDesiredSpec(type, item) {
         team: item.team ?? null,
         criticality: item.criticality || 'MEDIUM',
         environment: item.environment || 'prod',
-        regions: Array.isArray(item.regions) && item.regions.length > 0 ? item.regions : ['us-east-1'],
+        regions:
+          Array.isArray(item.regions) && item.regions.length > 0 ? item.regions : ['us-east-1'],
         failureThreshold: item.failureThreshold ?? 3,
         successThreshold: item.successThreshold ?? 2,
         quorumCount: item.quorumCount ?? 1,
@@ -114,7 +115,8 @@ export function normalizeDesiredSpec(type, item) {
         status: item.status || 'ACTIVE',
         interval: item.interval ?? 300,
         timeout: item.timeout ?? 60000,
-        regions: Array.isArray(item.regions) && item.regions.length > 0 ? item.regions : ['us-east-1'],
+        regions:
+          Array.isArray(item.regions) && item.regions.length > 0 ? item.regions : ['us-east-1'],
         steps: Array.isArray(item.steps) ? item.steps : [],
         authConfig: item.authConfig ?? null,
         variables: item.variables ?? null,
@@ -382,7 +384,10 @@ export async function planSync({
     if (prune) {
       for (const existing of existingList) {
         // Prune ONLY removes CODE-managed resources; UI-managed resources are untouched
-        if (existing.managedBy === 'CODE' && (!existing.syncKey || !seenKeys.has(existing.syncKey))) {
+        if (
+          existing.managedBy === 'CODE' &&
+          (!existing.syncKey || !seenKeys.has(existing.syncKey))
+        ) {
           summary.delete += 1;
           typeChanges.push({
             action: 'delete',
@@ -415,7 +420,13 @@ export async function planSync({
 /**
  * Resolves all referenced secrets from envSecrets and OrgSecret store.
  */
-async function loadResolvedSecrets({ db, vault, organizationId, referencedSecrets, envSecrets = {} }) {
+async function loadResolvedSecrets({
+  db,
+  vault,
+  organizationId,
+  referencedSecrets,
+  envSecrets = {},
+}) {
   const secretMap = {};
   if (referencedSecrets.length === 0) return secretMap;
 
@@ -801,7 +812,9 @@ export async function applySync({
     for (const item of desiredConfig.statusPageComponents) {
       const statusPageId = state.lookups.statusPageSlugToId.get(item.statusPageSlug);
       if (!statusPageId) {
-        throw new BadRequestError(`Unknown statusPageSlug '${item.statusPageSlug}' for component '${item.key}'`);
+        throw new BadRequestError(
+          `Unknown statusPageSlug '${item.statusPageSlug}' for component '${item.key}'`
+        );
       }
       const spec = normalizeDesiredSpec('statusPageComponents', item);
       const syncHash = computeSyncHash('statusPageComponents', spec);
@@ -882,8 +895,12 @@ export async function exportSync({ db, organizationId, sourceRepo }) {
     version: 1,
     ...(sourceRepo ? { sourceRepo } : {}),
     groups: state.records.groups.map((g) => extractSpecFromRecord('groups', g, state.lookups)),
-    services: state.records.services.map((s) => extractSpecFromRecord('services', s, state.lookups)),
-    workflows: state.records.workflows.map((w) => extractSpecFromRecord('workflows', w, state.lookups)),
+    services: state.records.services.map((s) =>
+      extractSpecFromRecord('services', s, state.lookups)
+    ),
+    workflows: state.records.workflows.map((w) =>
+      extractSpecFromRecord('workflows', w, state.lookups)
+    ),
     escalationPolicies: state.records.escalationPolicies.map((p) =>
       extractSpecFromRecord('escalationPolicies', p, state.lookups)
     ),

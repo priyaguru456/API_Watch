@@ -102,7 +102,10 @@ export function ServiceFormModal({ isOpen, onClose, onSuccess, initialData = nul
     if (type === 'statusCode') {
       setAssertions((prev) => [...prev, { type: 'statusCode', operator: 'equals', expected: 200 }]);
     } else if (type === 'responseTime') {
-      setAssertions((prev) => [...prev, { type: 'responseTime', operator: 'lessThan', expected: 500 }]);
+      setAssertions((prev) => [
+        ...prev,
+        { type: 'responseTime', operator: 'lessThan', expected: 500 },
+      ]);
     } else if (type === 'body') {
       setAssertions((prev) => [...prev, { type: 'body', operator: 'contains', expected: 'ok' }]);
     }
@@ -254,7 +257,9 @@ export function ServiceFormModal({ isOpen, onClose, onSuccess, initialData = nul
                 value={failureThreshold}
                 onChange={(e) => setFailureThreshold(e.target.value)}
               />
-              <p className="text-[10px] text-slate-400 mt-1">N consecutive failures before declaring DOWN</p>
+              <p className="text-[10px] text-slate-400 mt-1">
+                N consecutive failures before declaring DOWN
+              </p>
             </div>
             <div>
               <Input
@@ -265,7 +270,9 @@ export function ServiceFormModal({ isOpen, onClose, onSuccess, initialData = nul
                 value={successThreshold}
                 onChange={(e) => setSuccessThreshold(e.target.value)}
               />
-              <p className="text-[10px] text-slate-400 mt-1">M consecutive successes before resolving</p>
+              <p className="text-[10px] text-slate-400 mt-1">
+                M consecutive successes before resolving
+              </p>
             </div>
           </div>
 
@@ -391,7 +398,11 @@ export function ServiceFormModal({ isOpen, onClose, onSuccess, initialData = nul
                       <span>
                         Rule {i + 1} ({ar.type}): expected {String(ar.expected)}
                       </span>
-                      <span className={ar.passed ? 'text-emerald-600 font-bold' : 'text-red-600 font-bold'}>
+                      <span
+                        className={
+                          ar.passed ? 'text-emerald-600 font-bold' : 'text-red-600 font-bold'
+                        }
+                      >
                         {ar.passed ? 'PASS' : `FAIL (got ${String(ar.actual)})`}
                       </span>
                     </div>
@@ -419,7 +430,12 @@ export function ServiceFormModal({ isOpen, onClose, onSuccess, initialData = nul
               <Button type="button" variant="ghost" size="sm" onClick={onClose}>
                 Cancel
               </Button>
-              <Button type="submit" variant="primary" size="sm" disabled={isSaving || !name || !url}>
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                disabled={isSaving || !name || !url}
+              >
                 {isSaving ? 'Saving...' : initialData ? 'Update Service' : 'Create Service'}
               </Button>
             </div>

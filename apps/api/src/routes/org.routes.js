@@ -116,7 +116,10 @@ export function createOrgRouter({
     try {
       const { name } = req.body;
       if (!name) throw new BadRequestError('Organization name is required');
-      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + crypto.randomBytes(3).toString('hex');
+      const slug =
+        name.toLowerCase().replace(/[^a-z0-9]+/g, '-') +
+        '-' +
+        crypto.randomBytes(3).toString('hex');
 
       const org = await db.$transaction(async (tx) => {
         const createdOrg = await tx.organization.create({

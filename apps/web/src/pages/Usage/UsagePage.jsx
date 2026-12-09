@@ -136,7 +136,9 @@ export function UsagePage() {
   }
 
   if (loading) {
-    return <div className="p-6 text-sm text-slate-500">Loading organization usage & entitlements...</div>;
+    return (
+      <div className="p-6 text-sm text-slate-500">Loading organization usage & entitlements...</div>
+    );
   }
 
   if (error) {
@@ -245,7 +247,8 @@ export function UsagePage() {
             {counts.services} / {entitlements.maxServices}
           </div>
           <div className="text-xs text-slate-500 mt-1">
-            Min interval: {entitlements.minIntervalSeconds}s · Max regions: {entitlements.maxRegions}
+            Min interval: {entitlements.minIntervalSeconds}s · Max regions:{' '}
+            {entitlements.maxRegions}
           </div>
         </div>
 
@@ -290,14 +293,20 @@ export function UsagePage() {
           </div>
           <div className="text-2xl font-bold">{formatNumber(totals.checksExecuted)}</div>
           <div className="text-xs text-slate-500 mt-1">
-            API Calls: {formatNumber(totals.apiCalls)} · Rate limit: {entitlements.apiRateLimitPerMin}/min
+            API Calls: {formatNumber(totals.apiCalls)} · Rate limit:{' '}
+            {entitlements.apiRateLimitPerMin}/min
           </div>
         </div>
       </div>
 
       {/* Daily Usage Charts */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <UsageBarChart series={series} metric="checksExecuted" label="Checks Executed / Day" color="#4f46e5" />
+        <UsageBarChart
+          series={series}
+          metric="checksExecuted"
+          label="Checks Executed / Day"
+          color="#4f46e5"
+        />
         <UsageBarChart series={series} metric="apiCalls" label="API Calls / Day" color="#0284c7" />
         <UsageBarChart series={series} metric="aiTokens" label="AI Tokens / Day" color="#7c3aed" />
       </div>

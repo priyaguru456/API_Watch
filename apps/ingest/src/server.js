@@ -60,7 +60,12 @@ export async function startServer(options = {}) {
     app,
     server,
     port: boundPort,
-    stop: () => stopServer(server, { app, redis: options.redis === undefined ? ownRedis : null, db: options.db }),
+    stop: () =>
+      stopServer(server, {
+        app,
+        redis: options.redis === undefined ? ownRedis : null,
+        db: options.db,
+      }),
   };
 }
 

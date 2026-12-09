@@ -85,11 +85,9 @@ export class ServiceScheduler {
 
       for (const service of activeServices) {
         const intervalMs = (service.interval || 60) * 1000;
-        const lastCheckedMs = service.lastCheckedAt
-          ? new Date(service.lastCheckedAt).getTime()
-          : 0;
+        const lastCheckedMs = service.lastCheckedAt ? new Date(service.lastCheckedAt).getTime() : 0;
 
-        const isDue = lastCheckedMs === 0 || (currentTime - lastCheckedMs) >= intervalMs;
+        const isDue = lastCheckedMs === 0 || currentTime - lastCheckedMs >= intervalMs;
 
         if (!isDue) {
           skipped++;
@@ -97,19 +95,20 @@ export class ServiceScheduler {
         }
 
         const bucket = ServiceScheduler.getBucket(service.interval, currentTime);
-        const jobId = `${service.id}:${bucket}`;
+        const jobId = `${service.id}_${bucket}`;
 
         const jitterMs = ServiceScheduler.calculateJitterMs(
           service.interval,
           this.maxJitterPercent
         );
 
-        const targetRegions = Array.isArray(service.regions) && service.regions.length > 0
-          ? service.regions
-          : ['us-east-1'];
+        const targetRegions =
+          Array.isArray(service.regions) && service.regions.length > 0
+            ? service.regions
+            : ['us-east-1'];
 
         for (const reg of targetRegions) {
-          const regionalJobId = targetRegions.length > 1 ? `${jobId}:${reg}` : jobId;
+          const regionalJobId = targetRegions.length > 1 ? `${jobId}_${reg}` : jobId;
 
           if (this.enqueuedJobIds.has(regionalJobId)) {
             skipped++;
@@ -151,7 +150,10 @@ export class ServiceScheduler {
             if (queueErr.message?.includes('already exists') || queueErr.code === 'JOB_EXISTS') {
               skipped++;
             } else {
-              logger.error({ queueErr, serviceId: service.id, jobId: regionalJobId }, 'Failed to enqueue due check job');
+              logger.error(
+                { queueErr, serviceId: service.id, jobId: regionalJobId },
+                'Failed to enqueue due check job'
+              );
               skipped++;
             }
           }
@@ -170,7 +172,7 @@ export class ServiceScheduler {
         for (const wf of activeWorkflows) {
           const intervalMs = (wf.interval || 300) * 1000;
           const lastRunMs = wf.lastRunAt ? new Date(wf.lastRunAt).getTime() : 0;
-          const isDue = lastRunMs === 0 || (currentTime - lastRunMs) >= intervalMs;
+          const isDue = lastRunMs === 0 || currentTime - lastRunMs >= intervalMs;
 
           if (!isDue) {
             skipped++;
@@ -179,7 +181,8 @@ export class ServiceScheduler {
 
           const bucket = ServiceScheduler.getBucket(wf.interval || 300, currentTime);
           const jobId = `wf:${wf.id}:${bucket}`;
-          const targetRegions = Array.isArray(wf.regions) && wf.regions.length > 0 ? wf.regions : ['us-east-1'];
+          const targetRegions =
+            Array.isArray(wf.regions) && wf.regions.length > 0 ? wf.regions : ['us-east-1'];
 
           for (const reg of targetRegions) {
             const regionalJobId = targetRegions.length > 1 ? `${jobId}:${reg}` : jobId;

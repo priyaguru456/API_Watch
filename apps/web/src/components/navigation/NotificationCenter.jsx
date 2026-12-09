@@ -182,7 +182,11 @@ export function NotificationCenter() {
                     <span>{r.type || 'All'}</span>
                     {r.mutedUntil && (
                       <span className="text-[10px] text-slate-400">
-                        until {new Date(r.mutedUntil).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        until{' '}
+                        {new Date(r.mutedUntil).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
                       </span>
                     )}
                   </span>

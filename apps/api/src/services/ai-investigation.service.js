@@ -14,7 +14,10 @@ export function resetAiRateLimits() {
   orgRateWindows.clear();
 }
 
-export function checkAndRecordOrgRateLimit(organizationId, limitPerMin = DEFAULT_RATE_LIMIT_PER_MIN) {
+export function checkAndRecordOrgRateLimit(
+  organizationId,
+  limitPerMin = DEFAULT_RATE_LIMIT_PER_MIN
+) {
   const now = Date.now();
   const windowStart = now - 60_000;
   const timestamps = (orgRateWindows.get(organizationId) || []).filter((t) => t > windowStart);

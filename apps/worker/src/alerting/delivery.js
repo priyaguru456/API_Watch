@@ -93,26 +93,38 @@ export async function deliverChannelNotification({
               title,
               text: customMessage || incident?.summary || 'Service reliability threshold breach.',
               fields: [
-                { title: 'Service', value: service?.name || incident?.serviceId || 'N/A', short: true },
+                {
+                  title: 'Service',
+                  value: service?.name || incident?.serviceId || 'N/A',
+                  short: true,
+                },
                 { title: 'Severity', value: incident?.severity || 'SEV2', short: true },
                 { title: 'Status', value: incident?.status || 'DETECTED', short: true },
-                { title: 'Started', value: new Date(incident?.startedAt || Date.now()).toISOString(), short: true },
+                {
+                  title: 'Started',
+                  value: new Date(incident?.startedAt || Date.now()).toISOString(),
+                  short: true,
+                },
               ],
-              actions: ackUrl && !isRecovery
-                ? [
-                    {
-                      type: 'button',
-                      text: 'Acknowledge Incident',
-                      url: ackUrl,
-                      style: 'primary',
-                    },
-                  ]
-                : [],
+              actions:
+                ackUrl && !isRecovery
+                  ? [
+                      {
+                        type: 'button',
+                        text: 'Acknowledge Incident',
+                        url: ackUrl,
+                        style: 'primary',
+                      },
+                    ]
+                  : [],
             },
           ],
         };
 
-        if (process.env.NODE_ENV === 'test' && (webhookUrl.includes('example.com') || webhookUrl.includes('test.local'))) {
+        if (
+          process.env.NODE_ENV === 'test' &&
+          (webhookUrl.includes('example.com') || webhookUrl.includes('test.local'))
+        ) {
           return {
             success: true,
             statusCode: 200,
@@ -151,20 +163,30 @@ export async function deliverChannelNotification({
               title: isRecovery
                 ? `✅ RESOLVED: ${incident?.title || 'Service Recovered'}`
                 : `🚨 [${incident?.severity || 'ALERT'}] ${incident?.title || 'Incident Detected'}`,
-              description: customMessage || incident?.summary || 'Alert triggered on monitored endpoint.',
+              description:
+                customMessage || incident?.summary || 'Alert triggered on monitored endpoint.',
               color,
               fields: [
-                { name: 'Service', value: service?.name || incident?.serviceId || 'N/A', inline: true },
+                {
+                  name: 'Service',
+                  value: service?.name || incident?.serviceId || 'N/A',
+                  inline: true,
+                },
                 { name: 'Severity', value: incident?.severity || 'SEV2', inline: true },
                 { name: 'Status', value: incident?.status || 'DETECTED', inline: true },
-                ...(ackUrl && !isRecovery ? [{ name: 'Acknowledge Link', value: ackUrl, inline: false }] : []),
+                ...(ackUrl && !isRecovery
+                  ? [{ name: 'Acknowledge Link', value: ackUrl, inline: false }]
+                  : []),
               ],
               timestamp: new Date().toISOString(),
             },
           ],
         };
 
-        if (process.env.NODE_ENV === 'test' && (webhookUrl.includes('example.com') || webhookUrl.includes('test.local'))) {
+        if (
+          process.env.NODE_ENV === 'test' &&
+          (webhookUrl.includes('example.com') || webhookUrl.includes('test.local'))
+        ) {
           return {
             success: true,
             statusCode: 200,
@@ -195,7 +217,11 @@ export async function deliverChannelNotification({
         if (!webhookUrl) throw new Error('Teams webhookUrl is missing in channel config');
 
         const isRecovery = eventType === 'incident.resolved';
-        const baseUrl = (process.env.APP_URL || process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '');
+        const baseUrl = (
+          process.env.APP_URL ||
+          process.env.FRONTEND_URL ||
+          'http://localhost:5173'
+        ).replace(/\/+$/, '');
         const incidentUrl = incident?.id ? `${baseUrl}/incidents/${incident.id}` : baseUrl;
 
         const actions = [];
@@ -235,7 +261,8 @@ export async function deliverChannelNotification({
                   },
                   {
                     type: 'TextBlock',
-                    text: customMessage || incident?.summary || 'Service reliability threshold breach.',
+                    text:
+                      customMessage || incident?.summary || 'Service reliability threshold breach.',
                     wrap: true,
                   },
                   {
@@ -253,7 +280,10 @@ export async function deliverChannelNotification({
           ],
         };
 
-        if (process.env.NODE_ENV === 'test' && (webhookUrl.includes('example.com') || webhookUrl.includes('test.local'))) {
+        if (
+          process.env.NODE_ENV === 'test' &&
+          (webhookUrl.includes('example.com') || webhookUrl.includes('test.local'))
+        ) {
           return {
             success: true,
             statusCode: 200,
@@ -320,10 +350,17 @@ export async function deliverChannelNotification({
         };
 
         if (secret) {
-          headers['X-APIWatch-Signature'] = generateWebhookSignature(payloadString, secret, timestamp);
+          headers['X-APIWatch-Signature'] = generateWebhookSignature(
+            payloadString,
+            secret,
+            timestamp
+          );
         }
 
-        if (process.env.NODE_ENV === 'test' && (webhookUrl.includes('example.com') || webhookUrl.includes('test.local'))) {
+        if (
+          process.env.NODE_ENV === 'test' &&
+          (webhookUrl.includes('example.com') || webhookUrl.includes('test.local'))
+        ) {
           return {
             success: true,
             statusCode: 200,

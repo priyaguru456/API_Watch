@@ -99,7 +99,10 @@ export function buildIncidentSlackBlocks({
         { type: 'mrkdwn', text: `*Status:*\n${incident.status}` },
         { type: 'mrkdwn', text: `*Severity:*\n${incident.severity || 'SEV2'}` },
         { type: 'mrkdwn', text: `*Service:*\n${service?.name || incident.serviceId || 'N/A'}` },
-        { type: 'mrkdwn', text: `*Assignee:*\n${assigneeName || incident.assignedTo || 'Unassigned'}` },
+        {
+          type: 'mrkdwn',
+          text: `*Assignee:*\n${assigneeName || incident.assignedTo || 'Unassigned'}`,
+        },
       ],
     },
     {
@@ -125,8 +128,12 @@ export function buildExplainBlocks({ incident, investigation }) {
     const ev = investigation.evidencePack || {};
     const citations = [
       `incident:${ev.incident?.id || incident.id}`,
-      ...(Array.isArray(ev.recentDeployments) ? ev.recentDeployments.slice(0, 3).map((d) => `deploy:${d.id || d.version}`) : []),
-      ...(Array.isArray(ev.recentFailures) ? ev.recentFailures.slice(0, 3).map((f) => `check:${f.id || f.statusCode}`) : []),
+      ...(Array.isArray(ev.recentDeployments)
+        ? ev.recentDeployments.slice(0, 3).map((d) => `deploy:${d.id || d.version}`)
+        : []),
+      ...(Array.isArray(ev.recentFailures)
+        ? ev.recentFailures.slice(0, 3).map((f) => `check:${f.id || f.statusCode}`)
+        : []),
     ].filter(Boolean);
 
     return {
@@ -166,7 +173,10 @@ export function buildExplainBlocks({ incident, investigation }) {
   const hypothesisText = hypotheses.length
     ? hypotheses
         .slice(0, 3)
-        .map((h, i) => `${i + 1}. *${h.hypothesis || h.title || h}* (${Math.round((h.confidence ?? 0.5) * 100)}%)`)
+        .map(
+          (h, i) =>
+            `${i + 1}. *${h.hypothesis || h.title || h}* (${Math.round((h.confidence ?? 0.5) * 100)}%)`
+        )
         .join('\n')
     : 'No root cause hypotheses generated.';
 
@@ -179,7 +189,11 @@ export function buildExplainBlocks({ incident, investigation }) {
 
   const citationText = citations.length
     ? citations
-        .map((c) => (typeof c === 'string' ? `\`${c}\`` : `\`${c.id || c.ref || c.source || JSON.stringify(c)}\``))
+        .map((c) =>
+          typeof c === 'string'
+            ? `\`${c}\``
+            : `\`${c.id || c.ref || c.source || JSON.stringify(c)}\``
+        )
         .join(', ')
     : '`incident:' + incident.id + '`';
 

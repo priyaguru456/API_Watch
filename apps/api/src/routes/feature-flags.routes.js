@@ -2,10 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '@apiwatch/db';
 import { ForbiddenError, NotFoundError } from '@apiwatch/shared';
-import {
-  createRequireAuthMiddleware,
-  createResolveOrgMiddleware,
-} from '../middleware/auth.js';
+import { createRequireAuthMiddleware, createResolveOrgMiddleware } from '../middleware/auth.js';
 import { evaluateAllFlagsForOrg } from '../services/feature-flags.service.js';
 
 const upsertFlagSchema = z.object({
@@ -23,9 +20,10 @@ const overrideFlagSchema = z.object({
 });
 
 async function requirePlatformAdmin(db, req, next) {
-  const user = req.user?.id && db.user?.findUnique
-    ? await db.user.findUnique({ where: { id: req.user.id } })
-    : null;
+  const user =
+    req.user?.id && db.user?.findUnique
+      ? await db.user.findUnique({ where: { id: req.user.id } })
+      : null;
   if (!user?.isPlatformAdmin) {
     return next(new ForbiddenError('Platform administrator privileges required'));
   }

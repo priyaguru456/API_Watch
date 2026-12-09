@@ -20,7 +20,9 @@ function formatDelta(val, unit = '', invertGood = false) {
   const isGood = invertGood ? val <= 0 : val >= 0;
   return (
     <span className={val === 0 ? 'text-slate-500' : isGood ? 'text-emerald-600' : 'text-rose-600'}>
-      {sign}{val}{unit}
+      {sign}
+      {val}
+      {unit}
     </span>
   );
 }
@@ -49,7 +51,10 @@ export function DeploymentDetailsPage() {
     return (
       <div className="p-8 text-center space-y-3">
         <p className="text-sm text-slate-500">Deployment not found.</p>
-        <Link to={ROUTES.DEPLOYMENTS} className="text-xs text-violet-600 font-semibold hover:underline">
+        <Link
+          to={ROUTES.DEPLOYMENTS}
+          className="text-xs text-violet-600 font-semibold hover:underline"
+        >
           Back to Deployments
         </Link>
       </div>
@@ -73,7 +78,15 @@ export function DeploymentDetailsPage() {
               <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
                 {deployment.version}
               </h1>
-              <Badge variant={deployment.status === 'SUCCEEDED' ? 'success' : deployment.status === 'FAILED' || deployment.status === 'ROLLED_BACK' ? 'danger' : 'warning'}>
+              <Badge
+                variant={
+                  deployment.status === 'SUCCEEDED'
+                    ? 'success'
+                    : deployment.status === 'FAILED' || deployment.status === 'ROLLED_BACK'
+                      ? 'danger'
+                      : 'warning'
+                }
+              >
                 {deployment.status}
               </Badge>
               {deployment.isRollback && (
@@ -87,7 +100,9 @@ export function DeploymentDetailsPage() {
             </div>
             <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
               <span>Source: {deployment.source}</span>
-              {deployment.commitSha && <span className="font-mono">SHA: {deployment.commitSha}</span>}
+              {deployment.commitSha && (
+                <span className="font-mono">SHA: {deployment.commitSha}</span>
+              )}
               {deployment.branch && <span>Branch: {deployment.branch}</span>}
               {deployment.author && <span>Author: {deployment.author}</span>}
               <span className="flex items-center gap-1">
@@ -117,7 +132,8 @@ export function DeploymentDetailsPage() {
               Before / After Impact Comparison
             </h2>
             <p className="text-xs text-slate-500">
-              Equal-length {windowMinutes}m windows before and after deployment (excluding {warmupMinutes}m warmup).
+              Equal-length {windowMinutes}m windows before and after deployment (excluding{' '}
+              {warmupMinutes}m warmup).
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs">
@@ -163,14 +179,24 @@ export function DeploymentDetailsPage() {
           {[
             {
               label: 'Availability',
-              before: comparison?.before?.availability !== null ? `${comparison?.before?.availability}%` : 'N/A',
-              after: comparison?.after?.availability !== null ? `${comparison?.after?.availability}%` : 'N/A',
+              before:
+                comparison?.before?.availability !== null
+                  ? `${comparison?.before?.availability}%`
+                  : 'N/A',
+              after:
+                comparison?.after?.availability !== null
+                  ? `${comparison?.after?.availability}%`
+                  : 'N/A',
               delta: formatDelta(comparison?.deltas?.availabilityDelta, '%', false),
             },
             {
               label: 'Error Rate',
-              before: comparison?.before?.errorRate !== null ? `${comparison?.before?.errorRate}%` : 'N/A',
-              after: comparison?.after?.errorRate !== null ? `${comparison?.after?.errorRate}%` : 'N/A',
+              before:
+                comparison?.before?.errorRate !== null
+                  ? `${comparison?.before?.errorRate}%`
+                  : 'N/A',
+              after:
+                comparison?.after?.errorRate !== null ? `${comparison?.after?.errorRate}%` : 'N/A',
               delta: formatDelta(comparison?.deltas?.errorRateDelta, '%', true),
             },
             {
@@ -186,7 +212,10 @@ export function DeploymentDetailsPage() {
               delta: formatDelta(comparison?.deltas?.p99DeltaMs, 'ms', true),
             },
           ].map((metric) => (
-            <div key={metric.label} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-1">
+            <div
+              key={metric.label}
+              className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-1"
+            >
               <div className="text-xs font-semibold text-slate-500">{metric.label}</div>
               <div className="text-lg font-bold">{metric.delta}</div>
               <div className="text-[11px] text-slate-500">
@@ -214,7 +243,9 @@ export function DeploymentDetailsPage() {
                 className="flex items-center justify-between p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs transition-colors"
               >
                 <div>
-                  <div className="font-semibold text-slate-900 dark:text-slate-100">{inc.title}</div>
+                  <div className="font-semibold text-slate-900 dark:text-slate-100">
+                    {inc.title}
+                  </div>
                   <div className="text-slate-500 mt-0.5">{inc.linkTitle}</div>
                 </div>
                 <Badge variant={inc.status === 'RESOLVED' ? 'success' : 'danger'}>
