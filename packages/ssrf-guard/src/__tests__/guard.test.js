@@ -65,5 +65,31 @@ describe('SSRF Guard (@apiwatch/ssrf-guard)', () => {
       await expect(validateUrl('http://10.0.0.5/api')).rejects.toThrow(/private or reserved/);
       await expect(validateUrl('http://[::1]:3000')).rejects.toThrow(/private or reserved/);
     });
+
+    it('allows loopback in test mode when SSRF_GUARD_ALLOW_LOOPBACK_IN_TEST=true and throws in production', async () => {
+      const prevNodeEnv = process.env.NODE_ENV;
+      const prevFlag = process.env.SSRF_GUARD_ALLOW_LOOPBACK_IN_TEST;
+      try {
+        process.env.NODE_ENV = 'test';
+        process.env.SSRF_GUARD_ALLOW_LOOPBACK_IN_TEST = 'true';
+        const res = await validateUrl('http://127.0.0.1:4123/webhook');
+        expect(res.resolvedIps).toEqual(['127.0.0.1']);
+        await expect(validateUrl('http://169.254.169.254/latest/meta-data')).rejects.toThrow(
+          /private or reserved/
+        );
+
+        process.env.NODE_ENV = 'production';
+        await expect(validateUrl('http://127.0.0.1:4123/webhook')).rejects.toThrow(
+          /forbidden in production/i
+        );
+      } finally {
+        process.env.NODE_ENV = prevNodeEnv;
+        if (prevFlag === undefined) {
+          delete process.env.SSRF_GUARD_ALLOW_LOOPBACK_IN_TEST;
+        } else {
+          process.env.SSRF_GUARD_ALLOW_LOOPBACK_IN_TEST = prevFlag;
+        }
+      }
+    });
   });
 });

@@ -13,14 +13,41 @@ export class SsrfError extends Error {
   }
 }
 
+function isLoopbackIp(ip) {
+  if (!ip) return false;
+  const normalized = ip.startsWith('::ffff:') ? ip.slice(7) : ip;
+  if (normalized === '::1') return true;
+  if (net.isIPv4(normalized)) {
+    return normalized.startsWith('127.');
+  }
+  return false;
+}
+
+function isLoopbackBypassEnabled(options = {}) {
+  const enabled =
+    options.allowLoopbackInTest === true ||
+    process.env.SSRF_GUARD_ALLOW_LOOPBACK_IN_TEST === 'true';
+  if (!enabled) return false;
+
+  if (process.env.NODE_ENV === 'production') {
+    throw new SsrfError(
+      'Test-only SSRF loopback bypass (SSRF_GUARD_ALLOW_LOOPBACK_IN_TEST) is strictly forbidden in production.',
+      'SSRF_MISCONFIGURED'
+    );
+  }
+  return true;
+}
+
 /**
  * Validates a target URL and its resolved IP addresses to ensure it does not
  * resolve to private, loopback, or cloud metadata endpoints.
  *
  * @param {string} rawUrl
+ * @param {{ allowLoopbackInTest?: boolean }} [options]
  * @returns {Promise<{ parsedUrl: URL, resolvedIps: string[] }>}
  */
-export async function validateUrl(rawUrl) {
+export async function validateUrl(rawUrl, options = {}) {
+  const allowLoopback = isLoopbackBypassEnabled(options);
   let parsedUrl;
   try {
     parsedUrl = new URL(rawUrl);
@@ -48,6 +75,9 @@ export async function validateUrl(rawUrl) {
   // If hostname is directly an IP literal
   if (net.isIP(hostname)) {
     if (isPrivateIp(hostname)) {
+      if (allowLoopback && isLoopbackIp(hostname)) {
+        return { parsedUrl, resolvedIps: [hostname] };
+      }
       throw new SsrfError(`Target IP ${hostname} is private or reserved.`);
     }
     return { parsedUrl, resolvedIps: [hostname] };
@@ -78,6 +108,9 @@ export async function validateUrl(rawUrl) {
   // Check every resolved address
   for (const addr of addresses) {
     if (isPrivateIp(addr)) {
+      if (allowLoopback && isLoopbackIp(addr)) {
+        continue;
+      }
       throw new SsrfError(
         `DNS resolution for hostname "${hostname}" resolved to forbidden private or reserved IP: ${addr}`
       );
@@ -92,10 +125,16 @@ export async function validateUrl(rawUrl) {
  * Returns response metadata, timings, and body.
  */
 export async function safeFetch(targetUrl, options = {}) {
-  const { method = 'GET', headers = {}, body = null, timeoutMs = 10000 } = options;
+  const {
+    method = 'GET',
+    headers = {},
+    body = null,
+    timeoutMs = 10000,
+    allowLoopbackInTest = false,
+  } = options;
 
   const dnsStartTime = performance.now();
-  const { parsedUrl, resolvedIps } = await validateUrl(targetUrl);
+  const { parsedUrl, resolvedIps } = await validateUrl(targetUrl, { allowLoopbackInTest });
   const dnsEndTime = performance.now();
   const dnsMs = Math.round(dnsEndTime - dnsStartTime);
 

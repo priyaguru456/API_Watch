@@ -6,9 +6,12 @@ APIWatch delivers real-time events (`service.created`, `service.updated`, `incid
 
 All target URLs are validated through `@apiwatch/ssrf-guard` on registration, update, and every delivery attempt. Private/loopback IPs and link-local metadata endpoints are blocked.
 
+> **Test-only loopback flag**: Integration tests targeting a local mock receiver may set `SSRF_GUARD_ALLOW_LOOPBACK_IN_TEST=true` (or pass `allowLoopbackInTest: true`) when `NODE_ENV !== 'production'`. Setting this flag in `NODE_ENV=production` throws an `SSRF_MISCONFIGURED` error.
+
 ## Verifying Signatures (HMAC-SHA256)
 
 Every delivery includes:
+
 - `X-APIWatch-Timestamp`: Unix timestamp in seconds
 - `X-APIWatch-Signature`: `t=<timestamp>,v1=<hex_sig>[,v1=<hex_secondary_sig>]`
 - `X-APIWatch-Event`: Event type
