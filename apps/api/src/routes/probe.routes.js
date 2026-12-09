@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { prisma } from '@apiwatch/db';
+import { prisma, ensureProbeRegion } from '@apiwatch/db';
 import {
   createProbeRegionSchema,
   updateProbeRegionSchema,
@@ -266,6 +266,7 @@ export function createProbeRouter({ db = prisma } = {}) {
           },
         });
       } else {
+        await ensureProbeRegion(db, regionCode);
         probe = await db.probe.create({
           data: {
             id: probeId,

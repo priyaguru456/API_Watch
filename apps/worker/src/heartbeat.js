@@ -1,3 +1,4 @@
+import { ensureProbeRegion } from '@apiwatch/db';
 import { logger } from './logger.js';
 
 /**
@@ -90,6 +91,7 @@ export class WorkerHeartbeat {
               },
             });
           } else {
+            await ensureProbeRegion(this.db, this.region);
             await this.db.probe.create({
               data: {
                 id: this.workerId,

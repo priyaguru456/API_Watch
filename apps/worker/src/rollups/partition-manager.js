@@ -8,9 +8,9 @@ export class PartitionManager {
   /**
    * @param {object} options
    * @param {any} options.db PrismaClient or MockPrisma
-   * @param {string} [options.tableName='check_results_partitioned']
+   * @param {string} [options.tableName='check_results']
    */
-  constructor({ db, tableName = 'check_results_partitioned' }) {
+  constructor({ db, tableName = 'check_results' }) {
     this.db = db;
     this.tableName = tableName;
     this.activePartitions = new Set();
@@ -27,7 +27,7 @@ export class PartitionManager {
     const d = new Date(date);
     const year = d.getUTCFullYear();
     const month = String(d.getUTCMonth() + 1).padStart(2, '0');
-    return `check_results_y${year}m${month}`;
+    return `${this.tableName}_y${year}m${month}`;
   }
 
   /**
@@ -56,11 +56,19 @@ export class PartitionManager {
     const partitionName = this.getPartitionNameForDate(date);
     const { startDate, endDate } = this.getPartitionBoundsForDate(date);
 
-    const sql = `CREATE TABLE IF NOT EXISTS "${partitionName}" PARTITION OF "${this.tableName}"
-      FOR VALUES FROM ('${startDate}') TO ('${endDate}');`;
-
     try {
-      if (typeof this.db.$executeRawUnsafe === 'function') {
+      if (
+        typeof this.db?.$queryRawUnsafe === 'function' &&
+        ['check_results', 'logs', 'spans'].includes(this.tableName)
+      ) {
+        await this.db.$queryRawUnsafe(
+          'SELECT create_monthly_partition($1::text, $2::timestamptz)',
+          this.tableName,
+          new Date(date).toISOString()
+        );
+      } else if (typeof this.db?.$executeRawUnsafe === 'function') {
+        const sql = `CREATE TABLE IF NOT EXISTS "${partitionName}" PARTITION OF "${this.tableName}"
+          FOR VALUES FROM ('${startDate}') TO ('${endDate}');`;
         await this.db.$executeRawUnsafe(sql);
       }
       this.activePartitions.add(partitionName);
@@ -102,24 +110,34 @@ export class PartitionManager {
 
     const droppedPartitions = [];
 
-    // Check tracked active partitions or query PostgreSQL catalog
+    const partPattern = new RegExp(`^${this.tableName}_y(\\d{4})m(\\d{2})$`);
     for (const partName of Array.from(this.activePartitions)) {
-      const match = partName.match(/^check_results_y(\d{4})m(\d{2})$/);
+      const match = partName.match(partPattern);
       if (match) {
         const year = parseInt(match[1], 10);
         const month = parseInt(match[2], 10) - 1;
         const partDate = new Date(Date.UTC(year, month, 1));
 
         if (partDate < cutoffDate) {
-          const sql = `DROP TABLE IF EXISTS "${partName}";`;
-          if (typeof this.db.$executeRawUnsafe === 'function') {
-            await this.db.$executeRawUnsafe(sql);
+          if (typeof this.db?.$executeRawUnsafe === 'function') {
+            await this.db.$executeRawUnsafe(`DROP TABLE IF EXISTS "${partName}";`);
           }
           this.activePartitions.delete(partName);
           droppedPartitions.push(partName);
           logger.info({ partName, cutoffDate }, `Dropped expired partition: ${partName}`);
         }
       }
+    }
+
+    if (
+      typeof this.db?.$queryRawUnsafe === 'function' &&
+      ['check_results', 'logs', 'spans'].includes(this.tableName)
+    ) {
+      await this.db.$queryRawUnsafe(
+        'SELECT drop_expired_monthly_partitions($1::text, $2::int)',
+        this.tableName,
+        retentionMonths
+      );
     }
 
     return {
