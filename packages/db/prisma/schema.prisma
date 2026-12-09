@@ -532,12 +532,13 @@ model Service {
   @@index([organizationId])
   @@index([organizationId, environment])
   @@index([organizationId, status])
+  @@index([tags], type: Gin, map: "idx_services_tags_gin")
   @@map("services")
 }
 
 // Check Result (High-volume time series data)
 model CheckResult {
-  id               String    @id @default(uuid())
+  id               String    @default(uuid())
   organizationId   String
   monitorId        String?
   serviceId        String?
@@ -556,6 +557,7 @@ model CheckResult {
   monitor      Monitor?     @relation(fields: [monitorId], references: [id], onDelete: Cascade)
   service      Service?     @relation(fields: [serviceId], references: [id], onDelete: Cascade)
 
+  @@id([id, checkedAt])
   @@index([organizationId, checkedAt])
   @@index([monitorId, checkedAt])
   @@index([serviceId, checkedAt(sort: Desc)])
@@ -1696,7 +1698,7 @@ model TelemetryQuotaUsage {
 
 // OpenTelemetry Logs (partitioned by ts in Postgres migration)
 model LogEntry {
-  id             String   @id @default(uuid())
+  id             String   @default(uuid())
   organizationId String
   ts             DateTime @default(now())
   serviceName    String
@@ -1711,6 +1713,7 @@ model LogEntry {
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
+  @@id([id, ts])
   @@index([organizationId, serviceName, ts(sort: Desc)])
   @@index([traceId])
   @@index([organizationId, ts(sort: Desc)])
@@ -1719,7 +1722,7 @@ model LogEntry {
 
 // OpenTelemetry Trace Spans (partitioned by startTs in Postgres migration)
 model TraceSpan {
-  id             String   @id @default(uuid())
+  id             String   @default(uuid())
   organizationId String
   traceId        String
   spanId         String
@@ -1738,6 +1741,7 @@ model TraceSpan {
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
+  @@id([id, startTs])
   @@index([organizationId, serviceName, startTs(sort: Desc)])
   @@index([traceId])
   @@index([organizationId, durationNs(sort: Desc)])
