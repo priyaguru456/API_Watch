@@ -217,7 +217,7 @@ export async function executeCopilotTool({
       const avgVal = (rows) => {
         if (!rows.length) return null;
         if (args.metric === 'errorRate') {
-          const val = rows.reduce((s, r) => s + (100 - (Number(r.successRate) ?? 100)), 0) / rows.length;
+          const val = rows.reduce((s, r) => s + (100 - Number(r.successRate ?? 100)), 0) / rows.length;
           return Number(val.toFixed(2));
         }
         return Number((rows.reduce((s, r) => s + (Number(r[field]) || 0), 0) / rows.length).toFixed(2));

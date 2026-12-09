@@ -7,7 +7,7 @@ import {
   BadRequestError,
 } from '@apiwatch/shared';
 import { createVaultService } from '@apiwatch/vault';
-import { logger } from '../services/audit.service.js';
+import { logger } from '../config/logger.js';
 
 // In-memory sliding window rate limiter per organization
 const orgRequestTimestamps = new Map();

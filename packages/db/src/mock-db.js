@@ -228,7 +228,6 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
     _deploymentMappings: deploymentMappings,
     _deliveryKeys: deliveryKeys,
     _deploymentFreezes: deploymentFreezes,
-    _auditLogs: auditLogs,
     enforceRls,
 
     setTenantOrgId(orgId) {

@@ -3,7 +3,7 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import helmet from 'helmet';
 import { prisma } from '@apiwatch/db';
-import { statusPageSubscribeSchema, verifyPassword as sharedVerifyPassword } from '@apiwatch/shared';
+import { statusPageSubscribeSchema } from '@apiwatch/shared';
 import { StatusPageCache } from './cache.js';
 import {
   serializePublicStatusPage,
@@ -305,13 +305,19 @@ async function buildPayloadFromDb({ db, slug = null, customDomain = null }) {
 }
 
 async function checkPassword(hash, candidate) {
-  if (typeof sharedVerifyPassword === 'function') {
-    try {
-      const ok = await sharedVerifyPassword(hash, candidate);
-      if (ok) return true;
-    } catch {
-      // fall through
-    }
+  if (typeof hash === 'string' && hash.startsWith('$scrypt$')) {
+    return new Promise((resolve) => {
+      const parts = hash.split('$');
+      if (parts.length < 5) return resolve(false);
+      const salt = parts[3];
+      const originalKey = parts[4];
+      crypto.scrypt(candidate, salt, 64, { N: 16384, r: 8, p: 1 }, (err, derivedKey) => {
+        if (err) return resolve(false);
+        const origBuf = Buffer.from(originalKey, 'hex');
+        if (origBuf.length !== derivedKey.length) return resolve(false);
+        resolve(crypto.timingSafeEqual(origBuf, derivedKey));
+      });
+    });
   }
   return hash === candidate;
 }

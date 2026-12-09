@@ -374,4 +374,55 @@ describe('AI Investigation Copilot API, RBAC, Caching & Tenant Isolation', () =>
     expect(appRes.body.action.status).toBe('APPROVED');
     expect(appRes.body.action.executed).toBe(false);
   });
+
+  it('defaults missing successRate to 100 when computing errorRate in query_metrics', async () => {
+    const now = Date.now();
+    const mockDb = {
+      ...db,
+      service: {
+        findMany: async () => [{ id: serviceA.id, name: serviceA.name, organizationId: orgA.id }],
+      },
+      metricAggregate: {
+        findMany: async () => [
+          {
+            organizationId: orgA.id,
+            serviceId: serviceA.id,
+            bucketStart: new Date(now - 5 * 60_000).toISOString(),
+            successRate: undefined,
+          },
+          {
+            organizationId: orgA.id,
+            serviceId: serviceA.id,
+            bucketStart: new Date(now - 10 * 60_000).toISOString(),
+            successRate: null,
+          },
+          {
+            organizationId: orgA.id,
+            serviceId: serviceA.id,
+            bucketStart: new Date(now - 15 * 60_000).toISOString(),
+            successRate: 97,
+          },
+        ],
+      },
+    };
+
+    const res = await executeCopilotTool({
+      db: mockDb,
+      auditService,
+      organizationId: orgA.id,
+      userId: userA.id,
+      permissions: ['*'],
+      toolName: 'query_metrics',
+      rawArgs: {
+        serviceId: serviceA.id,
+        metric: 'errorRate',
+        hours: 1,
+        comparePrevious: false,
+      },
+    });
+
+    // (0 + 0 + 3) / 3 = 1
+    expect(res.currentValue).toBe(1);
+    expect(Number.isNaN(res.currentValue)).toBe(false);
+  });
 });

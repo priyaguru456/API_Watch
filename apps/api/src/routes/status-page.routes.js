@@ -23,6 +23,7 @@ import {
 } from '../middleware/auth.js';
 import { requireEntitlement } from '../middleware/entitlements.js';
 import { hashPassword } from '../utils/password.js';
+import { logger } from '../config/logger.js';
 import {
   invalidateStatusPageCache,
   dispatchSubscriberNotifications,
