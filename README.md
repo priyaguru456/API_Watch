@@ -275,8 +275,17 @@ curl -i http://localhost:5000/ready
 APIWatch includes comprehensive unit, integration, tenant-isolation, and adversarial test suites:
 
 ```bash
-# Run all Vitest suites (206 tests passing across 27 suites)
-npm test
+# Run unit tests (Vitest, excludes tests/e2e/**)
+npm run test:unit
+
+# Run unit tests with V8 coverage thresholds for critical packages
+npm run test:coverage
+
+# One-time local setup for Playwright Chromium browser
+npm run e2e:install
+
+# Run Playwright E2E tests
+npm run test:e2e
 
 # Run linter
 npm run lint

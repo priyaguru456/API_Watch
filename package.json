@@ -18,7 +18,13 @@
     "dev:all": "node scripts/dev-all.mjs",
     "doctor": "node scripts/doctor.mjs",
     "build": "npm run --workspaces --if-present build",
-    "test": "vitest run",
+    "test": "vitest run --config vitest.unit.config.js",
+    "test:unit": "vitest run --config vitest.unit.config.js",
+    "test:coverage": "vitest run --config vitest.unit.config.js --coverage",
+    "test:integration": "vitest run --config vitest.integration.config.js",
+    "test:all": "node scripts/run-all-tests.mjs",
+    "test:e2e": "playwright test",
+    "e2e:install": "playwright install chromium",
     "eval": "node eval/run-eval.js",
     "test:watch": "vitest",
     "lint": "eslint .",
@@ -36,7 +42,8 @@
     "db:rls:generate": "node packages/db/src/generate-rls.js",
     "generate:client": "node scripts/generate-client.js",
     "docker:up": "docker compose up -d",
-    "docker:down": "docker compose down"
+    "docker:down": "docker compose down",
+    "prepare": "husky"
   },
   "keywords": [
     "api-monitoring",
@@ -51,14 +58,27 @@
   ],
   "author": "APIWatch Team",
   "license": "ISC",
+  "lint-staged": {
+    "*.{js,jsx,mjs}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml,css,html}": [
+      "prettier --write"
+    ]
+  },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.20.0",
     "@playwright/test": "^1.65.2",
+    "@vitest/coverage-v8": "^3.2.7",
     "dotenv": "^16.4.7",
     "eslint": "^9.20.0",
     "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-promise": "^7.3.0",
     "globals": "^15.15.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
     "prettier": "^3.5.1",
     "supertest": "^7.0.0",
     "vitest": "^3.0.5"
