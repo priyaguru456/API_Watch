@@ -1,5 +1,6 @@
 import js from '@eslint/js';
 import importPlugin from 'eslint-plugin-import';
+import promisePlugin from 'eslint-plugin-promise';
 import globals from 'globals';
 
 export default [
@@ -7,6 +8,7 @@ export default [
   {
     plugins: {
       import: importPlugin,
+      promise: promisePlugin,
     },
     settings: {
       'import/resolver': {
@@ -26,7 +28,13 @@ export default [
     },
     rules: {
       'import/named': 'error',
-      'import/no-unresolved': ['error', { ignore: ['^node:', '^playwright', '^@playwright/', '^vitest'] }],
+      'import/no-unresolved': [
+        'error',
+        {
+          // @tailwindcss/vite uses package.json exports without a main field, which eslint-plugin-import's node resolver does not resolve
+          ignore: ['^node:', '^playwright', '^@playwright/', '^vitest', '^@tailwindcss/vite'],
+        },
+      ],
       'no-unused-vars': [
         'warn',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
@@ -48,6 +56,32 @@ export default [
     },
     rules: {
       'no-unused-vars': 'off', // JSX React components frequently import React/components
+      'promise/catch-or-return': ['error', { allowFinally: true }],
+      'promise/always-return': 'warn',
+      'promise/no-return-wrap': 'error',
+      'promise/param-names': 'error',
+      'promise/no-new-statics': 'error',
+      'promise/no-return-in-finally': 'error',
+    },
+  },
+  {
+    files: ['apps/api/**/*.{js,mjs}'],
+    rules: {
+      'promise/catch-or-return': ['error', { allowFinally: true }],
+      'promise/always-return': 'warn',
+      'promise/no-return-wrap': 'error',
+      'promise/param-names': 'error',
+      'promise/no-new-statics': 'error',
+      'promise/no-return-in-finally': 'error',
+    },
+  },
+  {
+    files: ['tests/e2e/**/*.{js,mjs}'],
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+        ...globals.node,
+      },
     },
   },
   {

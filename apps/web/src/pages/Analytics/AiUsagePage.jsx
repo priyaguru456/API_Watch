@@ -14,7 +14,9 @@ export function AiUsagePage() {
     try {
       const res = await aiApi.getUsage();
       setUsage(res.data?.usage || res.usage);
-    } catch (_err) {}
+    } catch (err) {
+      console.error('[AiUsagePage] Failed to load AI usage metrics:', err);
+    }
   };
 
   useEffect(() => {
@@ -46,12 +48,17 @@ export function AiUsagePage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-indigo-500" /> AI Copilot Usage & Natural-Language Analytics
+            <Sparkles className="w-5 h-5 text-indigo-500" /> AI Copilot Usage & Natural-Language
+            Analytics
           </h1>
           <p className="text-xs text-slate-500 mt-1">{usage?.dataUseNotice}</p>
         </div>
         {usage && (
-          <Button size="sm" variant={usage.aiOptIn ? 'primary' : 'secondary'} onClick={handleToggleOptIn}>
+          <Button
+            size="sm"
+            variant={usage.aiOptIn ? 'primary' : 'secondary'}
+            onClick={handleToggleOptIn}
+          >
             {usage.aiOptIn ? 'AI Copilot: Opted In' : 'AI Copilot: Disabled (Opt In)'}
           </Button>
         )}
@@ -60,7 +67,8 @@ export function AiUsagePage() {
       {/* Natural Language Analytics */}
       <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
         <h2 className="text-sm font-semibold flex items-center gap-2">
-          <Search className="w-4 h-4 text-indigo-500" /> Natural-Language Analytics (Parameterized, Read-Only)
+          <Search className="w-4 h-4 text-indigo-500" /> Natural-Language Analytics (Parameterized,
+          Read-Only)
         </h2>
         <form onSubmit={handleRunNlAnalytics} className="flex gap-2">
           <input
@@ -79,7 +87,9 @@ export function AiUsagePage() {
             <p className="font-semibold text-slate-800 dark:text-slate-100">{nlResult.summary}</p>
             {nlResult.result && (
               <p className="text-slate-500 font-mono">
-                metric={nlResult.result.metric} · window={nlResult.result.hours}h · current={String(nlResult.result.currentValue)} · prev={String(nlResult.result.previousValue)}
+                metric={nlResult.result.metric} · window={nlResult.result.hours}h · current=
+                {String(nlResult.result.currentValue)} · prev=
+                {String(nlResult.result.previousValue)}
               </p>
             )}
           </div>
@@ -92,7 +102,9 @@ export function AiUsagePage() {
           <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
             <p className="text-xs text-slate-500">Monthly Tokens Used</p>
             <p className="text-2xl font-bold mt-1">{usage.monthlyTokensUsed.toLocaleString()}</p>
-            <p className="text-[11px] text-slate-400">Budget: {usage.monthlyBudget.toLocaleString()}</p>
+            <p className="text-[11px] text-slate-400">
+              Budget: {usage.monthlyBudget.toLocaleString()}
+            </p>
           </div>
           <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
             <p className="text-xs text-slate-500">Cache Hit Rate</p>
@@ -120,7 +132,10 @@ export function AiUsagePage() {
           </h2>
           <div className="space-y-2 text-xs">
             {usage.recentToolCalls.map((t) => (
-              <div key={t.id} className="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-800/40">
+              <div
+                key={t.id}
+                className="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-800/40"
+              >
                 <span className="font-mono font-semibold">{t.toolName}</span>
                 <div className="flex items-center gap-2">
                   <Badge variant={t.status === 'SUCCESS' ? 'success' : 'danger'}>{t.status}</Badge>

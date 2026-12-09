@@ -71,8 +71,9 @@ export function IncidentDetailsPage() {
         rootCause: newStatus === 'RESOLVED' ? 'Service recovered; SLA verified.' : undefined,
       });
       refetch();
-    } catch (_err) {}
-    finally {
+    } catch (err) {
+      console.error('[IncidentDetailsPage] Failed to update incident status:', err);
+    } finally {
       setActionLoading(false);
     }
   };
@@ -85,8 +86,9 @@ export function IncidentDetailsPage() {
       await incidentsApi.assign(incidentId, assignee.trim());
       setAssignee('');
       refetch();
-    } catch (_err) {}
-    finally {
+    } catch (err) {
+      console.error('[IncidentDetailsPage] Failed to assign incident:', err);
+    } finally {
       setIsAssigning(false);
     }
   };
@@ -99,8 +101,9 @@ export function IncidentDetailsPage() {
       await incidentsApi.addComment(incidentId, commentText.trim());
       setCommentText('');
       refetch();
-    } catch (_err) {}
-    finally {
+    } catch (err) {
+      console.error('[IncidentDetailsPage] Failed to post incident comment:', err);
+    } finally {
       setIsPostingComment(false);
     }
   };
@@ -118,7 +121,10 @@ export function IncidentDetailsPage() {
     return (
       <div className="p-8 text-center space-y-3">
         <p className="text-sm text-slate-500">Incident not found.</p>
-        <Link to={ROUTES.INCIDENTS} className="text-xs text-indigo-600 font-semibold hover:underline">
+        <Link
+          to={ROUTES.INCIDENTS}
+          className="text-xs text-indigo-600 font-semibold hover:underline"
+        >
           Return to Incidents
         </Link>
       </div>
@@ -240,7 +246,9 @@ export function IncidentDetailsPage() {
           </p>
         </div>
         <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <span className="text-[10px] font-semibold text-slate-400 uppercase">Assigned Responder</span>
+          <span className="text-[10px] font-semibold text-slate-400 uppercase">
+            Assigned Responder
+          </span>
           <p className="text-xs font-bold mt-1 text-slate-900 dark:text-slate-100">
             {incident.assignedTo || 'Unassigned'}
           </p>
@@ -248,11 +256,15 @@ export function IncidentDetailsPage() {
         <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
           <span className="text-[10px] font-semibold text-slate-400 uppercase">Resolved At</span>
           <p className="text-xs font-bold mt-1 text-slate-900 dark:text-slate-100">
-            {incident.resolvedAt ? new Date(incident.resolvedAt).toLocaleTimeString() : 'In Progress'}
+            {incident.resolvedAt
+              ? new Date(incident.resolvedAt).toLocaleTimeString()
+              : 'In Progress'}
           </p>
         </div>
         <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <span className="text-[10px] font-semibold text-slate-400 uppercase">Duration / MTTR</span>
+          <span className="text-[10px] font-semibold text-slate-400 uppercase">
+            Duration / MTTR
+          </span>
           <p className="text-xs font-bold mt-1 text-slate-900 dark:text-slate-100">
             {incident.mttrSeconds ? `${incident.mttrSeconds}s` : 'Active Outage'}
           </p>
@@ -260,7 +272,8 @@ export function IncidentDetailsPage() {
       </div>
 
       {/* Blast Radius & Probable Origin */}
-      {(incident.probableOriginReason || (incident.impactedServices && incident.impactedServices.length > 0)) && (
+      {(incident.probableOriginReason ||
+        (incident.impactedServices && incident.impactedServices.length > 0)) && (
         <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
             <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center">
@@ -307,7 +320,9 @@ export function IncidentDetailsPage() {
                         <Badge variant={lnk.type === 'SUSPECTED_CHANGE' ? 'warning' : 'default'}>
                           {lnk.metadata?.label || lnk.type}
                         </Badge>
-                        <span className="font-semibold text-slate-900 dark:text-slate-100">{lnk.title}</span>
+                        <span className="font-semibold text-slate-900 dark:text-slate-100">
+                          {lnk.title}
+                        </span>
                       </div>
                       {lnk.metadata?.note && (
                         <p className="text-slate-500 mt-1">{lnk.metadata.note}</p>
@@ -361,7 +376,10 @@ export function IncidentDetailsPage() {
                     </div>
                     {Array.isArray(imp.path) && imp.path.length > 0 && (
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 truncate">
-                        Path: {imp.path.map((e) => `${e.fromServiceName} → ${e.toServiceName}`).join(' · ')}
+                        Path:{' '}
+                        {imp.path
+                          .map((e) => `${e.fromServiceName} → ${e.toServiceName}`)
+                          .join(' · ')}
                       </p>
                     )}
                   </div>
@@ -391,12 +409,16 @@ export function IncidentDetailsPage() {
                 <div key={evt.id} className="relative">
                   <span className="absolute -left-[21px] top-1 w-2.5 h-2.5 rounded-full bg-indigo-500 ring-4 ring-white dark:ring-slate-900" />
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-900 dark:text-slate-100">{evt.type}</span>
+                    <span className="font-semibold text-slate-900 dark:text-slate-100">
+                      {evt.type}
+                    </span>
                     <span className="text-[10px] text-slate-400">
                       {new Date(evt.createdAt).toLocaleTimeString()}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">{evt.description}</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                    {evt.description}
+                  </p>
                 </div>
               ))
             )}
@@ -418,7 +440,12 @@ export function IncidentDetailsPage() {
                 onChange={(e) => setAssignee(e.target.value)}
                 className="flex-1 px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100"
               />
-              <Button type="submit" variant="primary" size="sm" disabled={isAssigning || !assignee.trim()}>
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                disabled={isAssigning || !assignee.trim()}
+              >
                 Assign
               </Button>
             </form>
@@ -455,7 +482,10 @@ export function IncidentDetailsPage() {
             </div>
 
             {/* Add comment input */}
-            <form onSubmit={handleAddComment} className="flex items-center space-x-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <form
+              onSubmit={handleAddComment}
+              className="flex items-center space-x-2 pt-2 border-t border-slate-200 dark:border-slate-800"
+            >
               <input
                 type="text"
                 placeholder="Write an investigation note..."
@@ -463,7 +493,12 @@ export function IncidentDetailsPage() {
                 onChange={(e) => setCommentText(e.target.value)}
                 className="flex-1 px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100"
               />
-              <Button type="submit" variant="primary" size="sm" disabled={isPostingComment || !commentText.trim()}>
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                disabled={isPostingComment || !commentText.trim()}
+              >
                 <Send className="w-3.5 h-3.5" />
               </Button>
             </form>
@@ -489,7 +524,9 @@ export function IncidentDetailsPage() {
               Correlated Traces ({telemetry.correlatedTraces?.length || 0})
             </h5>
             {(telemetry.correlatedTraces || []).length === 0 ? (
-              <p className="text-xs text-slate-400">No correlated traces in this incident window.</p>
+              <p className="text-xs text-slate-400">
+                No correlated traces in this incident window.
+              </p>
             ) : (
               telemetry.correlatedTraces.slice(0, 6).map((t) => (
                 <Link
@@ -524,7 +561,9 @@ export function IncidentDetailsPage() {
                   className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 font-mono text-[11px]"
                 >
                   <div className="flex items-center justify-between mb-0.5">
-                    <span className="font-semibold text-rose-600">{l.level} • {l.serviceName}</span>
+                    <span className="font-semibold text-rose-600">
+                      {l.level} • {l.serviceName}
+                    </span>
                     {l.traceId && (
                       <Link to={`/traces/${l.traceId}`} className="text-indigo-600 hover:underline">
                         trace:{l.traceId.slice(0, 8)}

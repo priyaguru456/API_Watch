@@ -21,20 +21,16 @@ import {
   Trash2,
   Zap,
 } from 'lucide-react';
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-} from 'recharts';
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { Badge } from '../../components/ui/Badge.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import { useService, useServiceChecks } from '../../hooks/useServices.js';
 import { useDeployments } from '../../hooks/useDeployments.js';
-import { DeploymentMarkerBar, renderDeploymentReferenceLines } from '../../components/charts/DeploymentMarkers.jsx';
+import {
+  DeploymentMarkerBar,
+  renderDeploymentReferenceLines,
+} from '../../components/charts/DeploymentMarkers.jsx';
 import { servicesApi } from '../../services/services.api.js';
 import { ROUTES } from '../../constants/routes.js';
 import { ServiceFormModal } from './components/ServiceFormModal.jsx';
@@ -43,8 +39,16 @@ import { ManagedByCodeBanner } from '../../components/ManagedByCodeBanner.jsx';
 export function ServiceDetailsPage() {
   const { serviceId } = useParams();
   const navigate = useNavigate();
-  const { data: serviceData, isLoading: serviceLoading, refetch: refetchService } = useService(serviceId);
-  const { data: checksData, isLoading: checksLoading, refetch: refetchChecks } = useServiceChecks(serviceId);
+  const {
+    data: serviceData,
+    isLoading: serviceLoading,
+    refetch: refetchService,
+  } = useService(serviceId);
+  const {
+    data: checksData,
+    isLoading: checksLoading,
+    refetch: refetchChecks,
+  } = useServiceChecks(serviceId);
   const { data: deploymentsResp } = useDeployments({ serviceId, limit: 10 });
   const serviceDeployments = deploymentsResp?.data || [];
 
@@ -59,7 +63,11 @@ export function ServiceDetailsPage() {
     .slice()
     .reverse()
     .map((c) => ({
-      time: new Date(c.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      time: new Date(c.checkedAt).toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      }),
       latency: c.responseTimeMs,
       statusCode: c.statusCode,
     }));
@@ -92,7 +100,13 @@ export function ServiceDetailsPage() {
       await servicesApi.simulateFlip(service.id, { status: targetStatus });
       refetchService();
       refetchChecks();
-    } catch (_err) {}
+    } catch (err) {
+      console.error('[ServiceDetailsPage] Failed to simulate status flip:', err);
+      setTestResult({
+        isSuccess: false,
+        errorMessage: err?.message || 'Failed to simulate status flip.',
+      });
+    }
   };
 
   const handleDelete = async () => {
@@ -115,7 +129,10 @@ export function ServiceDetailsPage() {
     return (
       <div className="p-8 text-center space-y-3">
         <p className="text-sm text-slate-500">Service not found or removed.</p>
-        <Link to={ROUTES.SERVICES} className="text-xs text-indigo-600 font-semibold hover:underline">
+        <Link
+          to={ROUTES.SERVICES}
+          className="text-xs text-indigo-600 font-semibold hover:underline"
+        >
           Return to Services
         </Link>
       </div>
@@ -142,7 +159,9 @@ export function ServiceDetailsPage() {
               <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
                 {service.name}
               </h1>
-              <Badge variant={isDown ? 'danger' : service.status === 'DEGRADED' ? 'warning' : 'success'}>
+              <Badge
+                variant={isDown ? 'danger' : service.status === 'DEGRADED' ? 'warning' : 'success'}
+              >
                 {service.status}
               </Badge>
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
@@ -172,7 +191,9 @@ export function ServiceDetailsPage() {
               variant="outline"
               size="sm"
               onClick={handleSimulateFlip}
-              className={isDown ? 'border-emerald-500 text-emerald-600' : 'border-amber-500 text-amber-600'}
+              className={
+                isDown ? 'border-emerald-500 text-emerald-600' : 'border-amber-500 text-amber-600'
+              }
             >
               <Zap className="w-3.5 h-3.5 mr-1.5" />
               {isDown ? 'Recover to UP' : 'Simulate Outage'}
@@ -182,7 +203,9 @@ export function ServiceDetailsPage() {
               variant="outline"
               size="sm"
               disabled={service.managedBy === 'CODE'}
-              title={service.managedBy === 'CODE' ? 'Managed by Code (read-only in UI)' : 'Edit service'}
+              title={
+                service.managedBy === 'CODE' ? 'Managed by Code (read-only in UI)' : 'Edit service'
+              }
               onClick={() => setIsEditOpen(true)}
             >
               Edit
@@ -192,7 +215,11 @@ export function ServiceDetailsPage() {
               variant="danger"
               size="sm"
               disabled={service.managedBy === 'CODE'}
-              title={service.managedBy === 'CODE' ? 'Managed by Code (read-only in UI)' : 'Delete service'}
+              title={
+                service.managedBy === 'CODE'
+                  ? 'Managed by Code (read-only in UI)'
+                  : 'Delete service'
+              }
               onClick={handleDelete}
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -233,21 +260,29 @@ export function ServiceDetailsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
           <span className="text-[10px] font-semibold text-slate-400 uppercase">Current Status</span>
-          <p className="text-xl font-bold mt-1 text-slate-900 dark:text-slate-100">{service.status}</p>
+          <p className="text-xl font-bold mt-1 text-slate-900 dark:text-slate-100">
+            {service.status}
+          </p>
         </div>
         <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
           <span className="text-[10px] font-semibold text-slate-400 uppercase">Check Interval</span>
-          <p className="text-xl font-bold mt-1 text-slate-900 dark:text-slate-100">{service.interval}s</p>
+          <p className="text-xl font-bold mt-1 text-slate-900 dark:text-slate-100">
+            {service.interval}s
+          </p>
         </div>
         <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <span className="text-[10px] font-semibold text-slate-400 uppercase">Consecutive Failures</span>
+          <span className="text-[10px] font-semibold text-slate-400 uppercase">
+            Consecutive Failures
+          </span>
           <p className="text-xl font-bold mt-1 text-slate-900 dark:text-slate-100">
             {service.consecutiveFailures || 0} / {service.failureThreshold || 3}
           </p>
         </div>
         <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
           <span className="text-[10px] font-semibold text-slate-400 uppercase">Timeout</span>
-          <p className="text-xl font-bold mt-1 text-slate-900 dark:text-slate-100">{service.timeout}s</p>
+          <p className="text-xl font-bold mt-1 text-slate-900 dark:text-slate-100">
+            {service.timeout}s
+          </p>
         </div>
       </div>
 
@@ -263,7 +298,8 @@ export function ServiceDetailsPage() {
         <div className="h-64 w-full">
           {chartData.length === 0 ? (
             <div className="h-full flex items-center justify-center text-xs text-slate-400">
-              No check samples recorded yet. Click &quot;Test Request&quot; above to capture telemetry.
+              No check samples recorded yet. Click &quot;Test Request&quot; above to capture
+              telemetry.
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
@@ -312,7 +348,9 @@ export function ServiceDetailsPage() {
             <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               Check History & Assertion Results
             </h3>
-            <p className="text-xs text-slate-500">Latest execution results, region, and error diagnostics.</p>
+            <p className="text-xs text-slate-500">
+              Latest execution results, region, and error diagnostics.
+            </p>
           </div>
           <Button variant="outline" size="sm" onClick={() => refetchChecks()}>
             <RefreshCw className="w-3 h-3 mr-1" /> Refresh

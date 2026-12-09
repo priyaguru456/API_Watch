@@ -54,66 +54,67 @@ export function useEventStream() {
         setIsConnected(false);
       };
 
+      const parsePayload = (eventName, raw) => {
+        try {
+          return JSON.parse(raw);
+        } catch (err) {
+          console.warn(`[useEventStream] Failed to parse "${eventName}" SSE payload:`, err);
+          return null;
+        }
+      };
+
       // Listen to connected event
       es.addEventListener('connected', (e) => {
         setIsConnected(true);
-        try {
-          const payload = JSON.parse(e.data);
-          addFeedItem({ type: 'connected', data: payload });
-        } catch (_err) {}
+        const payload = parsePayload('connected', e.data);
+        if (payload) addFeedItem({ type: 'connected', data: payload });
       });
 
       // Listen to live service status changes (flips to DOWN or OPERATIONAL)
       es.addEventListener('service:status', (e) => {
-        try {
-          const data = JSON.parse(e.data);
-          addFeedItem({ type: 'service:status', data });
-          // Invalidate services, dashboard health, and metrics queries
-          queryClient.invalidateQueries({ queryKey: ['services'] });
-          queryClient.invalidateQueries({ queryKey: ['service'] });
-          queryClient.invalidateQueries({ queryKey: ['monitoring'] });
-          queryClient.invalidateQueries({ queryKey: ['systemHealth'] });
-        } catch (_err) {}
+        const data = parsePayload('service:status', e.data);
+        if (!data) return;
+        addFeedItem({ type: 'service:status', data });
+        // Invalidate services, dashboard health, and metrics queries
+        queryClient.invalidateQueries({ queryKey: ['services'] });
+        queryClient.invalidateQueries({ queryKey: ['service'] });
+        queryClient.invalidateQueries({ queryKey: ['monitoring'] });
+        queryClient.invalidateQueries({ queryKey: ['systemHealth'] });
       });
 
       // Listen to new incidents created
       es.addEventListener('incident:created', (e) => {
-        try {
-          const data = JSON.parse(e.data);
-          addFeedItem({ type: 'incident:created', data });
-          queryClient.invalidateQueries({ queryKey: ['incidents'] });
-          queryClient.invalidateQueries({ queryKey: ['incident-metrics'] });
-          queryClient.invalidateQueries({ queryKey: ['services'] });
-        } catch (_err) {}
+        const data = parsePayload('incident:created', e.data);
+        if (!data) return;
+        addFeedItem({ type: 'incident:created', data });
+        queryClient.invalidateQueries({ queryKey: ['incidents'] });
+        queryClient.invalidateQueries({ queryKey: ['incident-metrics'] });
+        queryClient.invalidateQueries({ queryKey: ['services'] });
       });
 
       // Listen to incidents resolved
       es.addEventListener('incident:resolved', (e) => {
-        try {
-          const data = JSON.parse(e.data);
-          addFeedItem({ type: 'incident:resolved', data });
-          queryClient.invalidateQueries({ queryKey: ['incidents'] });
-          queryClient.invalidateQueries({ queryKey: ['incident-metrics'] });
-        } catch (_err) {}
+        const data = parsePayload('incident:resolved', e.data);
+        if (!data) return;
+        addFeedItem({ type: 'incident:resolved', data });
+        queryClient.invalidateQueries({ queryKey: ['incidents'] });
+        queryClient.invalidateQueries({ queryKey: ['incident-metrics'] });
       });
 
       // Listen to alert delivery notifications
       es.addEventListener('alert:sent', (e) => {
-        try {
-          const data = JSON.parse(e.data);
-          addFeedItem({ type: 'alert:sent', data });
-        } catch (_err) {}
+        const data = parsePayload('alert:sent', e.data);
+        if (data) addFeedItem({ type: 'alert:sent', data });
       });
 
       // Listen to bulk service actions
       const bulkEvents = ['services:bulk_pause', 'services:bulk_resume', 'services:bulk_delete'];
       bulkEvents.forEach((evtName) => {
         es.addEventListener(evtName, (e) => {
-          try {
-            const data = JSON.parse(e.data);
-            addFeedItem({ type: evtName, data });
-            queryClient.invalidateQueries({ queryKey: ['services'] });
-          } catch (_err) {}
+          const data = parsePayload(evtName, e.data);
+          if (!data) return;
+          addFeedItem({ type: evtName, data });
+          queryClient.invalidateQueries({ queryKey: ['services'] });
         });
       });
     } catch (_err) {

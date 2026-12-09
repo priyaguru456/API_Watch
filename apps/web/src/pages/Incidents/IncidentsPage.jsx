@@ -34,7 +34,11 @@ export function IncidentsPage() {
   const [search, setSearch] = useState('');
   const [actionLoadingId, setActionLoadingId] = useState(null);
 
-  const { data: incidentsData, isLoading, refetch } = useIncidents({
+  const {
+    data: incidentsData,
+    isLoading,
+    refetch,
+  } = useIncidents({
     status: statusFilter === 'ALL' ? undefined : statusFilter,
     severity: severityFilter === 'ALL' ? undefined : severityFilter,
   });
@@ -67,10 +71,13 @@ export function IncidentsPage() {
   const handleAcknowledge = async (id) => {
     setActionLoadingId(id);
     try {
-      await incidentsApi.updateStatus(id, 'ACKNOWLEDGED', { comment: 'Acknowledged from Incidents list' });
+      await incidentsApi.updateStatus(id, 'ACKNOWLEDGED', {
+        comment: 'Acknowledged from Incidents list',
+      });
       refetch();
-    } catch (_err) {}
-    finally {
+    } catch (err) {
+      console.error('[IncidentsPage] Failed to acknowledge incident:', err);
+    } finally {
       setActionLoadingId(null);
     }
   };
@@ -78,10 +85,13 @@ export function IncidentsPage() {
   const handleResolve = async (id) => {
     setActionLoadingId(id);
     try {
-      await incidentsApi.updateStatus(id, 'RESOLVED', { rootCause: 'Resolved via dashboard operator' });
+      await incidentsApi.updateStatus(id, 'RESOLVED', {
+        rootCause: 'Resolved via dashboard operator',
+      });
       refetch();
-    } catch (_err) {}
-    finally {
+    } catch (err) {
+      console.error('[IncidentsPage] Failed to resolve incident:', err);
+    } finally {
       setActionLoadingId(null);
     }
   };
@@ -125,31 +135,47 @@ export function IncidentsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] font-semibold text-slate-400 uppercase">Active Outages</span>
+            <span className="text-[10px] font-semibold text-slate-400 uppercase">
+              Active Outages
+            </span>
             <Flame className="w-4 h-4 text-red-500" />
           </div>
-          <p className="text-2xl font-extrabold text-red-600 dark:text-red-400">{metrics.openCount}</p>
+          <p className="text-2xl font-extrabold text-red-600 dark:text-red-400">
+            {metrics.openCount}
+          </p>
         </div>
         <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] font-semibold text-slate-400 uppercase">Resolved Incidents</span>
+            <span className="text-[10px] font-semibold text-slate-400 uppercase">
+              Resolved Incidents
+            </span>
             <CheckCircle2 className="w-4 h-4 text-emerald-500" />
           </div>
-          <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">{metrics.resolvedCount}</p>
+          <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
+            {metrics.resolvedCount}
+          </p>
         </div>
         <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] font-semibold text-slate-400 uppercase">Mean Time to Detect</span>
+            <span className="text-[10px] font-semibold text-slate-400 uppercase">
+              Mean Time to Detect
+            </span>
             <Clock className="w-4 h-4 text-sky-500" />
           </div>
-          <p className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">{metrics.meanMttdSeconds}s</p>
+          <p className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">
+            {metrics.meanMttdSeconds}s
+          </p>
         </div>
         <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] font-semibold text-slate-400 uppercase">Mean Time to Resolve</span>
+            <span className="text-[10px] font-semibold text-slate-400 uppercase">
+              Mean Time to Resolve
+            </span>
             <Activity className="w-4 h-4 text-indigo-500" />
           </div>
-          <p className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">{metrics.meanMttrSeconds}s</p>
+          <p className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">
+            {metrics.meanMttrSeconds}s
+          </p>
         </div>
       </div>
 

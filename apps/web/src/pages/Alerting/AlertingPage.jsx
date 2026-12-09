@@ -31,13 +31,21 @@ export function AlertingPage() {
   const [testNotificationMsg, setTestNotificationMsg] = useState(null);
 
   // Channels state
-  const { data: channelsData, isLoading: channelsLoading, refetch: refetchChannels } = useQuery({
+  const {
+    data: channelsData,
+    isLoading: channelsLoading,
+    refetch: refetchChannels,
+  } = useQuery({
     queryKey: ['alert-channels'],
     queryFn: () => alertingApi.getChannels(),
   });
 
   // Rules state
-  const { data: rulesData, isLoading: rulesLoading, refetch: refetchRules } = useQuery({
+  const {
+    data: rulesData,
+    isLoading: rulesLoading,
+    refetch: refetchRules,
+  } = useQuery({
     queryKey: ['alert-rules'],
     queryFn: () => alertingApi.getRules(),
   });
@@ -70,7 +78,10 @@ export function AlertingPage() {
       setWebhookUrl('');
       setEmailAddress('');
       refetchChannels();
-    } catch (_err) {}
+    } catch (err) {
+      console.error('[AlertingPage] Failed to create channel:', err);
+      setTestNotificationMsg(`Failed to create channel: ${err?.message || 'Unknown error'}`);
+    }
   };
 
   const handleCreateRule = async (e) => {
@@ -85,7 +96,10 @@ export function AlertingPage() {
       setIsRuleModalOpen(false);
       setRuleName('');
       refetchRules();
-    } catch (_err) {}
+    } catch (err) {
+      console.error('[AlertingPage] Failed to create rule:', err);
+      setTestNotificationMsg(`Failed to create rule: ${err?.message || 'Unknown error'}`);
+    }
   };
 
   const handleTestChannel = async (id, name) => {
@@ -118,10 +132,12 @@ export function AlertingPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center">
-            <Bell className="w-6 h-6 mr-2 text-indigo-600 dark:text-indigo-400" /> Alerting & Notification Rules
+            <Bell className="w-6 h-6 mr-2 text-indigo-600 dark:text-indigo-400" /> Alerting &
+            Notification Rules
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Configure Slack webhooks, email paging, severity routing, and automated on-call dispatching.
+            Configure Slack webhooks, email paging, severity routing, and automated on-call
+            dispatching.
           </p>
         </div>
 
@@ -191,10 +207,15 @@ export function AlertingPage() {
           ) : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {channels.map((ch) => (
-                <div key={ch.id} className="p-4 flex items-center justify-between text-xs hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                <div
+                  key={ch.id}
+                  className="p-4 flex items-center justify-between text-xs hover:bg-slate-50/50 dark:hover:bg-slate-800/40"
+                >
                   <div className="space-y-1">
                     <div className="flex items-center space-x-2">
-                      <span className="font-bold text-slate-900 dark:text-slate-100">{ch.name}</span>
+                      <span className="font-bold text-slate-900 dark:text-slate-100">
+                        {ch.name}
+                      </span>
                       <Badge variant="default">{ch.type}</Badge>
                       <Badge variant={ch.isEnabled ? 'success' : 'default'}>
                         {ch.isEnabled ? 'Active' : 'Disabled'}
@@ -249,10 +270,15 @@ export function AlertingPage() {
           ) : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {rules.map((rule) => (
-                <div key={rule.id} className="p-4 flex items-center justify-between text-xs hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                <div
+                  key={rule.id}
+                  className="p-4 flex items-center justify-between text-xs hover:bg-slate-50/50 dark:hover:bg-slate-800/40"
+                >
                   <div className="space-y-1">
                     <div className="flex items-center space-x-2">
-                      <span className="font-bold text-slate-900 dark:text-slate-100">{rule.name}</span>
+                      <span className="font-bold text-slate-900 dark:text-slate-100">
+                        {rule.name}
+                      </span>
                       <Badge variant="success">Enabled</Badge>
                       {rule.managedBy === 'CODE' && (
                         <Badge variant="outline">
@@ -272,14 +298,20 @@ export function AlertingPage() {
                     </div>
                     <p className="text-[11px] text-slate-500">
                       Severity: {(rule.severities || ['SEV1', 'SEV2']).join(', ')} • Target:{' '}
-                      {rule.serviceIds?.length ? `${rule.serviceIds.length} Service(s)` : 'All Monitored Services'}
+                      {rule.serviceIds?.length
+                        ? `${rule.serviceIds.length} Service(s)`
+                        : 'All Monitored Services'}
                     </p>
                   </div>
 
                   <button
                     onClick={() => handleDeleteRule(rule.id)}
                     disabled={rule.managedBy === 'CODE'}
-                    title={rule.managedBy === 'CODE' ? 'Managed by Code (read-only in UI)' : 'Delete rule'}
+                    title={
+                      rule.managedBy === 'CODE'
+                        ? 'Managed by Code (read-only in UI)'
+                        : 'Delete rule'
+                    }
                     className="p-1.5 text-slate-400 hover:text-red-600 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -351,7 +383,12 @@ export function AlertingPage() {
               )}
 
               <div className="pt-2 flex justify-end space-x-2">
-                <Button type="button" variant="ghost" size="sm" onClick={() => setIsChannelModalOpen(false)}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsChannelModalOpen(false)}
+                >
                   Cancel
                 </Button>
                 <Button type="submit" variant="primary" size="sm" disabled={!channelName.trim()}>
@@ -397,7 +434,8 @@ export function AlertingPage() {
                         key={sev}
                         type="button"
                         onClick={() => {
-                          if (active) setSelectedSeverities((prev) => prev.filter((s) => s !== sev));
+                          if (active)
+                            setSelectedSeverities((prev) => prev.filter((s) => s !== sev));
                           else setSelectedSeverities((prev) => [...prev, sev]);
                         }}
                         className={`px-2.5 py-1 rounded text-xs font-bold border transition-colors ${
@@ -414,7 +452,12 @@ export function AlertingPage() {
               </div>
 
               <div className="pt-2 flex justify-end space-x-2">
-                <Button type="button" variant="ghost" size="sm" onClick={() => setIsRuleModalOpen(false)}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsRuleModalOpen(false)}
+                >
                   Cancel
                 </Button>
                 <Button type="submit" variant="primary" size="sm" disabled={!ruleName.trim()}>

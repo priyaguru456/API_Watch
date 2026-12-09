@@ -3,7 +3,6 @@
  * Centralizes all internal frontend routing paths for consistency.
  */
 export const ROUTES = {
-  HOME: '/',
   LOGIN: '/login',
   REGISTER: '/register',
   DASHBOARD: '/dashboard',
@@ -26,7 +25,6 @@ export const ROUTES = {
   AI_USAGE: '/ai-usage',
   SLOS: '/slos',
   ANOMALIES: '/anomalies',
-  SLA_REPORTS: '/sla-reports',
   STATUS_PAGES: '/status-pages',
   STATUS_PAGE_DETAILS: '/status-pages/:statusPageId',
   PUBLIC_STATUS: '/status/:slug',

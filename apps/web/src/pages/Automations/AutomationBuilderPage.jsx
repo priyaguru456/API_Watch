@@ -1,15 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowUp,
-  History,
-  Play,
-  Plus,
-  Save,
-  Trash2,
-} from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, History, Play, Plus, Save, Trash2 } from 'lucide-react';
 import { automationsApi } from '../../services/automations.api.js';
 import { ROUTES } from '../../constants/routes.js';
 import { ConditionAstBuilder } from './ConditionAstBuilder.jsx';
@@ -29,7 +20,12 @@ export function AutomationBuilderPage() {
   const isEditing = Boolean(automationId);
 
   const [tab, setTab] = useState('editor');
-  const [catalog, setCatalog] = useState({ events: [], triggers: [], actions: [], destructiveActions: [] });
+  const [catalog, setCatalog] = useState({
+    events: [],
+    triggers: [],
+    actions: [],
+    destructiveActions: [],
+  });
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [triggerType, setTriggerType] = useState('check.failed_n');
@@ -46,9 +42,14 @@ export function AutomationBuilderPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    automationsApi.getCatalog().then((res) => {
-      if (res.data) setCatalog(res.data);
-    });
+    automationsApi
+      .getCatalog()
+      .then((res) => {
+        if (res.data) setCatalog(res.data);
+      })
+      .catch((err) => {
+        console.error('[AutomationBuilderPage] Failed to load automations catalog:', err);
+      });
   }, []);
 
   useEffect(() => {
@@ -283,7 +284,10 @@ export function AutomationBuilderPage() {
                   min={1}
                   value={triggerConfig.consecutiveFailures ?? 3}
                   onChange={(e) =>
-                    setTriggerConfig({ ...triggerConfig, consecutiveFailures: Number(e.target.value) })
+                    setTriggerConfig({
+                      ...triggerConfig,
+                      consecutiveFailures: Number(e.target.value),
+                    })
                   }
                   placeholder="Consecutive failures (N)"
                   className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
@@ -405,7 +409,9 @@ export function AutomationBuilderPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-slate-500 mb-1">Retry Attempts / Timeout (ms)</label>
+                        <label className="block text-slate-500 mb-1">
+                          Retry Attempts / Timeout (ms)
+                        </label>
                         <div className="flex space-x-2">
                           <input
                             type="number"
@@ -426,7 +432,9 @@ export function AutomationBuilderPage() {
                             type="number"
                             min={100}
                             value={act.timeoutMs ?? 5000}
-                            onChange={(e) => updateAction(idx, { timeoutMs: Number(e.target.value) })}
+                            onChange={(e) =>
+                              updateAction(idx, { timeoutMs: Number(e.target.value) })
+                            }
                             className="flex-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5"
                           />
                         </div>
@@ -461,7 +469,9 @@ export function AutomationBuilderPage() {
               className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium disabled:opacity-50"
             >
               <Save className="h-4 w-4" />
-              <span>{saving ? 'Saving...' : isEditing ? 'Save New Version' : 'Create Automation'}</span>
+              <span>
+                {saving ? 'Saving...' : isEditing ? 'Save New Version' : 'Create Automation'}
+              </span>
             </button>
           </div>
         </form>
@@ -478,7 +488,10 @@ export function AutomationBuilderPage() {
             </p>
           ) : (
             dryRunResults.map((r, i) => (
-              <div key={i} className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 text-xs space-y-1">
+              <div
+                key={i}
+                className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 text-xs space-y-1"
+              >
                 <div className="font-semibold">
                   Event <code>{r.eventType}</code> ({r.eventId}) —{' '}
                   {r.matched ? 'MATCHED' : `SKIPPED (${r.reason})`}

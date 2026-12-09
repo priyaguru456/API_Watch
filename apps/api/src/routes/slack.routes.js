@@ -37,7 +37,9 @@ export function createSlackRouter({
   function trackAsync(promise) {
     if (pendingTasks && typeof pendingTasks.add === 'function') {
       pendingTasks.add(promise);
-      promise.finally(() => pendingTasks.delete(promise));
+      // Attach a no-op catch to the derived finally() chain so Node does not emit an
+      // UnhandledPromiseRejection when callers handle the returned promise directly.
+      promise.finally(() => pendingTasks.delete(promise)).catch(() => {});
     }
     return promise;
   }
@@ -52,7 +54,8 @@ export function createSlackRouter({
 
   async function verifyIncomingSlackRequest(req) {
     const secret = signingSecret || process.env.SLACK_SIGNING_SECRET;
-    const rawBody = req.rawBody ?? (typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {}));
+    const rawBody =
+      req.rawBody ?? (typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {}));
     return verifySlackSignature({
       rawBody,
       timestampHeader: req.headers['x-slack-request-timestamp'],
@@ -259,7 +262,11 @@ export function createSlackRouter({
               if (!out.ok && out.ephemeralText && responseUrl) {
                 await postSlackResponseUrl({
                   responseUrl,
-                  payload: { response_type: 'ephemeral', replace_original: false, text: out.ephemeralText },
+                  payload: {
+                    response_type: 'ephemeral',
+                    replace_original: false,
+                    text: out.ephemeralText,
+                  },
                   fetchFn,
                 }).catch(() => {});
               }

@@ -68,7 +68,10 @@ export function IncidentCopilotPanel({ incidentId }) {
       const res = await aiApi.updateSettings({ aiOptIn: !settings.aiOptIn });
       const updated = res.data?.settings || res.settings;
       if (updated) setSettings(updated);
-    } catch (_err) {}
+    } catch (err) {
+      console.error('[IncidentCopilotPanel] Failed to toggle AI opt-in:', err);
+      setFallbackNotice(err?.message || 'Failed to update AI opt-in setting.');
+    }
   };
 
   const handleRunMode = async (mode) => {
@@ -173,7 +176,10 @@ export function IncidentCopilotPanel({ incidentId }) {
       });
       const created = res.data?.action || res.action;
       if (created) setApprovals((prev) => [created, ...prev]);
-    } catch (_err) {}
+    } catch (err) {
+      console.error('[IncidentCopilotPanel] Failed to request action approval:', err);
+      setFallbackNotice(err?.message || 'Failed to request action approval.');
+    }
   };
 
   const handleDecision = async (approvalId, decision) => {
@@ -183,7 +189,10 @@ export function IncidentCopilotPanel({ incidentId }) {
       if (updated) {
         setApprovals((prev) => prev.map((a) => (a.id === approvalId ? updated : a)));
       }
-    } catch (_err) {}
+    } catch (err) {
+      console.error('[IncidentCopilotPanel] Failed to submit approval decision:', err);
+      setFallbackNotice(err?.message || 'Failed to submit approval decision.');
+    }
   };
 
   const renderEvidenceCitations = (refs = []) => (
@@ -199,7 +208,9 @@ export function IncidentCopilotPanel({ incidentId }) {
             className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100"
           >
             <span>{refId}</span>
-            <span className="font-sans font-normal truncate max-w-[140px]">{item.source?.label || item.type}</span>
+            <span className="font-sans font-normal truncate max-w-[140px]">
+              {item.source?.label || item.type}
+            </span>
             <ExternalLink className="w-2.5 h-2.5" />
           </Link>
         );
@@ -237,20 +248,44 @@ export function IncidentCopilotPanel({ incidentId }) {
 
       {/* Action Buttons */}
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant={activeTab === 'explain' ? 'primary' : 'secondary'} onClick={() => handleRunMode('explain')} disabled={loading}>
+        <Button
+          size="sm"
+          variant={activeTab === 'explain' ? 'primary' : 'secondary'}
+          onClick={() => handleRunMode('explain')}
+          disabled={loading}
+        >
           Explain this incident
         </Button>
-        <Button size="sm" variant={activeTab === 'what_changed' ? 'primary' : 'secondary'} onClick={() => handleRunMode('what_changed')} disabled={loading}>
+        <Button
+          size="sm"
+          variant={activeTab === 'what_changed' ? 'primary' : 'secondary'}
+          onClick={() => handleRunMode('what_changed')}
+          disabled={loading}
+        >
           <GitCommit className="w-3.5 h-3.5 mr-1" /> What changed?
         </Button>
-        <Button size="sm" variant={activeTab === 'postmortem' ? 'primary' : 'secondary'} onClick={() => handleRunMode('postmortem')} disabled={loading}>
+        <Button
+          size="sm"
+          variant={activeTab === 'postmortem' ? 'primary' : 'secondary'}
+          onClick={() => handleRunMode('postmortem')}
+          disabled={loading}
+        >
           <FileText className="w-3.5 h-3.5 mr-1" /> Postmortem Draft
         </Button>
-        <Button size="sm" variant={activeTab === 'chat' ? 'primary' : 'secondary'} onClick={() => setActiveTab('chat')}>
+        <Button
+          size="sm"
+          variant={activeTab === 'chat' ? 'primary' : 'secondary'}
+          onClick={() => setActiveTab('chat')}
+        >
           <MessageSquare className="w-3.5 h-3.5 mr-1" /> Copilot Chat
         </Button>
-        <Button size="sm" variant={activeTab === 'evidence' ? 'primary' : 'secondary'} onClick={() => setActiveTab('evidence')}>
-          <Database className="w-3.5 h-3.5 mr-1" /> Evidence Pack ({evidencePack?.items?.length || 0})
+        <Button
+          size="sm"
+          variant={activeTab === 'evidence' ? 'primary' : 'secondary'}
+          onClick={() => setActiveTab('evidence')}
+        >
+          <Database className="w-3.5 h-3.5 mr-1" /> Evidence Pack (
+          {evidencePack?.items?.length || 0})
         </Button>
       </div>
 
@@ -268,7 +303,9 @@ export function IncidentCopilotPanel({ incidentId }) {
             <p className="font-semibold text-slate-800 dark:text-slate-100">Suggested Summary</p>
             <p className="text-slate-600 dark:text-slate-300">{investigation.summary}</p>
             {investigation.impact && (
-              <p className="text-slate-500 dark:text-slate-400 pt-1">Impact: {investigation.impact}</p>
+              <p className="text-slate-500 dark:text-slate-400 pt-1">
+                Impact: {investigation.impact}
+              </p>
             )}
           </div>
 
@@ -282,15 +319,23 @@ export function IncidentCopilotPanel({ incidentId }) {
                 className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-slate-900 dark:text-slate-100">{hyp.title}</span>
-                  <Badge variant={hyp.confidence === 'HIGH' ? 'danger' : hyp.confidence === 'MEDIUM' ? 'warning' : 'default'}>
+                  <span className="font-semibold text-slate-900 dark:text-slate-100">
+                    {hyp.title}
+                  </span>
+                  <Badge
+                    variant={
+                      hyp.confidence === 'HIGH'
+                        ? 'danger'
+                        : hyp.confidence === 'MEDIUM'
+                          ? 'warning'
+                          : 'default'
+                    }
+                  >
                     {hyp.confidence} CONFIDENCE
                   </Badge>
                 </div>
                 <p className="text-slate-600 dark:text-slate-300">{hyp.reasoning}</p>
-                <p className="text-[11px] text-slate-500">
-                  To confirm: {hyp.whatWouldConfirm}
-                </p>
+                <p className="text-[11px] text-slate-500">To confirm: {hyp.whatWouldConfirm}</p>
                 {renderEvidenceCitations(hyp.evidenceRefs)}
               </div>
             ))}
@@ -307,7 +352,9 @@ export function IncidentCopilotPanel({ incidentId }) {
                   className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3 text-xs"
                 >
                   <div>
-                    <p className="font-semibold text-slate-900 dark:text-slate-100">{step.action}</p>
+                    <p className="font-semibold text-slate-900 dark:text-slate-100">
+                      {step.action}
+                    </p>
                     <p className="text-slate-500">{step.rationale}</p>
                   </div>
                   <Button size="sm" variant="secondary" onClick={() => handleRequestApproval(step)}>
@@ -358,13 +405,21 @@ export function IncidentCopilotPanel({ incidentId }) {
           <div className="h-56 overflow-y-auto space-y-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 text-xs">
             {chatHistory.length === 0 ? (
               <p className="text-slate-400 text-center py-8">
-                Ask read-only questions about this incident, deployments, logs, or metrics (e.g. &quot;p95 of payments last 24 hours versus yesterday&quot;).
+                Ask read-only questions about this incident, deployments, logs, or metrics (e.g.
+                &quot;p95 of payments last 24 hours versus yesterday&quot;).
               </p>
             ) : (
               chatHistory.map((m, i) => (
-                <div key={i} className={`p-2 rounded-lg ${m.role === 'user' ? 'bg-indigo-50 dark:bg-indigo-950/40 ml-8' : 'bg-white dark:bg-slate-900 mr-8 border border-slate-200 dark:border-slate-800'}`}>
-                  <p className="font-semibold text-[10px] uppercase text-slate-400 mb-0.5">{m.role}</p>
-                  <p className="whitespace-pre-wrap text-slate-800 dark:text-slate-200">{m.content}</p>
+                <div
+                  key={i}
+                  className={`p-2 rounded-lg ${m.role === 'user' ? 'bg-indigo-50 dark:bg-indigo-950/40 ml-8' : 'bg-white dark:bg-slate-900 mr-8 border border-slate-200 dark:border-slate-800'}`}
+                >
+                  <p className="font-semibold text-[10px] uppercase text-slate-400 mb-0.5">
+                    {m.role}
+                  </p>
+                  <p className="whitespace-pre-wrap text-slate-800 dark:text-slate-200">
+                    {m.content}
+                  </p>
                 </div>
               ))
             )}
@@ -388,7 +443,8 @@ export function IncidentCopilotPanel({ incidentId }) {
       {(activeTab === 'evidence' || !investigation) && evidencePack && (
         <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
           <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Structured Evidence Pack ({evidencePack.items.length} items, {evidencePack.totalTokens} tokens)
+            Structured Evidence Pack ({evidencePack.items.length} items, {evidencePack.totalTokens}{' '}
+            tokens)
           </h4>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
             {evidencePack.items.map((item) => (
@@ -438,17 +494,28 @@ export function IncidentCopilotPanel({ incidentId }) {
             <ShieldAlert className="w-3.5 h-3.5" /> Action Approval Audit Log (Execution Disabled)
           </h4>
           {approvals.map((ap) => (
-            <div key={ap.id} className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">
+            <div
+              key={ap.id}
+              className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-xs"
+            >
               <div>
                 <span className="font-semibold">{ap.actionType}:</span> {ap.actionText}{' '}
                 <Badge>{ap.status}</Badge>
               </div>
               {ap.status === 'PENDING_APPROVAL' && (
                 <div className="flex gap-1.5">
-                  <Button size="sm" variant="primary" onClick={() => handleDecision(ap.id, 'APPROVED')}>
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    onClick={() => handleDecision(ap.id, 'APPROVED')}
+                  >
                     <CheckCircle2 className="w-3 h-3 mr-1" /> Approve
                   </Button>
-                  <Button size="sm" variant="secondary" onClick={() => handleDecision(ap.id, 'REJECTED')}>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => handleDecision(ap.id, 'REJECTED')}
+                  >
                     Reject
                   </Button>
                 </div>

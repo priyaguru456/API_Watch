@@ -43,7 +43,11 @@ export function SettingsPage() {
   const [inviteSuccessMsg, setInviteSuccessMsg] = useState(null);
 
   // Members query
-  const { data: membersData, isLoading: membersLoading, refetch: refetchMembers } = useQuery({
+  const {
+    data: membersData,
+    isLoading: membersLoading,
+    refetch: refetchMembers,
+  } = useQuery({
     queryKey: ['org-members', currentOrg?.id],
     queryFn: () => apiClient.get('/orgs/members'),
     enabled: Boolean(currentOrg?.id),
@@ -64,10 +68,9 @@ export function SettingsPage() {
       setInviteEmail('');
       refetchMembers();
       setTimeout(() => setInviteSuccessMsg(null), 5000);
-    } catch (_err) {
-      // demo fallback
-      setInviteSuccessMsg(`Invitation sent to ${inviteEmail}!`);
-      setIsInviteOpen(false);
+    } catch (err) {
+      console.error('[SettingsPage] Failed to send organization invite:', err);
+      setInviteSuccessMsg(`Failed to send invitation: ${err?.message || 'Unknown error'}`);
     }
   };
 
@@ -75,7 +78,9 @@ export function SettingsPage() {
     try {
       await apiClient.patch(`/orgs/members/${memberId}`, { role: newRole });
       refetchMembers();
-    } catch (_err) {}
+    } catch (err) {
+      console.error('[SettingsPage] Failed to update member role:', err);
+    }
   };
 
   const handleRemoveMember = async (memberId) => {
@@ -90,7 +95,8 @@ export function SettingsPage() {
       {/* Page Title */}
       <div className="pb-2 border-b border-slate-200 dark:border-slate-800">
         <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center">
-          <Building2 className="w-6 h-6 mr-2 text-indigo-600 dark:text-indigo-400" /> Organization Settings & Team
+          <Building2 className="w-6 h-6 mr-2 text-indigo-600 dark:text-indigo-400" /> Organization
+          Settings & Team
         </h1>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
           Manage workspace members, role-based access control, API tokens, and tenant audit trails.
@@ -134,12 +140,18 @@ export function SettingsPage() {
       {activeTab === 'preferences' && (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5 max-w-2xl">
           <div>
-            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">User Preferences</h2>
-            <p className="text-xs text-slate-500 mt-0.5">Customize theme, density, timezone, default time range, and motion.</p>
+            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              User Preferences
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Customize theme, density, timezone, default time range, and motion.
+            </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div>
-              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Theme</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Theme
+              </label>
               <select
                 aria-label="Theme preference"
                 value={preferences.theme}
@@ -152,7 +164,9 @@ export function SettingsPage() {
               </select>
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Density</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Density
+              </label>
               <select
                 aria-label="Density preference"
                 value={preferences.density}
@@ -164,20 +178,34 @@ export function SettingsPage() {
               </select>
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Timezone</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Timezone
+              </label>
               <select
                 aria-label="Timezone preference"
                 value={preferences.timezone}
                 onChange={(e) => updatePreferences({ timezone: e.target.value })}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
               >
-                {['UTC', 'America/New_York', 'America/Los_Angeles', 'Europe/London', 'Europe/Berlin', 'Asia/Tokyo', 'Asia/Kolkata'].map((tz) => (
-                  <option key={tz} value={tz}>{tz}</option>
+                {[
+                  'UTC',
+                  'America/New_York',
+                  'America/Los_Angeles',
+                  'Europe/London',
+                  'Europe/Berlin',
+                  'Asia/Tokyo',
+                  'Asia/Kolkata',
+                ].map((tz) => (
+                  <option key={tz} value={tz}>
+                    {tz}
+                  </option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Default Time Range</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Default Time Range
+              </label>
               <select
                 aria-label="Default time range"
                 value={preferences.defaultTimeRange}
@@ -185,12 +213,16 @@ export function SettingsPage() {
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
               >
                 {['1h', '6h', '24h', '7d', '30d', '90d'].map((r) => (
-                  <option key={r} value={r}>Last {r}</option>
+                  <option key={r} value={r}>
+                    Last {r}
+                  </option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Reduced Motion</label>
+              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Reduced Motion
+              </label>
               <select
                 aria-label="Reduced motion preference"
                 value={preferences.reducedMotion}
@@ -232,7 +264,9 @@ export function SettingsPage() {
                       O
                     </div>
                     <div>
-                      <p className="font-bold text-slate-900 dark:text-slate-100">Workspace Owner</p>
+                      <p className="font-bold text-slate-900 dark:text-slate-100">
+                        Workspace Owner
+                      </p>
                       <p className="text-slate-400 text-[11px]">owner@apiwatch.local</p>
                     </div>
                   </div>
@@ -242,14 +276,21 @@ export function SettingsPage() {
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {members.map((m) => (
-                  <div key={m.id} className="p-4 flex items-center justify-between text-xs hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                  <div
+                    key={m.id}
+                    className="p-4 flex items-center justify-between text-xs hover:bg-slate-50/50 dark:hover:bg-slate-800/40"
+                  >
                     <div className="flex items-center space-x-3">
                       <div className="w-8 h-8 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center text-xs">
                         {m.user?.name?.charAt(0) || m.user?.email?.charAt(0) || 'M'}
                       </div>
                       <div>
-                        <p className="font-bold text-slate-900 dark:text-slate-100">{m.user?.name || 'Member'}</p>
-                        <p className="text-slate-400 text-[11px]">{m.user?.email || 'user@company.com'}</p>
+                        <p className="font-bold text-slate-900 dark:text-slate-100">
+                          {m.user?.name || 'Member'}
+                        </p>
+                        <p className="text-slate-400 text-[11px]">
+                          {m.user?.email || 'user@company.com'}
+                        </p>
                       </div>
                     </div>
 
@@ -322,7 +363,12 @@ export function SettingsPage() {
               </div>
 
               <div className="pt-2 flex justify-end space-x-2">
-                <Button type="button" variant="ghost" size="sm" onClick={() => setIsInviteOpen(false)}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsInviteOpen(false)}
+                >
                   Cancel
                 </Button>
                 <Button type="submit" variant="primary" size="sm" disabled={!inviteEmail.trim()}>
