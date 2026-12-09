@@ -7,9 +7,14 @@
     ".": "./src/index.js"
   },
   "scripts": {
-    "generate": "prisma generate",
-    "push": "prisma db push",
-    "migrate": "prisma migrate dev"
+    "generate": "node src/cli.js generate",
+    "push": "node src/cli.js push",
+    "migrate": "node src/cli.js migrate",
+    "deploy": "node src/cli.js deploy",
+    "seed": "node src/cli.js seed",
+    "reset": "node src/cli.js reset",
+    "drift": "node src/cli.js drift",
+    "rls:generate": "node src/generate-rls.js"
   },
   "dependencies": {
     "@apiwatch/shared": "*",
