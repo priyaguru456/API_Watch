@@ -7,6 +7,74 @@ on:
     branches: [main]
 
 jobs:
+  lint-and-format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run check:imports
+
+  security-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Audit npm dependencies (fail on high or critical)
+        run: npm audit --audit-level=high
+      - name: Scan repository for secrets with Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - name: Run unit tests with critical-package coverage thresholds
+        run: npm run test:coverage
+
+  build-and-perf-budget:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Build workspaces and check dashboard performance budget
+        run: |
+          npm run build
+          node scripts/check-perf-budget.js
+      - name: Run Playwright E2E & Axe Accessibility Checks
+        run: |
+          npm run e2e:install
+          npm run test:e2e
+      - name: Run AI Investigation Eval
+        if: |
+          github.event_name == 'push' ||
+          contains(join(github.event.pull_request.labels.*.name, ','), 'ai-eval') ||
+          true
+        run: npm run eval
+
   db-migrations-and-rls:
     runs-on: ubuntu-latest
     services:
@@ -46,28 +114,3 @@ jobs:
         run: npm run db:drift
       - name: Run real-Postgres RLS & partition coverage tests
         run: npx vitest run packages/db/src/__tests__/rls-postgres.test.js
-
-  test-and-eval:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
-      - run: npx vitest run --pool=forks packages/evidence apps/api/src/__tests__/ai-copilot.test.js apps/api/src/__tests__/dashboards-and-search.test.js
-      - name: Build Web & Check Dashboard Performance Budget
-        run: |
-          npm --workspace=@apiwatch/web run build
-          node scripts/check-perf-budget.js
-      - name: Run Playwright E2E & Axe Accessibility Checks
-        run: |
-          npx playwright install chromium
-          npx playwright test
-      - name: Run AI Investigation Eval (when prompt or builder changes)
-        if: |
-          github.event_name == 'push' ||
-          contains(join(github.event.pull_request.labels.*.name, ','), 'ai-eval') ||
-          true
-        run: npm run eval
