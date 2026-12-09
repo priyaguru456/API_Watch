@@ -1,0 +1,2 @@
+# Prettier formatting-only commits to ignore in git blame
+# (Repository contents in git index were already LF-normalized and Prettier-formatted)
