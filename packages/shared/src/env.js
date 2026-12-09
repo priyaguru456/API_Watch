@@ -7,27 +7,34 @@ import { z } from 'zod';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const monorepoRoot = path.resolve(__dirname, '../../../');
-dotenv.config({ path: path.join(monorepoRoot, '.env') });
-dotenv.config(); // fallback to process.cwd()
+if (process.env.APIWATCH_SKIP_DOTENV !== '1') {
+  dotenv.config({ path: path.join(monorepoRoot, '.env') });
+  dotenv.config(); // fallback to process.cwd()
+}
+
+const portSchema = (defaultPort) =>
+  z
+    .string()
+    .or(z.number())
+    .default(defaultPort)
+    .transform((val) => (typeof val === 'number' ? val : parseInt(val, 10)))
+    .refine((val) => Number.isInteger(val) && val >= 0 && val <= 65535, {
+      message: 'Port must be an integer between 0 and 65535',
+    });
 
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   HOST: z.string().default('0.0.0.0'),
-  PORT: z
-    .string()
-    .or(z.number())
-    .default(5000)
-    .transform((val) => (typeof val === 'number' ? val : parseInt(val, 10))),
+  PORT: portSchema(5000),
+  INGEST_PORT: portSchema(5001),
+  WORKER_PORT: portSchema(5002),
+  STATUS_PORT: portSchema(3002),
   API_PREFIX: z.string().default('/api/v1'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   DATABASE_URL: z
     .string()
     .regex(/^postgres(ql)?:\/\//i, 'DATABASE_URL must be a valid PostgreSQL connection URI'),
-  // Dedicated Redis on port 6380 with apiwatch: prefix avoids colliding with any other local project on 6379.
-  REDIS_URL: z
-    .string()
-    .regex(/^redis(s)?:\/\//i, 'REDIS_URL must be a valid Redis connection URI')
-    .default('redis://localhost:6380'),
+  REDIS_URL: z.string().regex(/^redis(s)?:\/\//i, 'REDIS_URL must be a valid Redis connection URI'),
   REDIS_KEY_PREFIX: z.string().default('apiwatch:'),
   JWT_SECRET: z
     .string()
@@ -41,6 +48,72 @@ export const envSchema = z.object({
     .default('0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
 });
+
+export const apiEnvSchema = envSchema;
+export const workerEnvSchema = envSchema;
+export const ingestEnvSchema = envSchema.extend({
+  REDIS_URL: z
+    .string()
+    .regex(/^redis(s)?:\/\//i, 'REDIS_URL must be a valid Redis connection URI')
+    .optional(),
+});
+export const statusEnvSchema = envSchema.extend({
+  REDIS_URL: z
+    .string()
+    .regex(/^redis(s)?:\/\//i, 'REDIS_URL must be a valid Redis connection URI')
+    .optional(),
+});
+
+/**
+ * Validates environment variables against a Zod schema without throwing.
+ * @param {z.ZodTypeAny} [schema]
+ * @param {Record<string, unknown>} [source]
+ */
+export function validateEnv(schema = envSchema, source = process.env) {
+  const result = schema.safeParse(source);
+  if (!result.success) {
+    const issues = result.error.issues.map((err) => {
+      const key = err.path.join('.') || '(root)';
+      return `  - ${key}: ${err.message}`;
+    });
+    return {
+      ok: false,
+      issues,
+      message: `Environment validation failed:\n${issues.join('\n')}`,
+    };
+  }
+  return { ok: true, data: result.data, issues: [] };
+}
+
+/**
+ * Validates environment variables at process startup and exits with code 1 on failure.
+ * @param {string} serviceName
+ * @param {z.ZodTypeAny} [schema]
+ * @param {Record<string, unknown>} [source]
+ */
+export function validateEnvOrExit(serviceName, schema = envSchema, source = process.env) {
+  const res = validateEnv(schema, source);
+  if (!res.ok) {
+    console.error(`[${serviceName}] Startup environment validation failed:\n${res.issues.join('\n')}`);
+    process.exit(1);
+  }
+  return res.data;
+}
+
+/**
+ * Returns true when the given import.meta.url is the Node entrypoint script.
+ * @param {string} metaUrl
+ * @returns {boolean}
+ */
+export function isMainModule(metaUrl) {
+  if (!process.argv[1]) return false;
+  const entryPath = path.resolve(process.argv[1]);
+  const modulePath = path.resolve(fileURLToPath(metaUrl));
+  if (process.platform === 'win32') {
+    return entryPath.toLowerCase() === modulePath.toLowerCase();
+  }
+  return entryPath === modulePath;
+}
 
 /**
  * Validates and returns parsed environment variables.

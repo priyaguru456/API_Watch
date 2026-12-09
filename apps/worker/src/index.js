@@ -1,7 +1,8 @@
+import http from 'node:http';
 import { Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
-import { env } from '@apiwatch/shared';
-import { prisma } from '@apiwatch/db';
+import { env, isMainModule, validateEnvOrExit, workerEnvSchema } from '@apiwatch/shared';
+import { checkDatabaseHealth, prisma } from '@apiwatch/db';
 import { logger } from './logger.js';
 import { LeaderElector } from './scheduler/leader.js';
 import { ServiceScheduler, SERVICE_CHECKS_QUEUE } from './scheduler/scheduler.js';
@@ -147,49 +148,157 @@ export async function startWorkerService(options = {}) {
 }
 
 // Graceful worker shutdown handler
-export async function handleShutdown(signal = 'SIGTERM') {
+export async function handleShutdown(signal = 'SIGTERM', { exit = process.env.NODE_ENV !== 'test', skipDbDisconnect = false } = {}) {
   logger.info(`Received ${signal}. Shutting down worker and scheduler gracefully...`);
   try {
     if (outboxRelay) {
       outboxRelay.stop();
+      outboxRelay = null;
     }
     if (driftDetector) {
       driftDetector.stop();
+      driftDetector = null;
     }
     if (automationsWorker) {
       await automationsWorker.close();
+      automationsWorker = null;
     }
     if (schedulerInstance) {
       schedulerInstance.stop();
+      schedulerInstance = null;
     }
     if (leaderElector) {
       await leaderElector.release();
+      leaderElector = null;
     }
     if (workerInstance) {
       await workerInstance.close();
+      workerInstance = null;
     }
     if (redisConnection) {
-      await redisConnection.quit();
+      if (redisConnection.status !== 'wait' && redisConnection.status !== 'end') {
+        await redisConnection.quit().catch(() => redisConnection.disconnect());
+      }
+      redisConnection = null;
     }
-    await prisma.$disconnect();
+    if (!skipDbDisconnect) {
+      await prisma.$disconnect().catch(() => {});
+    }
     logger.info('APIWatch Worker shutdown complete.');
-    if (process.env.NODE_ENV !== 'test') {
+    if (exit) {
       process.exit(0);
     }
   } catch (err) {
     logger.error({ err }, 'Error during worker shutdown');
-    if (process.env.NODE_ENV !== 'test') {
+    if (exit) {
       process.exit(1);
     }
   }
 }
 
-process.on('SIGTERM', () => handleShutdown('SIGTERM'));
-process.on('SIGINT', () => handleShutdown('SIGINT'));
+/**
+ * Creates the worker HTTP health/readiness server without listening.
+ * @param {object} [options]
+ * @returns {import('node:http').Server}
+ */
+export function createApp(options = {}) {
+  const db = options.db || prisma;
+  return http.createServer(async (req, res) => {
+    const urlPath = (req.url || '/').split('?')[0];
 
-// Auto-start in standard execution
-if (process.env.NODE_ENV !== 'test' && !process.env.VITEST) {
-  startWorkerService().catch((err) => {
+    if (req.method === 'GET' && urlPath === '/health') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          status: 'healthy',
+          service: 'apiwatch-worker',
+          uptime: Math.floor(process.uptime()),
+          timestamp: new Date().toISOString(),
+        })
+      );
+      return;
+    }
+
+    if (req.method === 'GET' && urlPath === '/ready') {
+      const dbResult = await checkDatabaseHealth(db);
+      let redisHealthy = false;
+      let redisError;
+      const activeRedis = options.connection || redisConnection;
+      if (activeRedis && typeof activeRedis.ping === 'function') {
+        try {
+          const pong = await activeRedis.ping();
+          redisHealthy = pong === 'PONG';
+        } catch (err) {
+          redisError = err instanceof Error ? err.message : String(err);
+        }
+      } else if (options.startWorker === false) {
+        redisHealthy = true;
+      } else {
+        redisError = 'Redis connection not initialized';
+      }
+
+      const ready = dbResult.isHealthy && redisHealthy;
+      res.writeHead(ready ? 200 : 503, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          status: ready ? 'ready' : 'unhealthy',
+          checks: {
+            database: { status: dbResult.isHealthy ? 'healthy' : 'unhealthy', ...(dbResult.error ? { error: dbResult.error } : {}) },
+            redis: { status: redisHealthy ? 'healthy' : 'unhealthy', ...(redisError ? { error: redisError } : {}) },
+          },
+          timestamp: new Date().toISOString(),
+        })
+      );
+      return;
+    }
+
+    res.writeHead(404, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Not found' }));
+  });
+}
+
+export async function stopServer(server, options = {}) {
+  if (server && server.listening) {
+    await new Promise((resolve, reject) => {
+      server.close((err) => (err ? reject(err) : resolve()));
+    });
+  }
+  await handleShutdown('STOP', { exit: false, skipDbDisconnect: Boolean(options.db) });
+}
+
+export async function startServer(options = {}) {
+  const parsedEnv = validateEnvOrExit('worker', workerEnvSchema, options.env ?? process.env);
+  const port = options.port ?? parsedEnv.WORKER_PORT ?? 5002;
+  const host = options.host ?? parsedEnv.HOST ?? '0.0.0.0';
+
+  let workerContext = null;
+  if (options.startWorker !== false) {
+    workerContext = await startWorkerService(options);
+  }
+
+  const app = createApp(options);
+  const server = await new Promise((resolve, reject) => {
+    app.listen(port, host, () => resolve(app));
+    app.once('error', reject);
+  });
+
+  const address = server.address();
+  const boundPort = typeof address === 'object' && address ? address.port : port;
+
+  return {
+    app,
+    server,
+    port: boundPort,
+    workerContext,
+    stop: () => stopServer(server, options),
+  };
+}
+
+if (isMainModule(import.meta.url)) {
+  process.on('SIGTERM', () => handleShutdown('SIGTERM'));
+  process.on('SIGINT', () => handleShutdown('SIGINT'));
+
+  startServer().catch((err) => {
     logger.error({ err }, 'Fatal error starting APIWatch Worker');
     process.exit(1);
   });
