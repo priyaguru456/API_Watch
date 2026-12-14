@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Activity, AlertCircle, CheckCircle2, Play, Plus, Trash2, X } from 'lucide-react';
+import { createServiceSchema, updateServiceSchema } from '@apiwatch/shared/schemas';
 import { Button } from '../../../components/ui/Button.jsx';
+import { FormError } from '../../../components/ui/FormError.jsx';
 import { Input } from '../../../components/ui/Input.jsx';
 import { Badge } from '../../../components/ui/Badge.jsx';
 import { servicesApi } from '../../../services/services.api.js';
@@ -28,6 +30,7 @@ export function ServiceFormModal({ isOpen, onClose, onSuccess, initialData = nul
   const [isTesting, setIsTesting] = useState(false);
   const [testResult, setTestResult] = useState(null);
   const [formError, setFormError] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [isSaving, setIsSaving] = useState(false);
 
   if (!isOpen) return null;
@@ -66,33 +69,60 @@ export function ServiceFormModal({ isOpen, onClose, onSuccess, initialData = nul
   const handleSave = async (e) => {
     e.preventDefault();
     setFormError(null);
+    setFieldErrors({});
+
+    const rawPayload = {
+      name: name.trim(),
+      url: url.trim(),
+      method,
+      environment,
+      criticality,
+      interval: Number(interval),
+      timeout: Number(timeout),
+      failureThreshold: Number(failureThreshold),
+      successThreshold: Number(successThreshold),
+      authType,
+      credentials: credentials ? credentials.trim() : undefined,
+      assertions,
+    };
+
+    const schema = initialData?.id ? updateServiceSchema : createServiceSchema;
+    const parsed = schema.safeParse(rawPayload);
+    if (!parsed.success) {
+      const nextFields = {};
+      for (const issue of parsed.error.errors) {
+        const key = issue.path[0];
+        if (key && !nextFields[key]) nextFields[key] = issue.message;
+      }
+      setFieldErrors(nextFields);
+      setFormError({
+        message: parsed.error.errors[0]?.message || 'Please fix the highlighted fields.',
+        details: parsed.error.errors.map((err) => ({
+          field: err.path.join('.'),
+          message: err.message,
+        })),
+      });
+      return;
+    }
+
     setIsSaving(true);
-
     try {
-      const payload = {
-        name: name.trim(),
-        url: url.trim(),
-        method,
-        environment,
-        criticality,
-        interval: Number(interval),
-        timeout: Number(timeout),
-        failureThreshold: Number(failureThreshold),
-        successThreshold: Number(successThreshold),
-        authType,
-        credentials: credentials ? credentials.trim() : undefined,
-        assertions,
-      };
-
       if (initialData?.id) {
-        await servicesApi.update(initialData.id, payload);
+        await servicesApi.update(initialData.id, parsed.data);
       } else {
-        await servicesApi.create(payload);
+        await servicesApi.create(parsed.data);
       }
 
       onSuccess();
     } catch (err) {
-      setFormError(err.message || 'Failed to save service');
+      if (Array.isArray(err?.details)) {
+        const nextFields = {};
+        for (const d of err.details) {
+          if (d.field && !nextFields[d.field]) nextFields[d.field] = d.message;
+        }
+        setFieldErrors(nextFields);
+      }
+      setFormError(err);
     } finally {
       setIsSaving(false);
     }
@@ -135,23 +165,21 @@ export function ServiceFormModal({ isOpen, onClose, onSuccess, initialData = nul
         </div>
 
         {/* Scrollable Form Body */}
-        <form onSubmit={handleSave} className="flex-1 overflow-y-auto p-6 space-y-4">
-          {formError && (
-            <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-red-700 dark:text-red-300 flex items-center space-x-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{formError}</span>
-            </div>
-          )}
+        <form onSubmit={handleSave} className="flex-1 overflow-y-auto p-6 space-y-4" noValidate>
+          <FormError error={formError} />
 
           {/* Service Name & Environment */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2">
               <Input
+                id="service-name"
                 label="Service Name"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Payments Gateway API"
+                error={fieldErrors.name}
+                disabled={isSaving}
               />
             </div>
             <div>
@@ -192,12 +220,15 @@ export function ServiceFormModal({ isOpen, onClose, onSuccess, initialData = nul
             </div>
             <div className="sm:col-span-3">
               <Input
+                id="service-url"
                 label="Target Endpoint URL (SSRF Protected)"
                 required
                 type="url"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 placeholder="https://api.example.com/health"
+                error={fieldErrors.url}
+                disabled={isSaving}
               />
             </div>
           </div>

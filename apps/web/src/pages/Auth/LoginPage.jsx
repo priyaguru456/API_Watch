@@ -1,11 +1,13 @@
 /**
  * Login Page
- * User sign-in form with email and password fields, demo quick-fill, and error messaging.
+ * User sign-in form with shared Zod validation, inline field errors, and redirect support.
  */
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Activity, AlertCircle, ArrowRight, CheckCircle2, Lock, Mail } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Activity, ArrowRight } from 'lucide-react';
+import { loginSchema } from '@apiwatch/shared/schemas';
 import { Button } from '../../components/ui/Button.jsx';
+import { FormError } from '../../components/ui/FormError.jsx';
 import { Input } from '../../components/ui/Input.jsx';
 import { ROUTES } from '../../constants/routes.js';
 import { useAuth } from '../../hooks/useAuth.js';
@@ -13,37 +15,57 @@ import { useAuth } from '../../hooks/useAuth.js';
 export function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
-    setIsSubmitting(true);
+    setFieldErrors({});
 
+    const parsed = loginSchema.safeParse({ email, password });
+    if (!parsed.success) {
+      const nextFields = {};
+      for (const issue of parsed.error.errors) {
+        const key = issue.path[0];
+        if (key && !nextFields[key]) nextFields[key] = issue.message;
+      }
+      setFieldErrors(nextFields);
+      return;
+    }
+
+    setIsSubmitting(true);
     try {
-      await login(email, password);
-      navigate(ROUTES.DASHBOARD);
+      await login(parsed.data.email, parsed.data.password);
+      const rawRedirect = searchParams.get('redirect');
+      const safeRedirect =
+        rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')
+          ? rawRedirect
+          : ROUTES.DASHBOARD;
+      navigate(safeRedirect, { replace: true });
     } catch (err) {
-      setError(err.message || 'Invalid email or password');
+      if (Array.isArray(err?.details)) {
+        const nextFields = {};
+        for (const d of err.details) {
+          if (d.field && !nextFields[d.field]) nextFields[d.field] = d.message;
+        }
+        setFieldErrors(nextFields);
+      }
+      setError(err);
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const handleDemoFill = () => {
-    setEmail('demo@apiwatch.local');
-    setPassword('demo1234');
-    setError(null);
   };
 
   return (
     <div className="space-y-6">
       <div className="text-center">
         <div className="inline-flex p-3 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 mb-3">
-          <Activity className="w-8 h-8" />
+          <Activity className="w-8 h-8" aria-hidden="true" />
         </div>
         <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
           Welcome back
@@ -53,39 +75,32 @@ export function LoginPage() {
         </p>
       </div>
 
-      {error && (
-        <div className="p-3.5 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-red-700 dark:text-red-300 flex items-start space-x-2">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{error}</span>
-        </div>
-      )}
+      <FormError error={error} />
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <Input
-            id="email"
-            label="Email Address"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="engineer@company.com"
-            disabled={isSubmitting}
-          />
-        </div>
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <Input
+          id="email"
+          label="Email Address"
+          type="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="engineer@company.com"
+          error={fieldErrors.email}
+          disabled={isSubmitting}
+        />
 
-        <div>
-          <Input
-            id="password"
-            label="Password"
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-            disabled={isSubmitting}
-          />
-        </div>
+        <Input
+          id="password"
+          label="Password"
+          type="password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="••••••••"
+          error={fieldErrors.password}
+          disabled={isSubmitting}
+        />
 
         <Button
           type="submit"
@@ -97,22 +112,11 @@ export function LoginPage() {
             'Signing In...'
           ) : (
             <>
-              Sign In <ArrowRight className="w-4 h-4 ml-1.5" />
+              Sign In <ArrowRight className="w-4 h-4 ml-1.5" aria-hidden="true" />
             </>
           )}
         </Button>
       </form>
-
-      {/* Demo Credentials Quick Button */}
-      <div className="pt-2 border-t border-slate-200 dark:border-slate-800 text-center">
-        <button
-          type="button"
-          onClick={handleDemoFill}
-          className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center"
-        >
-          <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Use 1-Click Demo Credentials
-        </button>
-      </div>
 
       <p className="text-center text-xs text-slate-500">
         Don&apos;t have an account?{' '}

@@ -1,11 +1,13 @@
 /**
  * Register Page
- * User account & organization registration form.
+ * User account & organization registration form with shared Zod validation and inline field errors.
  */
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Activity, AlertCircle, ArrowRight } from 'lucide-react';
+import { Activity, ArrowRight } from 'lucide-react';
+import { registerSchema } from '@apiwatch/shared/schemas';
 import { Button } from '../../components/ui/Button.jsx';
+import { FormError } from '../../components/ui/FormError.jsx';
 import { Input } from '../../components/ui/Input.jsx';
 import { ROUTES } from '../../constants/routes.js';
 import { useAuth } from '../../hooks/useAuth.js';
@@ -15,6 +17,7 @@ export function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [organizationName, setOrganizationName] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { register } = useAuth();
@@ -23,18 +26,39 @@ export function RegisterPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
-    setIsSubmitting(true);
+    setFieldErrors({});
 
+    const payload = {
+      name: name.trim() || undefined,
+      email,
+      password,
+      organizationName: organizationName.trim() || `${name.trim() || 'Engineering'}'s Org`,
+    };
+
+    const parsed = registerSchema.safeParse(payload);
+    if (!parsed.success) {
+      const nextFields = {};
+      for (const issue of parsed.error.errors) {
+        const key = issue.path[0];
+        if (key && !nextFields[key]) nextFields[key] = issue.message;
+      }
+      setFieldErrors(nextFields);
+      return;
+    }
+
+    setIsSubmitting(true);
     try {
-      await register({
-        name,
-        email,
-        password,
-        organizationName: organizationName || `${name || 'Engineering'}'s Org`,
-      });
-      navigate(ROUTES.DASHBOARD);
+      await register(parsed.data);
+      navigate(ROUTES.DASHBOARD, { replace: true });
     } catch (err) {
-      setError(err.message || 'Registration failed. Please check your details.');
+      if (Array.isArray(err?.details)) {
+        const nextFields = {};
+        for (const d of err.details) {
+          if (d.field && !nextFields[d.field]) nextFields[d.field] = d.message;
+        }
+        setFieldErrors(nextFields);
+      }
+      setError(err);
     } finally {
       setIsSubmitting(false);
     }
@@ -44,7 +68,7 @@ export function RegisterPage() {
     <div className="space-y-6">
       <div className="text-center">
         <div className="inline-flex p-3 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 mb-3">
-          <Activity className="w-8 h-8" />
+          <Activity className="w-8 h-8" aria-hidden="true" />
         </div>
         <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
           Create your account
@@ -54,14 +78,9 @@ export function RegisterPage() {
         </p>
       </div>
 
-      {error && (
-        <div className="p-3.5 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-red-700 dark:text-red-300 flex items-start space-x-2">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{error}</span>
-        </div>
-      )}
+      <FormError error={error} />
 
-      <form onSubmit={handleSubmit} className="space-y-3.5">
+      <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
         <Input
           id="name"
           label="Your Name"
@@ -69,6 +88,7 @@ export function RegisterPage() {
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Jane Doe"
+          error={fieldErrors.name}
           disabled={isSubmitting}
         />
         <Input
@@ -78,6 +98,7 @@ export function RegisterPage() {
           value={organizationName}
           onChange={(e) => setOrganizationName(e.target.value)}
           placeholder="Acme Observability"
+          error={fieldErrors.organizationName}
           disabled={isSubmitting}
         />
         <Input
@@ -88,6 +109,7 @@ export function RegisterPage() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="jane@company.com"
+          error={fieldErrors.email}
           disabled={isSubmitting}
         />
         <Input
@@ -98,6 +120,7 @@ export function RegisterPage() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="••••••••"
+          error={fieldErrors.password}
           disabled={isSubmitting}
         />
 
@@ -111,7 +134,7 @@ export function RegisterPage() {
             'Creating Workspace...'
           ) : (
             <>
-              Get Started <ArrowRight className="w-4 h-4 ml-1.5" />
+              Get Started <ArrowRight className="w-4 h-4 ml-1.5" aria-hidden="true" />
             </>
           )}
         </Button>

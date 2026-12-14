@@ -14,6 +14,8 @@ import { postmortemsApi } from '../../services/postmortems.api.js';
 import { insightsApi } from '../../services/insights.api.js';
 import { Badge } from '../../components/ui/Badge.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { EmptyState } from '../../components/ui/EmptyState.jsx';
+import { ErrorState } from '../../components/ui/ErrorState.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 
 export function PostmortemsPage() {
@@ -24,6 +26,8 @@ export function PostmortemsPage() {
   const {
     data: pmData,
     isLoading,
+    isError: pmError,
+    error: pmErrObj,
     refetch,
   } = useQuery({
     queryKey: ['postmortems', statusFilter],
@@ -167,17 +171,22 @@ export function PostmortemsPage() {
           <Skeleton className="h-20 w-full" />
           <Skeleton className="h-20 w-full" />
         </div>
+      ) : pmError ? (
+        <ErrorState title="Failed to load postmortems" error={pmErrObj} onRetry={refetch} />
       ) : postmortems.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-10 text-center space-y-2">
-          <FileText className="h-8 w-8 text-slate-400 mx-auto" />
-          <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
-            No postmortems found yet.
-          </p>
-          <p className="text-xs text-slate-500">
-            Open any SEV1/SEV2 incident and click &ldquo;Create Postmortem&rdquo; to assemble a
-            timeline automatically.
-          </p>
-        </div>
+        <EmptyState
+          icon={FileText}
+          title="No postmortems found yet"
+          description='Open any SEV1/SEV2 incident and click "Create Postmortem" to assemble a timeline automatically.'
+          action={
+            <Link
+              to="/incidents"
+              className="inline-flex items-center px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white transition-colors"
+            >
+              View Incidents
+            </Link>
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 gap-3">
           {postmortems.map((pm) => {

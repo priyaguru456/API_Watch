@@ -16,8 +16,11 @@ import {
 import statusPageApi from '../../services/status-page.api.js';
 import { Button } from '../../components/ui/Button.jsx';
 import { Badge } from '../../components/ui/Badge.jsx';
+import { EmptyState } from '../../components/ui/EmptyState.jsx';
+import { ErrorState } from '../../components/ui/ErrorState.jsx';
 import { Input } from '../../components/ui/Input.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
+import { Skeleton } from '../../components/ui/Skeleton.jsx';
 
 export function StatusPagesPage() {
   const queryClient = useQueryClient();
@@ -31,7 +34,13 @@ export function StatusPagesPage() {
   const [password, setPassword] = useState('');
   const [customDomain, setCustomDomain] = useState('');
 
-  const { data: statusPagesData, isLoading } = useQuery({
+  const {
+    data: statusPagesData,
+    isLoading,
+    isError: pagesError,
+    error: pagesErrObj,
+    refetch: refetchPages,
+  } = useQuery({
     queryKey: ['status-pages'],
     queryFn: () => statusPageApi.listStatusPages(),
   });
@@ -102,17 +111,28 @@ export function StatusPagesPage() {
 
       {/* Pages List */}
       {isLoading ? (
-        <div className="p-8 text-center text-slate-500">Loading status pages...</div>
-      ) : pages.length === 0 ? (
-        <div className="p-12 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900">
-          <Radio className="w-10 h-10 mx-auto text-slate-400 mb-3" />
-          <h3 className="font-semibold text-slate-800 dark:text-slate-200">No Status Pages Yet</h3>
-          <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-4">
-            Publish an external status page to keep customers informed during incidents and
-            scheduled maintenance.
-          </p>
-          <Button onClick={() => setIsCreateModalOpen(true)}>Create Your First Status Page</Button>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Skeleton className="h-40 w-full rounded-2xl" />
+          <Skeleton className="h-40 w-full rounded-2xl" />
+          <Skeleton className="h-40 w-full rounded-2xl" />
         </div>
+      ) : pagesError ? (
+        <ErrorState
+          title="Failed to load status pages"
+          error={pagesErrObj}
+          onRetry={refetchPages}
+        />
+      ) : pages.length === 0 ? (
+        <EmptyState
+          icon={Radio}
+          title="No Status Pages Yet"
+          description="Publish an external status page to keep customers informed during incidents and scheduled maintenance."
+          action={
+            <Button onClick={() => setIsCreateModalOpen(true)}>
+              Create Your First Status Page
+            </Button>
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {pages.map((page) => {

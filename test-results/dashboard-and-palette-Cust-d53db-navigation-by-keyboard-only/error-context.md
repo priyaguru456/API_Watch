@@ -7,7 +7,7 @@
 # Test info
 
 - Name: dashboard-and-palette.spec.js >> Custom Dashboards & Keyboard Navigation >> command palette navigation by keyboard only
-- Location: tests\e2e\dashboard-and-palette.spec.js:186:3
+- Location: tests\e2e\dashboard-and-palette.spec.js:265:3
 
 # Error details
 

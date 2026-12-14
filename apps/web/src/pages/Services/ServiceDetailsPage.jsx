@@ -24,7 +24,9 @@ import {
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { Badge } from '../../components/ui/Badge.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
 import { useService, useServiceChecks } from '../../hooks/useServices.js';
 import { useDeployments } from '../../hooks/useDeployments.js';
 import {
@@ -52,9 +54,12 @@ export function ServiceDetailsPage() {
   const { data: deploymentsResp } = useDeployments({ serviceId, limit: 10 });
   const serviceDeployments = deploymentsResp?.data || [];
 
+  const toast = useToast();
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
   const [testResult, setTestResult] = useState(null);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const service = serviceData?.service || serviceData;
   const checks = checksData?.checks || [];
@@ -109,10 +114,19 @@ export function ServiceDetailsPage() {
     }
   };
 
-  const handleDelete = async () => {
-    if (window.confirm(`Delete service "${service?.name}"?`)) {
+  const handleDelete = () => {
+    setIsDeleteOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    setIsDeleting(true);
+    try {
       await servicesApi.delete(serviceId);
+      toast.success('Service deleted.');
       navigate(ROUTES.SERVICES);
+    } catch (err) {
+      toast.error(err?.message || 'Failed to delete service', { requestId: err?.requestId });
+      setIsDeleting(false);
     }
   };
 
@@ -414,6 +428,16 @@ export function ServiceDetailsPage() {
           setIsEditOpen(false);
           refetchService();
         }}
+      />
+
+      <ConfirmDialog
+        isOpen={isDeleteOpen}
+        title="Delete Service"
+        description={`Delete service "${service?.name || ''}"? This action cannot be undone.`}
+        confirmLabel="Delete Service"
+        isPending={isDeleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setIsDeleteOpen(false)}
       />
     </div>
   );

@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { Badge } from '../../components/ui/Badge.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { EmptyState } from '../../components/ui/EmptyState.jsx';
+import { ErrorState } from '../../components/ui/ErrorState.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import {
   useDeployments,
@@ -77,6 +79,8 @@ export function DeploymentsPage() {
   const {
     data: deploymentsData,
     isLoading,
+    isError: deploymentsError,
+    error: deploymentsErrObj,
     refetch: refetchDeployments,
   } = useDeployments(queryParams);
   const { data: doraData, refetch: refetchDora } = useDoraMetrics({
@@ -341,11 +345,28 @@ export function DeploymentsPage() {
         <div className="space-y-3">
           {isLoading ? (
             <Skeleton className="h-48 w-full" />
+          ) : deploymentsError ? (
+            <ErrorState
+              title="Failed to load deployments"
+              error={deploymentsErrObj}
+              onRetry={refetchDeployments}
+            />
           ) : deployments.length === 0 ? (
-            <div className="p-8 text-center rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm text-slate-500">
-              No deployments recorded yet. Use the &ldquo;Record Deployment&rdquo; button or
-              configure a CI/CD webhook.
-            </div>
+            <EmptyState
+              icon={GitCommit}
+              title="No deployments recorded yet"
+              description="Record a deployment manually or configure a CI/CD webhook to track release impact."
+              action={
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setShowNewForm(true)}
+                >
+                  Record Deployment
+                </Button>
+              }
+            />
           ) : (
             deployments.map((dep) => (
               <Link

@@ -23,13 +23,17 @@ import {
 } from 'lucide-react';
 import { Badge } from '../../components/ui/Badge.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx';
 import { EmptyState } from '../../components/ui/EmptyState.jsx';
+import { ErrorState } from '../../components/ui/ErrorState.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
 import { useServices } from '../../hooks/useServices.js';
 import { servicesApi } from '../../services/services.api.js';
 import { ServiceFormModal } from './components/ServiceFormModal.jsx';
 
 export function ServicesPage() {
+  const toast = useToast();
   const { data: servicesData, isLoading, error, refetch } = useServices();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -39,6 +43,8 @@ export function ServicesPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingService, setEditingService] = useState(null);
   const [bulkActionLoading, setBulkActionLoading] = useState(false);
+  const [deleteTargetId, setDeleteTargetId] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const services = useMemo(() => {
     return servicesData?.services || (Array.isArray(servicesData) ? servicesData : []);
@@ -110,10 +116,22 @@ export function ServicesPage() {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (window.confirm('Are you sure you want to delete this monitored service?')) {
-      await servicesApi.delete(id);
+  const handleDelete = (id) => {
+    setDeleteTargetId(id);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTargetId) return;
+    setIsDeleting(true);
+    try {
+      await servicesApi.delete(deleteTargetId);
+      toast.success('Monitored service deleted.');
+      setDeleteTargetId(null);
       refetch();
+    } catch (err) {
+      toast.error(err?.message || 'Failed to delete service', { requestId: err?.requestId });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -451,6 +469,16 @@ export function ServicesPage() {
           setIsFormOpen(false);
           refetch();
         }}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteTargetId)}
+        title="Delete Monitored Service"
+        description="Are you sure you want to delete this monitored service? Check history and associated rules will be removed."
+        confirmLabel="Delete Service"
+        isPending={isDeleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTargetId(null)}
       />
     </div>
   );

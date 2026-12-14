@@ -12,19 +12,29 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { workflowsApi } from '../../services/workflows.api.js';
+import { useToast } from '../../context/ToastContext.jsx';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx';
+import { EmptyState } from '../../components/ui/EmptyState.jsx';
+import { ErrorState } from '../../components/ui/ErrorState.jsx';
+import { Skeleton } from '../../components/ui/Skeleton.jsx';
 
 export function WorkflowsPage() {
   const [workflows, setWorkflows] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const [runningId, setRunningId] = useState(null);
+  const [deleteId, setDeleteId] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const toast = useToast();
 
   const fetchWorkflows = async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const res = await workflowsApi.getWorkflows();
       setWorkflows(res.workflows || []);
     } catch (err) {
-      console.error(err);
+      setLoadError(err);
     } finally {
       setLoading(false);
     }
@@ -38,26 +48,33 @@ export function WorkflowsPage() {
     setRunningId(id);
     try {
       const outcome = await workflowsApi.runWorkflow(id);
-      alert(
-        outcome.success
-          ? 'Workflow run succeeded!'
-          : `Workflow run failed at step ${outcome.failingStep}: ${outcome.errorMessage}`
-      );
+      if (outcome.success) {
+        toast.success('Workflow run succeeded!');
+      } else {
+        toast.warning(
+          `Workflow run failed at step ${outcome.failingStep}: ${outcome.errorMessage}`
+        );
+      }
       fetchWorkflows();
     } catch (err) {
-      alert(`Run error: ${err.message}`);
+      toast.error(err?.message || 'Workflow run failed', { requestId: err?.requestId });
     } finally {
       setRunningId(null);
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this workflow?')) return;
+  const handleConfirmDelete = async () => {
+    if (!deleteId) return;
+    setIsDeleting(true);
     try {
-      await workflowsApi.deleteWorkflow(id);
+      await workflowsApi.deleteWorkflow(deleteId);
+      toast.success('Workflow deleted.');
+      setDeleteId(null);
       fetchWorkflows();
     } catch (err) {
-      alert(`Delete failed: ${err.message}`);
+      toast.error(err?.message || 'Failed to delete workflow', { requestId: err?.requestId });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -89,25 +106,27 @@ export function WorkflowsPage() {
 
       {/* Workflows List */}
       {loading ? (
-        <div className="p-8 text-center text-xs text-slate-500">Loading workflows...</div>
-      ) : workflows.length === 0 ? (
-        <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
-          <Layers className="h-10 w-10 text-slate-300 dark:text-slate-700 mx-auto" />
-          <h3 className="font-semibold text-sm text-slate-700 dark:text-slate-300">
-            No workflows configured
-          </h3>
-          <p className="text-xs text-slate-400 max-w-sm mx-auto">
-            Create an ordered HTTP workflow to simulate checkouts, login authentication flows, or
-            service dependency chains.
-          </p>
-          <Link
-            to="/workflows/builder"
-            className="inline-flex items-center space-x-1.5 px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Create Workflow</span>
-          </Link>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Skeleton className="h-44 w-full rounded-2xl" />
+          <Skeleton className="h-44 w-full rounded-2xl" />
         </div>
+      ) : loadError ? (
+        <ErrorState title="Failed to load workflows" error={loadError} onRetry={fetchWorkflows} />
+      ) : workflows.length === 0 ? (
+        <EmptyState
+          icon={Layers}
+          title="No workflows configured"
+          description="Create an ordered HTTP workflow to simulate checkouts, login authentication flows, or service dependency chains."
+          action={
+            <Link
+              to="/workflows/builder"
+              className="inline-flex items-center space-x-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Create Workflow</span>
+            </Link>
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {workflows.map((wf) => {
@@ -167,8 +186,10 @@ export function WorkflowsPage() {
                       <Play className={`h-4 w-4 ${runningId === wf.id ? 'animate-spin' : ''}`} />
                     </button>
                     <button
-                      onClick={() => handleDelete(wf.id)}
+                      type="button"
+                      onClick={() => setDeleteId(wf.id)}
                       disabled={wf.managedBy === 'CODE'}
+                      aria-label={`Delete workflow ${wf.name}`}
                       className="p-1.5 hover:bg-rose-50 text-rose-600 rounded-lg transition disabled:opacity-40 disabled:cursor-not-allowed"
                       title={
                         wf.managedBy === 'CODE'
@@ -185,6 +206,20 @@ export function WorkflowsPage() {
           })}
         </div>
       )}
+
+      {loadError && !loading && (
+        <ErrorState title="Failed to load workflows" error={loadError} onRetry={fetchWorkflows} />
+      )}
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteId)}
+        title="Delete Workflow"
+        description="Are you sure you want to delete this multi-step workflow? This action cannot be undone."
+        confirmLabel="Delete Workflow"
+        isPending={isDeleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteId(null)}
+      />
     </div>
   );
 }

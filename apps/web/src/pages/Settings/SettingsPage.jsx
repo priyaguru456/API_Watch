@@ -19,18 +19,29 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { z } from 'zod';
 import { Badge } from '../../components/ui/Badge.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx';
+import { EmptyState } from '../../components/ui/EmptyState.jsx';
+import { ErrorState } from '../../components/ui/ErrorState.jsx';
+import { FormError } from '../../components/ui/FormError.jsx';
 import { Input } from '../../components/ui/Input.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
-import { EmptyState } from '../../components/ui/EmptyState.jsx';
 import { apiClient } from '../../services/api.js';
 import { useOrg } from '../../context/OrgContext.jsx';
 import { usePreferences } from '../../context/PreferencesContext.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
+
+const inviteSchema = z.object({
+  email: z.string().trim().email('Please enter a valid email address'),
+  role: z.enum(['ADMIN', 'ENGINEER', 'VIEWER']),
+});
 
 export function SettingsPage() {
   const { currentOrg } = useOrg();
   const { preferences, updatePreferences } = usePreferences();
+  const toast = useToast();
   const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'team'); // team | preferences
   useEffect(() => {
@@ -40,12 +51,18 @@ export function SettingsPage() {
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState('ENGINEER');
+  const [inviteError, setInviteError] = useState(null);
+  const [isInviting, setIsInviting] = useState(false);
   const [inviteSuccessMsg, setInviteSuccessMsg] = useState(null);
+  const [memberToRemove, setMemberToRemove] = useState(null);
+  const [isRemoving, setIsRemoving] = useState(false);
 
   // Members query
   const {
     data: membersData,
     isLoading: membersLoading,
+    isError: membersError,
+    error: membersErrObj,
     refetch: refetchMembers,
   } = useQuery({
     queryKey: ['org-members', currentOrg?.id],
@@ -57,36 +74,65 @@ export function SettingsPage() {
 
   const handleInvite = async (e) => {
     e.preventDefault();
-    if (!inviteEmail.trim()) return;
-    try {
-      await apiClient.post('/orgs/invites', {
-        email: inviteEmail.trim(),
-        role: inviteRole,
+    setInviteError(null);
+    const parsed = inviteSchema.safeParse({ email: inviteEmail, role: inviteRole });
+    if (!parsed.success) {
+      setInviteError({
+        message: parsed.error.errors[0]?.message || 'Invalid invitation input',
+        details: parsed.error.errors.map((err) => ({
+          field: err.path.join('.'),
+          message: err.message,
+        })),
       });
-      setInviteSuccessMsg(`Invitation dispatched to ${inviteEmail}!`);
+      return;
+    }
+
+    setIsInviting(true);
+    try {
+      await apiClient.post('/orgs/invites', parsed.data);
+      const msg = `Invitation dispatched to ${parsed.data.email}!`;
+      setInviteSuccessMsg(msg);
+      toast.success(msg);
       setIsInviteOpen(false);
       setInviteEmail('');
       refetchMembers();
       setTimeout(() => setInviteSuccessMsg(null), 5000);
     } catch (err) {
-      console.error('[SettingsPage] Failed to send organization invite:', err);
-      setInviteSuccessMsg(`Failed to send invitation: ${err?.message || 'Unknown error'}`);
+      setInviteError(err);
+      toast.error(err?.message || 'Failed to send organization invite', {
+        requestId: err?.requestId,
+      });
+    } finally {
+      setIsInviting(false);
     }
   };
 
   const handleRoleChange = async (memberId, newRole) => {
     try {
       await apiClient.patch(`/orgs/members/${memberId}`, { role: newRole });
+      toast.success('Member role updated.');
       refetchMembers();
     } catch (err) {
-      console.error('[SettingsPage] Failed to update member role:', err);
+      toast.error(err?.message || 'Failed to update member role', {
+        requestId: err?.requestId,
+      });
     }
   };
 
-  const handleRemoveMember = async (memberId) => {
-    if (window.confirm('Remove this member from the organization?')) {
-      await apiClient.delete(`/orgs/members/${memberId}`);
+  const handleConfirmRemoveMember = async () => {
+    if (!memberToRemove) return;
+    setIsRemoving(true);
+    try {
+      await apiClient.delete(`/orgs/members/${memberToRemove.id}`);
+      toast.success('Member removed from organization.');
+      setMemberToRemove(null);
       refetchMembers();
+    } catch (err) {
+      toast.error(err?.message || 'Failed to remove member', {
+        requestId: err?.requestId,
+      });
+    } finally {
+      setIsRemoving(false);
     }
   };
 
@@ -256,22 +302,32 @@ export function SettingsPage() {
                 <Skeleton className="h-10 w-full" />
                 <Skeleton className="h-10 w-full" />
               </div>
+            ) : membersError ? (
+              <div className="p-4">
+                <ErrorState
+                  title="Failed to load organization members"
+                  error={membersErrObj}
+                  onRetry={refetchMembers}
+                />
+              </div>
             ) : members.length === 0 ? (
-              <div className="p-6 divide-y divide-slate-100 dark:divide-slate-800">
-                <div className="py-3 flex items-center justify-between text-xs">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-8 h-8 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center text-xs">
-                      O
-                    </div>
-                    <div>
-                      <p className="font-bold text-slate-900 dark:text-slate-100">
-                        Workspace Owner
-                      </p>
-                      <p className="text-slate-400 text-[11px]">owner@apiwatch.local</p>
-                    </div>
-                  </div>
-                  <Badge variant="success">OWNER</Badge>
-                </div>
+              <div className="p-4">
+                <EmptyState
+                  icon={Users}
+                  title="No team members found"
+                  description="Invite engineers or viewers to collaborate in this workspace."
+                  action={
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      onClick={() => setIsInviteOpen(true)}
+                    >
+                      <UserPlus className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                      Invite Member
+                    </Button>
+                  }
+                />
               </div>
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -308,7 +364,9 @@ export function SettingsPage() {
 
                       {m.role !== 'OWNER' && (
                         <button
-                          onClick={() => handleRemoveMember(m.id)}
+                          type="button"
+                          onClick={() => setMemberToRemove(m)}
+                          aria-label={`Remove ${m.user?.name || m.user?.email || 'member'}`}
                           className="p-1.5 text-slate-400 hover:text-red-600"
                           title="Remove member"
                         >
@@ -332,28 +390,43 @@ export function SettingsPage() {
               <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100 flex items-center">
                 <UserPlus className="w-4 h-4 mr-2 text-indigo-600" /> Invite Team Member
               </h3>
-              <button onClick={() => setIsInviteOpen(false)}>
+              <button
+                type="button"
+                aria-label="Close invite modal"
+                onClick={() => {
+                  setInviteError(null);
+                  setIsInviteOpen(false);
+                }}
+              >
                 <X className="w-4 h-4 text-slate-400" />
               </button>
             </div>
 
-            <form onSubmit={handleInvite} className="space-y-3 text-xs">
+            <form onSubmit={handleInvite} className="space-y-3 text-xs" noValidate>
+              <FormError error={inviteError} />
               <Input
+                id="invite-email"
                 label="Email Address"
                 type="email"
                 required
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
                 placeholder="developer@company.com"
+                disabled={isInviting}
               />
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label
+                  htmlFor="invite-role"
+                  className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1"
+                >
                   Assigned RBAC Role
                 </label>
                 <select
+                  id="invite-role"
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value)}
+                  disabled={isInviting}
                   className="w-full px-3 py-2 border rounded-lg text-sm bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700"
                 >
                   <option value="ADMIN">ADMIN - Full administrative control</option>
@@ -367,18 +440,37 @@ export function SettingsPage() {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  onClick={() => setIsInviteOpen(false)}
+                  disabled={isInviting}
+                  onClick={() => {
+                    setInviteError(null);
+                    setIsInviteOpen(false);
+                  }}
                 >
                   Cancel
                 </Button>
-                <Button type="submit" variant="primary" size="sm" disabled={!inviteEmail.trim()}>
-                  Send Invitation
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="sm"
+                  disabled={!inviteEmail.trim() || isInviting}
+                >
+                  {isInviting ? 'Sending...' : 'Send Invitation'}
                 </Button>
               </div>
             </form>
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(memberToRemove)}
+        title="Remove Team Member"
+        description={`Remove ${memberToRemove?.user?.email || 'this member'} from the organization? They will lose access immediately.`}
+        confirmLabel="Remove Member"
+        isPending={isRemoving}
+        onConfirm={handleConfirmRemoveMember}
+        onCancel={() => setMemberToRemove(null)}
+      />
     </div>
   );
 }

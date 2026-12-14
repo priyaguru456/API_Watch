@@ -19,21 +19,29 @@ import {
 } from 'lucide-react';
 import { Badge } from '../../components/ui/Badge.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx';
+import { ErrorState } from '../../components/ui/ErrorState.jsx';
 import { Input } from '../../components/ui/Input.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import { EmptyState } from '../../components/ui/EmptyState.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
 import { alertingApi } from '../../services/alerting.api.js';
 
 export function AlertingPage() {
+  const toast = useToast();
   const [activeTab, setActiveTab] = useState('channels'); // channels | rules
   const [isChannelModalOpen, setIsChannelModalOpen] = useState(false);
   const [isRuleModalOpen, setIsRuleModalOpen] = useState(false);
   const [testNotificationMsg, setTestNotificationMsg] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null); // { type: 'channel' | 'rule', id }
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Channels state
   const {
     data: channelsData,
     isLoading: channelsLoading,
+    isError: channelsError,
+    error: channelsErrObj,
     refetch: refetchChannels,
   } = useQuery({
     queryKey: ['alert-channels'],
@@ -112,17 +120,32 @@ export function AlertingPage() {
     }
   };
 
-  const handleDeleteChannel = async (id) => {
-    if (window.confirm('Delete this alert notification channel?')) {
-      await alertingApi.deleteChannel(id);
-      refetchChannels();
-    }
+  const handleDeleteChannel = (id) => {
+    setDeleteTarget({ type: 'channel', id });
   };
 
-  const handleDeleteRule = async (id) => {
-    if (window.confirm('Delete this alert rule?')) {
-      await alertingApi.deleteRule(id);
-      refetchRules();
+  const handleDeleteRule = (id) => {
+    setDeleteTarget({ type: 'rule', id });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
+    try {
+      if (deleteTarget.type === 'channel') {
+        await alertingApi.deleteChannel(deleteTarget.id);
+        toast.success('Notification channel deleted.');
+        refetchChannels();
+      } else {
+        await alertingApi.deleteRule(deleteTarget.id);
+        toast.success('Alert rule deleted.');
+        refetchRules();
+      }
+      setDeleteTarget(null);
+    } catch (err) {
+      toast.error(err?.message || 'Delete failed', { requestId: err?.requestId });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -193,6 +216,14 @@ export function AlertingPage() {
             <div className="p-8 space-y-3">
               <Skeleton className="h-10 w-full" />
               <Skeleton className="h-10 w-full" />
+            </div>
+          ) : channelsError ? (
+            <div className="p-4">
+              <ErrorState
+                title="Failed to load alert channels"
+                error={channelsErrObj}
+                onRetry={refetchChannels}
+              />
             </div>
           ) : channels.length === 0 ? (
             <EmptyState
@@ -468,6 +499,20 @@ export function AlertingPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteTarget)}
+        title={deleteTarget?.type === 'channel' ? 'Delete Alert Channel' : 'Delete Alert Rule'}
+        description={
+          deleteTarget?.type === 'channel'
+            ? 'Delete this alert notification channel? Active rules referencing it will stop delivering.'
+            : 'Delete this alert rule? You will no longer receive alerts for its conditions.'
+        }
+        confirmLabel="Delete"
+        isPending={isDeleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

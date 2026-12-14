@@ -1,9 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowDown, ArrowLeft, ArrowUp, History, Play, Plus, Save, Trash2 } from 'lucide-react';
+import { z } from 'zod';
 import { automationsApi } from '../../services/automations.api.js';
 import { ROUTES } from '../../constants/routes.js';
+import { useToast } from '../../context/ToastContext.jsx';
+import { useUnsavedChanges } from '../../hooks/useUnsavedChanges.js';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx';
+import { FormError } from '../../components/ui/FormError.jsx';
 import { ConditionAstBuilder } from './ConditionAstBuilder.jsx';
+
+const automationFormSchema = z.object({
+  name: z.string().trim().min(1, 'Automation name is required'),
+  actions: z.array(z.any()).min(1, 'At least one action is required'),
+});
 
 const DEFAULT_ACTION = {
   id: '',
@@ -39,7 +49,10 @@ export function AutomationBuilderPage() {
   const [executions, setExecutions] = useState([]);
   const [dryRunResults, setDryRunResults] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);
+  const [isDirty, setIsDirty] = useState(false);
+  const toast = useToast();
+  const blocker = useUnsavedChanges(isDirty);
 
   useEffect(() => {
     automationsApi
@@ -48,9 +61,12 @@ export function AutomationBuilderPage() {
         if (res.data) setCatalog(res.data);
       })
       .catch((err) => {
-        console.error('[AutomationBuilderPage] Failed to load automations catalog:', err);
+        setError(err);
+        toast.error(err?.message || 'Failed to load automations catalog', {
+          requestId: err?.requestId,
+        });
       });
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     if (!automationId) return;
@@ -69,9 +85,10 @@ export function AutomationBuilderPage() {
         setDryRun(Boolean(auto.dryRun));
         setVersions(auto.versions || []);
         setExecutions(auto.executions || []);
+        setIsDirty(false);
       })
       .catch((err) => {
-        setError(err.response?.data?.error?.message || err.message);
+        setError(err);
       });
   }, [automationId]);
 
@@ -80,11 +97,23 @@ export function AutomationBuilderPage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    setError(null);
+    const parsed = automationFormSchema.safeParse({ name, actions });
+    if (!parsed.success) {
+      setError({
+        message: parsed.error.errors[0]?.message || 'Please fix the validation errors',
+        details: parsed.error.errors.map((err) => ({
+          field: err.path.join('.'),
+          message: err.message,
+        })),
+      });
+      return;
+    }
+
     setSaving(true);
-    setError('');
     try {
       const payload = {
-        name,
+        name: parsed.data.name,
         description,
         trigger: { type: triggerType, config: triggerConfig },
         conditions,
@@ -98,14 +127,18 @@ export function AutomationBuilderPage() {
           const verRes = await automationsApi.getVersions(automationId);
           setVersions(verRes.data?.versions || []);
         }
+        setIsDirty(false);
+        toast.success('Automation updated.');
       } else {
         const res = await automationsApi.create(payload);
+        setIsDirty(false);
+        toast.success('Automation created.');
         if (res.data?.automation?.id) {
           navigate(`/automations/${res.data.automation.id}`);
         }
       }
     } catch (err) {
-      setError(err.response?.data?.error?.message || err.message || 'Failed to save automation');
+      setError(err);
     } finally {
       setSaving(false);
     }
@@ -179,11 +212,16 @@ export function AutomationBuilderPage() {
         )}
       </div>
 
-      {error && (
-        <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-sm text-rose-700 dark:text-rose-300">
-          {error}
-        </div>
-      )}
+      <FormError error={error} />
+      <ConfirmDialog
+        isOpen={blocker.state === 'blocked'}
+        title="Unsaved Automation Changes"
+        description="You have unsaved changes in this automation. Leave without saving?"
+        confirmLabel="Discard Changes"
+        cancelLabel="Stay"
+        onConfirm={() => blocker.proceed?.()}
+        onCancel={() => blocker.reset?.()}
+      />
 
       {isEditing && (
         <div className="flex space-x-1 border-b border-slate-200 dark:border-slate-800">
@@ -221,7 +259,10 @@ export function AutomationBuilderPage() {
                   type="text"
                   required
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setIsDirty(true);
+                  }}
                   placeholder="e.g. Payment Failure SEV1 Escalation"
                   className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
                 />
