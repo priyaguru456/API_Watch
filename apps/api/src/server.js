@@ -46,6 +46,11 @@ export async function startServer(options = {}) {
     s.once('error', reject);
   });
 
+  // Bound request/header/keep-alive timeouts against slow-loris and hanging sockets
+  server.requestTimeout = options.requestTimeout ?? 30_000;
+  server.headersTimeout = options.headersTimeout ?? 15_000;
+  server.keepAliveTimeout = options.keepAliveTimeout ?? 5_000;
+
   const address = server.address();
   const boundPort = typeof address === 'object' && address ? address.port : port;
 

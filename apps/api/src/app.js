@@ -87,10 +87,37 @@ export function createApp(options = {}) {
   );
 
   // Security headers & CORS
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          baseUri: ["'self'"],
+          fontSrc: ["'self'", 'https:', 'data:'],
+          formAction: ["'self'"],
+          frameAncestors: ["'none'"],
+          imgSrc: ["'self'", 'data:'],
+          objectSrc: ["'none'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", 'https:', "'unsafe-inline'"],
+          upgradeInsecureRequests: env.NODE_ENV === 'production' ? [] : null,
+        },
+      },
+    })
+  );
+
+  const corsOrigins = String(env.CORS_ORIGIN || 'http://localhost:5173')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+
   app.use(
     cors({
-      origin: env.CORS_ORIGIN || 'http://localhost:5173',
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, true);
+        if (corsOrigins.includes(origin)) return callback(null, true);
+        return callback(null, false);
+      },
       credentials: true, // enable httpOnly cookies across origins
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: [
@@ -365,6 +392,28 @@ export function createApp(options = {}) {
   // Public REST API v1 (OpenAPI 3.1, scopes, cursor pagination, Idempotency-Key, ETags, RFC 7807)
   const v1Router = createV1Router(options);
   app.use('/v1', v1Router);
+
+  // Full OpenAPI 3.1 specification & interactive docs generated from routes + Zod schemas
+  let cachedFullSpec = null;
+  app.get('/openapi.json', async (_req, res, next) => {
+    try {
+      if (!cachedFullSpec) {
+        const { buildFullOpenApiSpec } = await import('./openapi/spec.js');
+        cachedFullSpec = buildFullOpenApiSpec(app);
+      }
+      res.status(200).json(cachedFullSpec);
+    } catch (err) {
+      next(err);
+    }
+  });
+  app.get('/docs', async (_req, res, next) => {
+    try {
+      const { renderOpenApiDocsHtml } = await import('./openapi/spec.js');
+      res.type('text/html; charset=utf-8').status(200).send(renderOpenApiDocsHtml('/openapi.json'));
+    } catch (err) {
+      next(err);
+    }
+  });
 
   // 404 Handler
   app.use((req, _res, next) => {

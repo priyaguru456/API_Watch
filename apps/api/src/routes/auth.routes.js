@@ -31,13 +31,21 @@ import {
 } from '../utils/tokens.js';
 import { generateTotpSecret, generateTotpUri, verifyTotpCode } from '../utils/totp.js';
 import { recordAuditLog } from '../utils/audit.js';
-import { loginRateLimiter } from '../middleware/rate-limiter.js';
+import {
+  AuthEndpointRateLimiter,
+  authEndpointRateLimiter,
+  loginRateLimiter,
+} from '../middleware/rate-limiter.js';
 import { csrfProtection } from '../middleware/csrf.js';
 import { createRequireAuthMiddleware } from '../middleware/auth.js';
 import { normalizeClientIp, validatePasswordPolicy } from '../utils/security-policy.js';
 import { UserPrivacyService } from '../services/user-privacy.service.js';
 
-export function createAuthRouter({ db = prisma } = {}) {
+export function createAuthRouter({
+  db = prisma,
+  authLimiter: customAuthLimiter,
+  authRateLimitMax,
+} = {}) {
   const router = Router();
   const requireAuth = createRequireAuthMiddleware({ db });
   const userPrivacyService = new UserPrivacyService({ db });
@@ -102,11 +110,19 @@ export function createAuthRouter({ db = prisma } = {}) {
     return `${base}-${crypto.randomBytes(3).toString('hex')}`;
   }
 
+  const authLimiter =
+    customAuthLimiter ||
+    (authRateLimitMax
+      ? new AuthEndpointRateLimiter({ maxAttempts: authRateLimitMax }).middleware()
+      : process.env.NODE_ENV === 'test'
+        ? new AuthEndpointRateLimiter({ maxAttempts: 100 }).middleware()
+        : authEndpointRateLimiter.middleware());
+
   /**
    * POST /register
    * Registers a new tenant and owner user, argon2id password hashing, issues initial tokens.
    */
-  router.post('/register', async (req, res, next) => {
+  router.post('/register', authLimiter, async (req, res, next) => {
     try {
       const data = registerSchema.parse(req.body);
       validatePasswordPolicy(data.password);
@@ -373,7 +389,7 @@ export function createAuthRouter({ db = prisma } = {}) {
    * POST /2fa/verify
    * Verifies TOTP 2FA challenge code during login.
    */
-  router.post('/2fa/verify', async (req, res, next) => {
+  router.post('/2fa/verify', authLimiter, async (req, res, next) => {
     try {
       const data = totpVerifySchema.parse(req.body);
 
@@ -610,7 +626,7 @@ export function createAuthRouter({ db = prisma } = {}) {
    * POST /verify-email/request
    * Generates email verification token.
    */
-  router.post('/verify-email/request', async (req, res, next) => {
+  router.post('/verify-email/request', authLimiter, async (req, res, next) => {
     try {
       const data = emailVerifyRequestSchema.parse(req.body);
       const email = data.email || req.user?.email;
@@ -710,7 +726,7 @@ export function createAuthRouter({ db = prisma } = {}) {
    * POST /password-reset/request
    * Requests a password reset token.
    */
-  router.post('/password-reset/request', async (req, res, next) => {
+  router.post('/password-reset/request', authLimiter, async (req, res, next) => {
     try {
       const data = passwordResetRequestSchema.parse(req.body);
 
@@ -758,7 +774,7 @@ export function createAuthRouter({ db = prisma } = {}) {
    * POST /password-reset/confirm
    * Confirms password reset token and sets new argon2id password.
    */
-  router.post('/password-reset/confirm', async (req, res, next) => {
+  router.post('/password-reset/confirm', authLimiter, async (req, res, next) => {
     try {
       const data = passwordResetConfirmSchema.parse(req.body);
 
