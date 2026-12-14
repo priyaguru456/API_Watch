@@ -1,11 +1,13 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export const sharedResolveAlias = {
   '@apiwatch/db': path.resolve(__dirname, 'packages/db/src/index.js'),
+  '@apiwatch/shared/schemas': path.resolve(__dirname, 'packages/shared/src/schemas.js'),
   '@apiwatch/shared': path.resolve(__dirname, 'packages/shared/src/index.js'),
   '@apiwatch/vault': path.resolve(__dirname, 'packages/vault/src/index.js'),
   '@apiwatch/ssrf-guard': path.resolve(__dirname, 'packages/ssrf-guard/src/index.js'),
@@ -13,6 +15,7 @@ export const sharedResolveAlias = {
 };
 
 export default defineConfig({
+  plugins: [react()],
   resolve: {
     alias: sharedResolveAlias,
   },
@@ -21,9 +24,9 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     include: [
-      'packages/**/*.{test,spec}.{js,mjs,cjs,ts}',
-      'apps/**/*.{test,spec}.{js,mjs,cjs,ts}',
-      'tests/**/*.{test,spec}.{js,mjs,cjs,ts}',
+      'packages/**/*.{test,spec}.{js,jsx,mjs,cjs,ts}',
+      'apps/**/*.{test,spec}.{js,jsx,mjs,cjs,ts}',
+      'tests/**/*.{test,spec}.{js,jsx,mjs,cjs,ts}',
     ],
     exclude: [
       '**/node_modules/**',
