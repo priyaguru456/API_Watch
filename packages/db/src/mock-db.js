@@ -7665,6 +7665,7 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           'aiTokens',
           'apiCalls',
           'reportGenerations',
+          'browserRuns',
         ];
         if (existing) {
           const next = { ...existing, updatedAt: new Date() };
@@ -7689,6 +7690,7 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           aiTokens: BigInt(create.aiTokens ?? 0),
           apiCalls: BigInt(create.apiCalls ?? 0),
           reportGenerations: BigInt(create.reportGenerations ?? 0),
+          browserRuns: BigInt(create.browserRuns ?? 0),
           createdAt: new Date(),
           updatedAt: new Date(),
         };

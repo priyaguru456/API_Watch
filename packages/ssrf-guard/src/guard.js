@@ -641,3 +641,66 @@ export async function safeTlsInspect(targetUrlOrHost, port = 443, options = {}) 
     });
   });
 }
+
+/**
+ * Posts a JSON payload to the internal isolated browser-probe service.
+ * Only intended for configured internal probe endpoints (never user-supplied URLs).
+ *
+ * @param {string} probeUrl
+ * @param {object} payload
+ * @param {{ token?: string, timeoutMs?: number }} [options]
+ * @returns {Promise<{ status: number, body: any }>}
+ */
+export async function postToInternalProbe(probeUrl, payload, options = {}) {
+  const parsed = new URL(probeUrl);
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new SsrfError(`Invalid internal probe protocol: ${parsed.protocol}`);
+  }
+  const timeoutMs = Math.max(5000, Number(options.timeoutMs || 65_000));
+  const jsonBody = JSON.stringify(payload);
+  const transport = parsed.protocol === 'https:' ? https : http;
+
+  return new Promise((resolve, reject) => {
+    const req = transport.request(
+      {
+        hostname: parsed.hostname,
+        port: parsed.port || (parsed.protocol === 'https:' ? 443 : 80),
+        path: `${parsed.pathname}${parsed.search}`,
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(jsonBody),
+          ...(options.token ? { 'x-browser-probe-token': options.token } : {}),
+        },
+        timeout: timeoutMs,
+      },
+      (res) => {
+        const chunks = [];
+        let total = 0;
+        res.on('data', (chunk) => {
+          total += chunk.length;
+          if (total <= 60 * 1024 * 1024) {
+            chunks.push(chunk);
+          }
+        });
+        res.on('end', () => {
+          const text = Buffer.concat(chunks).toString('utf8');
+          let parsedBody = text;
+          try {
+            parsedBody = JSON.parse(text);
+          } catch {
+            // keep text
+          }
+          resolve({ status: res.statusCode || 500, body: parsedBody });
+        });
+      }
+    );
+
+    req.on('timeout', () => {
+      req.destroy(new Error(`Browser probe request timed out after ${timeoutMs}ms`));
+    });
+    req.on('error', reject);
+    req.write(jsonBody);
+    req.end();
+  });
+}

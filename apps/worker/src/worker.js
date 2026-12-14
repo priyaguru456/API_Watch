@@ -7,6 +7,7 @@ import { logger } from './logger.js';
 import { processServiceCheck } from './service-processor.js';
 import { processMonitorCheck } from './processor.js';
 import { executeWorkflow } from './workflows/workflow-engine.js';
+import { executeBrowserMonitorRun } from './browser/browser-processor.js';
 import { DeadLetterQueueManager, DLQ_QUEUE_NAME } from './dlq.js';
 import { WorkerHeartbeat } from './heartbeat.js';
 
@@ -73,15 +74,29 @@ export function createCheckWorker(options = {}) {
         }
       }
       const jobStart = process.hrtime.bigint();
-      const jobType = job.data?.workflowId
-        ? 'workflow'
-        : job.data?.serviceId
-          ? 'service_check'
-          : 'monitor_check';
+      const jobType = job.data?.browserMonitorId
+        ? 'browser_monitor'
+        : job.data?.workflowId
+          ? 'workflow'
+          : job.data?.serviceId
+            ? 'service_check'
+            : 'monitor_check';
       let success = false;
       try {
         let result;
-        if (job.data?.workflowId) {
+        if (job.data?.browserMonitorId) {
+          const browserMonitor = await db.browserMonitor.findUnique({
+            where: { id: job.data.browserMonitorId },
+          });
+          if (browserMonitor) {
+            result = await executeBrowserMonitorRun(browserMonitor, {
+              db,
+              vault,
+              redis: connection,
+              region: job.data?.region || region,
+            });
+          }
+        } else if (job.data?.workflowId) {
           const workflow = await db.workflow.findUnique({ where: { id: job.data.workflowId } });
           if (workflow) {
             result = await executeWorkflow(workflow, {
@@ -95,8 +110,53 @@ export function createCheckWorker(options = {}) {
             db,
             vault,
             dlq,
+            alertQueue: options.alertQueue,
             region: job.data?.region || region,
           });
+          if (
+            result?.serviceStatus &&
+            job.data?.organizationId &&
+            typeof connection?.publish === 'function'
+          ) {
+            const orgId = job.data.organizationId;
+            const channel = `apiwatch:events:${orgId}`;
+            const publishEvent = (type, data) =>
+              connection
+                .publish(
+                  channel,
+                  JSON.stringify({
+                    type,
+                    organizationId: orgId,
+                    data,
+                    timestamp: new Date().toISOString(),
+                  })
+                )
+                .catch((pubErr) => {
+                  logger.debug(
+                    { err: pubErr?.message, type },
+                    'Failed to publish worker SSE event'
+                  );
+                });
+
+            await publishEvent('service:status', {
+              serviceId: job.data.serviceId,
+              status: result.serviceStatus,
+              isSuccess: result.isSuccess,
+              statusCode: result.statusCode,
+              responseTimeMs: result.responseTimeMs,
+            });
+            if (result.action === 'opened' && result.incident) {
+              await publishEvent('incident:created', {
+                incident: result.incident,
+                serviceId: job.data.serviceId,
+              });
+            } else if (result.action === 'resolved' && result.incident) {
+              await publishEvent('incident:resolved', {
+                incident: result.incident,
+                serviceId: job.data.serviceId,
+              });
+            }
+          }
         } else {
           result = await processMonitorCheck(job);
         }

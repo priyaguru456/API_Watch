@@ -7,6 +7,7 @@ export {
   safeDnsResolve,
   safeTcpConnect,
   safeTlsInspect,
+  postToInternalProbe,
   SsrfError,
   setSsrfBlockListener,
 } from './guard.js';

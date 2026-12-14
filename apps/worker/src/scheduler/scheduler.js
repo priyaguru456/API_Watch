@@ -228,6 +228,63 @@ export class ServiceScheduler {
         }
       }
 
+      // Check due synthetic browser monitors
+      if (this.db.browserMonitor && typeof this.db.browserMonitor.findMany === 'function') {
+        const activeBrowserMonitors = await this.db.browserMonitor.findMany({
+          where: {
+            status: { notIn: ['PAUSED'] },
+          },
+          take: 10000,
+        });
+
+        for (const bm of activeBrowserMonitors) {
+          const intervalMs = (bm.interval || 300) * 1000;
+          const lastRunMs = bm.lastRunAt ? new Date(bm.lastRunAt).getTime() : 0;
+          const isDue = lastRunMs === 0 || currentTime - lastRunMs >= intervalMs;
+
+          if (!isDue) {
+            skipped++;
+            continue;
+          }
+
+          const bucket = ServiceScheduler.getBucket(bm.interval || 300, currentTime);
+          const jobId = `bm:${bm.id}:${bucket}`;
+          const targetRegions =
+            Array.isArray(bm.regions) && bm.regions.length > 0 ? bm.regions : ['us-east-1'];
+
+          for (const reg of targetRegions) {
+            const regionalJobId = targetRegions.length > 1 ? `${jobId}:${reg}` : jobId;
+            if (this.enqueuedJobIds.has(regionalJobId)) {
+              skipped++;
+              continue;
+            }
+
+            const targetQueue = (this.regionalQueues && this.regionalQueues[reg]) || this.queue;
+            try {
+              await targetQueue.add(
+                'browser-check',
+                {
+                  browserMonitorId: bm.id,
+                  organizationId: bm.organizationId,
+                  bucket,
+                  region: reg,
+                  scheduledAt: new Date(currentTime).toISOString(),
+                },
+                {
+                  jobId: regionalJobId,
+                  removeOnComplete: 1000,
+                  removeOnFail: 5000,
+                }
+              );
+              this.enqueuedJobIds.add(regionalJobId);
+              enqueued++;
+            } catch {
+              skipped++;
+            }
+          }
+        }
+      }
+
       if (metrics) {
         metrics.schedulerLagSeconds.set(maxLagSeconds);
         metrics.schedulerTickDurationSeconds.observe(
