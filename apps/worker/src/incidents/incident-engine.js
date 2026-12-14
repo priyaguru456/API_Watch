@@ -6,6 +6,13 @@ import {
   rankProbableOrigins,
   normalizeServiceStatus,
   correlateIncidentWithDeployments,
+  calculateIncidentSeverity,
+  createInitialIncidentState,
+  reduceIncidentState,
+  findFailingHardDependency,
+  evaluateCorrelationPolicy,
+  computeCustomerImpact,
+  DEFAULT_TOP_TIER_CUSTOMERS,
 } from '@apiwatch/shared';
 
 const SEVERITY_ORDER = ['SEV4', 'SEV3', 'SEV2', 'SEV1'];
@@ -18,50 +25,7 @@ function escalateSeverity(sev) {
   return sev;
 }
 
-/**
- * Maps service criticality and affected regional/dependency scope into standard SEV1 - SEV4.
- *
- * @param {'CRITICAL'|'HIGH'|'MEDIUM'|'LOW'} criticality
- * @param {object} [scope]
- * @param {number} [scope.regionsFailing] Number of failing regions
- * @param {number} [scope.totalRegions] Total configured regions
- * @param {number} [scope.impactCount] Number of upstream impacted services
- * @param {number} [scope.impactedCriticalCount] Number of impacted CRITICAL services
- * @returns {'SEV1'|'SEV2'|'SEV3'|'SEV4'}
- */
-export function calculateIncidentSeverity(criticality, scope = {}) {
-  const {
-    regionsFailing = 1,
-    totalRegions = 1,
-    impactCount = 0,
-    impactedCriticalCount = 0,
-  } = scope;
-  const isGlobalMultiRegionOutage = totalRegions > 1 && regionsFailing >= 2;
-
-  let base;
-  switch (criticality) {
-    case 'CRITICAL':
-      base = isGlobalMultiRegionOutage ? 'SEV1' : 'SEV2';
-      break;
-    case 'HIGH':
-      base = isGlobalMultiRegionOutage ? 'SEV2' : 'SEV3';
-      break;
-    case 'MEDIUM':
-      base = 'SEV3';
-      break;
-    case 'LOW':
-    default:
-      base = 'SEV4';
-      break;
-  }
-
-  // Escalate severity if blast radius impacts a CRITICAL service or >= 5 upstream services
-  if (impactedCriticalCount >= 1 || impactCount >= 5) {
-    base = escalateSeverity(base);
-  }
-
-  return base;
-}
+export { calculateIncidentSeverity };
 
 /**
  * IncidentEngine: Manages service health state transitions, multi-region quorum evaluation,
@@ -74,36 +38,30 @@ export class IncidentEngine {
    * @param {any} [options.escalationEngine] EscalationEngine instance
    * @param {any} [options.alertQueue] BullMQ alert notifications queue
    */
-  constructor({ db, escalationEngine = null, alertQueue = null }) {
+  constructor({ db, escalationEngine = null, alertQueue = null, clock = null }) {
     this.db = db;
     this.escalationEngine = escalationEngine;
     this.alertQueue = alertQueue;
+    this.clock = clock || (() => new Date());
   }
 
   /**
-   * Evaluates multi-region quorum for a service check.
-   * If service has quorumCount > 1, verifies whether failing regions meet or exceed quorum.
+   * Loads recent regional check results for multi-region quorum evaluation.
    *
    * @param {object} service
-   * @param {boolean} isCurrentSuccess
-   * @param {string} currentRegion
-   * @returns {Promise<{ quorumMet: boolean, failingRegions: string[] }>}
+   * @param {number} nowMs
+   * @returns {Promise<Record<string, { isSuccess: boolean, checkedAt: number }>>}
    */
-  async evaluateMultiRegionQuorum(service, isCurrentSuccess, currentRegion) {
+  async loadRecentRegionalResults(service, nowMs) {
     const quorumCount = service.quorumCount || 1;
     const configuredRegions = service.regions || ['us-east-1'];
 
-    // If only 1 region or quorumCount <= 1, single check result dictates outcome
     if (configuredRegions.length <= 1 || quorumCount <= 1) {
-      return {
-        quorumMet: !isCurrentSuccess,
-        failingRegions: !isCurrentSuccess ? [currentRegion] : [],
-      };
+      return {};
     }
 
-    // Query recent check results across regions within last check interval window
     const recentWindowMs = Math.max((service.interval || 60) * 2000, 120000);
-    const windowStart = new Date(Date.now() - recentWindowMs);
+    const windowStart = new Date(nowMs - recentWindowMs);
 
     const recentResults = await this.db.checkResult.findMany({
       where: {
@@ -114,33 +72,62 @@ export class IncidentEngine {
       take: 20,
     });
 
-    const failingRegionSet = new Set();
-    if (!isCurrentSuccess) {
-      failingRegionSet.add(currentRegion);
-    }
-
-    // Keep track of latest result per region
-    const latestPerRegion = new Map();
-    latestPerRegion.set(currentRegion, isCurrentSuccess);
-
+    const latestPerRegion = {};
     for (const res of recentResults) {
-      if (!latestPerRegion.has(res.region)) {
-        latestPerRegion.set(res.region, res.isSuccess);
-        if (!res.isSuccess) {
-          failingRegionSet.add(res.region);
-        }
+      const reg = res.region || 'us-east-1';
+      if (!latestPerRegion[reg]) {
+        latestPerRegion[reg] = {
+          isSuccess: Boolean(res.isSuccess),
+          checkedAt: res.checkedAt ? new Date(res.checkedAt).getTime() : nowMs,
+        };
       }
     }
 
-    const quorumMet = failingRegionSet.size >= quorumCount;
+    return latestPerRegion;
+  }
+
+  /**
+   * Evaluates multi-region quorum for a service check.
+   * Kept for backwards compatibility; delegates to the pure reducer quorum logic.
+   *
+   * @param {object} service
+   * @param {boolean} isCurrentSuccess
+   * @param {string} currentRegion
+   * @returns {Promise<{ quorumMet: boolean, failingRegions: string[] }>}
+   */
+  async evaluateMultiRegionQuorum(service, isCurrentSuccess, currentRegion) {
+    const nowMs = this.clock().getTime();
+    const recentRegionalResults = await this.loadRecentRegionalResults(service, nowMs);
+    const { decisions, newState } = reduceIncidentState(
+      createInitialIncidentState({
+        ...service,
+        status: 'OPERATIONAL',
+        consecutiveFailures: 0,
+        consecutiveSuccesses: 0,
+        recentRegionalResults,
+      }),
+      { isSuccess: isCurrentSuccess, region: currentRegion, checkedAt: new Date(nowMs) },
+      { ...service, failureThreshold: 1, successThreshold: 1 },
+      () => new Date(nowMs)
+    );
+    const checkDecision = decisions.find((d) => d.type === 'CHECK_FAILED');
+    if (checkDecision) {
+      return {
+        quorumMet: checkDecision.quorumMet,
+        failingRegions: checkDecision.failingRegions,
+      };
+    }
     return {
-      quorumMet,
-      failingRegions: Array.from(failingRegionSet),
+      quorumMet: false,
+      failingRegions: Object.entries(newState.recentRegionalResults)
+        .filter(([, v]) => !v.isSuccess)
+        .map(([k]) => k),
     };
   }
 
   /**
-   * Updates service health metrics and drives incident lifecycle after a check result.
+   * Updates service health metrics and drives incident lifecycle after a check result
+   * using the pure deterministic `reduceIncidentState` reducer.
    *
    * @param {object} service
    * @param {object} checkResult
@@ -151,62 +138,81 @@ export class IncidentEngine {
       return { serviceStatus: 'PAUSED', incident: null, action: 'none' };
     }
 
+    const nowDate = checkResult.checkedAt ? new Date(checkResult.checkedAt) : this.clock();
+    const nowMs = nowDate.getTime();
+
+    const [recentRegionalResults, existingIncident] = await Promise.all([
+      this.loadRecentRegionalResults(service, nowMs),
+      this.db.incident.findFirst({
+        where: {
+          serviceId: service.id,
+          status: {
+            notIn: ['RESOLVED'],
+          },
+        },
+      }),
+    ]);
+
+    const state = createInitialIncidentState({
+      status: service.status || 'OPERATIONAL',
+      consecutiveFailures: service.consecutiveFailures || 0,
+      consecutiveSuccesses: service.consecutiveSuccesses || 0,
+      activeIncident: existingIncident || null,
+      recentRegionalResults,
+    });
+
+    const config = {
+      serviceId: service.id,
+      serviceName: service.name,
+      environment: service.environment,
+      criticality: service.criticality,
+      team: service.team,
+      interval: service.interval || 60,
+      regions: service.regions || ['us-east-1'],
+      failureThreshold: service.failureThreshold || 3,
+      successThreshold: service.successThreshold || 2,
+      quorumCount: service.quorumCount || 1,
+    };
+
+    const { newState, decisions } = reduceIncidentState(state, checkResult, config, () => nowDate);
+
+    const newStatus = newState.status;
+    const consecutiveFailures = newState.consecutiveFailures;
+    const consecutiveSuccesses = newState.consecutiveSuccesses;
     const isSuccess = Boolean(checkResult.isSuccess);
-    const region = checkResult.region || 'us-east-1';
 
-    // 1. Multi-region quorum evaluation
-    const { quorumMet, failingRegions } = await this.evaluateMultiRegionQuorum(
-      service,
-      isSuccess,
-      region
-    );
-
-    let consecutiveFailures = service.consecutiveFailures || 0;
-    let consecutiveSuccesses = service.consecutiveSuccesses || 0;
-
-    let newStatus = service.status || 'OPERATIONAL';
     let incident = null;
     let action = 'none';
+    let decision = null;
 
-    const failureThreshold = service.failureThreshold || 3;
-    const successThreshold = service.successThreshold || 2;
+    const openedDecision = decisions.find((d) => d.type === 'INCIDENT_OPENED');
+    const dedupDecision = decisions.find((d) => d.type === 'INCIDENT_DEDUPLICATED');
+    const resolvedDecision = decisions.find((d) => d.type === 'INCIDENT_RESOLVED');
 
-    if (!isSuccess) {
-      consecutiveFailures += 1;
-      consecutiveSuccesses = 0;
-
-      // Determine degraded vs down based on failure threshold and quorum
-      if (consecutiveFailures >= failureThreshold && quorumMet) {
-        newStatus = 'DOWN';
-      } else {
-        newStatus = 'DEGRADED';
-      }
-
-      // Check if failure threshold reached -> Open or Deduplicate Incident
-      if (consecutiveFailures >= failureThreshold && quorumMet) {
-        const incidentResult = await this.handleOutageDetected(service, checkResult, {
-          failingRegions,
-        });
-        incident = incidentResult.incident;
-        action = incidentResult.action;
-      }
-    } else {
-      consecutiveSuccesses += 1;
-      consecutiveFailures = 0;
-
-      // Hysteresis: Only return to OPERATIONAL after M consecutive successes
-      if (consecutiveSuccesses >= successThreshold) {
-        newStatus = 'OPERATIONAL';
-
-        // Check if an ongoing incident needs auto-resolution
-        const resolutionResult = await this.handleRecoveryDetected(service, checkResult);
-        if (resolutionResult.resolved) {
-          incident = resolutionResult.incident;
-          action = 'resolved';
-        }
-      } else if (newStatus === 'DOWN') {
-        // Recovering, but hasn't reached M consecutive successes yet
-        newStatus = 'DEGRADED';
+    if (dedupDecision && existingIncident) {
+      const incidentResult = await this.handleOutageDetected(service, checkResult, {
+        failingRegions: dedupDecision.failingRegions,
+        existingIncident,
+      });
+      incident = incidentResult.incident;
+      action = incidentResult.action;
+    } else if (openedDecision) {
+      const incidentResult = await this.handleOutageDetected(service, checkResult, {
+        failingRegions: openedDecision.failingRegions,
+        existingIncident: null,
+        reducerIncident: openedDecision.incident,
+      });
+      incident = incidentResult.incident;
+      action = incidentResult.action;
+      decision = incidentResult.decision || null;
+    } else if (resolvedDecision && existingIncident) {
+      const resolutionResult = await this.handleRecoveryDetected(service, checkResult, {
+        existingIncident,
+        resolvedAt: nowDate,
+      });
+      if (resolutionResult.resolved) {
+        incident = resolutionResult.incident;
+        action = 'resolved';
       }
     }
 
@@ -220,7 +226,7 @@ export class IncidentEngine {
           status: newStatus,
           consecutiveFailures,
           consecutiveSuccesses,
-          lastCheckedAt: new Date(),
+          lastCheckedAt: nowDate,
         },
       });
       if (!isSuccess && consecutiveFailures >= 1) {
@@ -267,6 +273,7 @@ export class IncidentEngine {
       serviceStatus: newStatus,
       incident,
       action,
+      decision,
     };
   }
 
@@ -333,16 +340,27 @@ export class IncidentEngine {
   /**
    * Handles outage detection with incident deduplication and grouping.
    */
-  async handleOutageDetected(service, checkResult, { failingRegions = [] } = {}) {
+  async handleOutageDetected(
+    service,
+    checkResult,
+    {
+      failingRegions = [],
+      existingIncident: passedExisting = undefined,
+      reducerIncident = null,
+    } = {}
+  ) {
     // Deduplication check: Is there already an active (unresolved) incident for this service?
-    const existingIncident = await this.db.incident.findFirst({
-      where: {
-        serviceId: service.id,
-        status: {
-          notIn: ['RESOLVED'],
-        },
-      },
-    });
+    const existingIncident =
+      passedExisting !== undefined
+        ? passedExisting
+        : await this.db.incident.findFirst({
+            where: {
+              serviceId: service.id,
+              status: {
+                notIn: ['RESOLVED'],
+              },
+            },
+          });
 
     if (existingIncident) {
       // DEDUPLICATION: Do not spawn a new incident; record event in ongoing timeline
@@ -364,46 +382,290 @@ export class IncidentEngine {
       return { incident: existingIncident, action: 'deduplicated' };
     }
 
-    // Compute dependency blast radius & probable origin for incident impact
+    const now = this.clock ? this.clock() : new Date();
+
+    // Load org settings, graph, open incidents, and customer mappings for correlation & impact
+    const org = this.db.organization?.findUnique
+      ? await this.db.organization.findUnique({ where: { id: service.organizationId } })
+      : null;
+
+    const orgSettings = {
+      correlationMode: org?.correlationMode || 'SUPPRESS',
+      correlationWindowMinutes: org?.correlationWindowMinutes ?? 30,
+      allowSuppressCriticalSev1: Boolean(org?.allowSuppressCriticalSev1),
+      downstreamEscalationMinutes: org?.downstreamEscalationMinutes ?? 15,
+      raiseSeverityForTopTierCustomers: Boolean(org?.raiseSeverityForTopTierCustomers),
+      topTierCustomerTiers: org?.topTierCustomerTiers || DEFAULT_TOP_TIER_CUSTOMERS,
+    };
+
+    const [orgServices, orgDependencies, openIncidents, customerServices] = await Promise.all([
+      this.db.service.findMany({ where: { organizationId: service.organizationId } }),
+      this.db.serviceDependency
+        ? this.db.serviceDependency.findMany({ where: { organizationId: service.organizationId } })
+        : Promise.resolve([]),
+      this.db.incident.findMany({
+        where: {
+          organizationId: service.organizationId,
+          status: { notIn: ['RESOLVED'] },
+        },
+      }),
+      this.db.customerService
+        ? this.db.customerService.findMany({
+            where: { organizationId: service.organizationId },
+            include: { customer: true, service: true },
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const normalizedServices = (orgServices.length > 0 ? orgServices : [service]).map((s) =>
+      s.id === service.id ? { ...s, status: 'DOWN' } : s
+    );
+
+    // Compute dependency blast radius, customer impact & probable origin
     let impactedServices = [];
     let impactCount = 0;
     let impactedCriticalCount = 0;
+    let impactScore = 0;
+    let affectedCustomers = [];
+    let affectedCustomerCount = 0;
+    let topTierAffected = false;
     let probableOriginId = null;
     let probableOriginReason = null;
 
-    if (this.db.serviceDependency) {
-      try {
-        const [orgServices, orgDependencies] = await Promise.all([
-          this.db.service.findMany({ where: { organizationId: service.organizationId } }),
-          this.db.serviceDependency.findMany({ where: { organizationId: service.organizationId } }),
-        ]);
-        const normalizedServices = orgServices.map((s) =>
-          s.id === service.id ? { ...s, status: 'DOWN' } : s
-        );
-        const blast = computeBlastRadius(service.id, normalizedServices, orgDependencies || []);
-        impactedServices = blast.impacted;
-        impactCount = blast.totalImpacted;
-        impactedCriticalCount = blast.impacted.filter((i) => i.criticality === 'CRITICAL').length;
+    try {
+      const impact = computeCustomerImpact({
+        rootServiceId: service.id,
+        services: normalizedServices,
+        dependencies: orgDependencies || [],
+        customerServices: customerServices || [],
+        topTierCustomerTiers: orgSettings.topTierCustomerTiers,
+      });
+      impactedServices = impact.impactedServices;
+      impactCount = impact.impactCount;
+      impactedCriticalCount = impactedServices.filter((i) => i.criticality === 'CRITICAL').length;
+      impactScore = impact.impactScore;
+      affectedCustomers = impact.affectedCustomers;
+      affectedCustomerCount = impact.affectedCustomerCount;
+      topTierAffected = impact.topTierAffected;
 
-        const origin = rankProbableOrigins(normalizedServices, orgDependencies || []);
+      if (orgDependencies && orgDependencies.length > 0) {
+        const origin = rankProbableOrigins(normalizedServices, orgDependencies);
         probableOriginId = origin.probableOrigin?.serviceId || null;
         probableOriginReason = origin.probableOrigin || null;
-      } catch (err) {
-        logger.error({ err, serviceId: service.id }, 'Failed to compute incident blast radius');
       }
+    } catch (err) {
+      logger.error({ err, serviceId: service.id }, 'Failed to compute incident blast radius');
     }
 
-    // No active incident exists: Open new incident
-    const severity = calculateIncidentSeverity(service.criticality, {
+    let severity = calculateIncidentSeverity(service.criticality, {
       regionsFailing: failingRegions.length,
       totalRegions: (service.regions || []).length,
       impactCount,
       impactedCriticalCount,
     });
 
+    if (orgSettings.raiseSeverityForTopTierCustomers && topTierAffected) {
+      severity = escalateSeverity(severity);
+    }
+
+    // Correlation check: Does a HARD dependency already have an open incident within the time window?
+    const hardMatch = findFailingHardDependency({
+      failingServiceId: service.id,
+      services: normalizedServices,
+      dependencies: orgDependencies || [],
+      openIncidents: openIncidents || [],
+      correlationWindowMinutes: orgSettings.correlationWindowMinutes,
+      now,
+    });
+
+    const policyResult = evaluateCorrelationPolicy({
+      failingService: service,
+      calculatedSeverity: severity,
+      match: hardMatch,
+      orgSettings,
+      now,
+    });
+
+    if (policyResult.action === 'SUPPRESS' || policyResult.action === 'GROUP') {
+      const upstreamInc = policyResult.upstreamIncident;
+      const existingImpacted = Array.isArray(upstreamInc.impactedServices)
+        ? upstreamInc.impactedServices
+        : [];
+      const additionalImpacted = [
+        ...existingImpacted,
+        {
+          serviceId: service.id,
+          name: service.name,
+          criticality: service.criticality || 'MEDIUM',
+          depth: policyResult.path ? Math.max(1, policyResult.path.length - 1) : 1,
+          strength: 'HARD',
+          path: [...(policyResult.path || [service.id, upstreamInc.serviceId])].reverse(),
+        },
+      ];
+
+      const upstreamImpact = computeCustomerImpact({
+        rootServiceId: upstreamInc.serviceId,
+        services: normalizedServices,
+        dependencies: orgDependencies || [],
+        customerServices: customerServices || [],
+        additionalImpactedServices: additionalImpacted,
+        topTierCustomerTiers: orgSettings.topTierCustomerTiers,
+      });
+
+      const existingDecisions = Array.isArray(upstreamInc.correlationDecisions)
+        ? upstreamInc.correlationDecisions
+        : [];
+      const newDecision = {
+        serviceId: service.id,
+        serviceName: service.name,
+        upstreamServiceId: policyResult.upstreamService.id,
+        upstreamServiceName: policyResult.upstreamService.name,
+        upstreamIncidentId: upstreamInc.id,
+        decision: policyResult.decision,
+        mode: policyResult.mode,
+        path: policyResult.pathNames || [],
+        timestamp: now.toISOString(),
+      };
+
+      const existingSuppressed = Array.isArray(upstreamInc.suppressedServices)
+        ? [...upstreamInc.suppressedServices]
+        : [];
+      const supIdx = existingSuppressed.findIndex((s) => s.serviceId === service.id);
+      if (supIdx >= 0) {
+        existingSuppressed[supIdx] = {
+          ...existingSuppressed[supIdx],
+          lastFailedAt: now.toISOString(),
+        };
+      } else {
+        existingSuppressed.push({
+          serviceId: service.id,
+          serviceName: service.name,
+          firstSuppressedAt: now.toISOString(),
+          lastFailedAt: now.toISOString(),
+          escalatedAt: null,
+        });
+      }
+
+      const nextSeverity =
+        orgSettings.raiseSeverityForTopTierCustomers &&
+        upstreamImpact.topTierAffected &&
+        upstreamInc.severity !== 'SEV1'
+          ? escalateSeverity(upstreamInc.severity)
+          : upstreamInc.severity;
+
+      const updatedUpstream = await this.db.incident.update({
+        where: { id: upstreamInc.id },
+        data: {
+          severity: nextSeverity,
+          impactedServices: upstreamImpact.impactedServices,
+          impactCount: upstreamImpact.impactCount,
+          impactScore: upstreamImpact.impactScore,
+          affectedCustomers: upstreamImpact.affectedCustomers,
+          affectedCustomerCount: upstreamImpact.affectedCustomerCount,
+          suppressedAlertCount: (upstreamInc.suppressedAlertCount || 0) + 1,
+          correlationDecisions: [...existingDecisions, newDecision],
+          suppressedServices: existingSuppressed,
+        },
+      });
+
+      await this.syncCustomerImpacts(updatedUpstream, upstreamImpact.affectedCustomers);
+
+      await this.db.incidentEvent.create({
+        data: {
+          organizationId: service.organizationId,
+          incidentId: upstreamInc.id,
+          type: 'CORRELATION_SUPPRESSED',
+          description: policyResult.decision,
+          metadata: newDecision,
+        },
+      });
+
+      logger.info(
+        {
+          suppressedServiceId: service.id,
+          upstreamIncidentId: upstreamInc.id,
+          decision: policyResult.decision,
+        },
+        `🔇 Suppressed alert for ${service.name}: ${policyResult.decision}`
+      );
+
+      return {
+        incident: updatedUpstream,
+        action: policyResult.action === 'GROUP' ? 'grouped' : 'suppressed',
+        decision: policyResult.decision,
+      };
+    }
+
+    if (policyResult.action === 'ESCALATE_DOWNSTREAM') {
+      const upstreamInc = policyResult.upstreamIncident;
+      const existingSuppressed = Array.isArray(upstreamInc.suppressedServices)
+        ? upstreamInc.suppressedServices.map((s) =>
+            s.serviceId === service.id ? { ...s, escalatedAt: now.toISOString() } : s
+          )
+        : [];
+      const existingDecisions = Array.isArray(upstreamInc.correlationDecisions)
+        ? upstreamInc.correlationDecisions
+        : [];
+      const escDecision = {
+        serviceId: service.id,
+        serviceName: service.name,
+        upstreamServiceId: policyResult.upstreamService.id,
+        upstreamServiceName: policyResult.upstreamService.name,
+        upstreamIncidentId: upstreamInc.id,
+        decision: policyResult.decision,
+        safetyValve: policyResult.safetyValve,
+        timestamp: now.toISOString(),
+      };
+
+      await this.db.incident.update({
+        where: { id: upstreamInc.id },
+        data: {
+          suppressedServices: existingSuppressed,
+          correlationDecisions: [...existingDecisions, escDecision],
+        },
+      });
+
+      await this.db.incidentEvent.create({
+        data: {
+          organizationId: service.organizationId,
+          incidentId: upstreamInc.id,
+          type: 'CORRELATION_ESCALATED',
+          description: policyResult.decision,
+          metadata: escDecision,
+        },
+      });
+    }
+
+    const initialDecisions = policyResult.decision
+      ? [
+          {
+            serviceId: service.id,
+            serviceName: service.name,
+            upstreamServiceId: policyResult.upstreamService?.id || null,
+            upstreamServiceName: policyResult.upstreamService?.name || null,
+            upstreamIncidentId: policyResult.upstreamIncident?.id || null,
+            decision: policyResult.decision,
+            mode: policyResult.mode || null,
+            safetyValve: policyResult.safetyValve || null,
+            timestamp: now.toISOString(),
+          },
+        ]
+      : [];
+
     const failureReason = checkResult.errorMessage || 'Check assertions failed';
     const title = `Service Outage: ${service.name} (${service.environment})`;
     const summary = `Service has failed ${service.failureThreshold} consecutive checks in region(s): ${failingRegions.join(', ') || checkResult.region}. Error: ${failureReason}`;
+
+    const detectedAt = reducerIncident?.detectedAt
+      ? new Date(reducerIncident.detectedAt)
+      : checkResult.checkedAt
+        ? new Date(checkResult.checkedAt)
+        : now;
+    const startedAt = reducerIncident?.startedAt
+      ? new Date(reducerIncident.startedAt)
+      : new Date(
+          detectedAt.getTime() - (service.interval || 60) * 1000 * (service.failureThreshold || 3)
+        );
 
     const createIncidentTx = async (tx) => {
       const created = await tx.incident.create({
@@ -416,18 +678,27 @@ export class IncidentEngine {
           summary,
           impactedServices,
           impactCount,
+          impactScore,
+          affectedCustomers,
+          affectedCustomerCount,
+          suppressedAlertCount: 0,
+          correlationDecisions: initialDecisions.length > 0 ? initialDecisions : null,
           probableOriginId,
           probableOriginReason,
-          detectedAt: new Date(),
-          startedAt: new Date(
-            Date.now() - (service.interval || 60) * 1000 * (service.failureThreshold || 3)
-          ),
+          detectedAt,
+          startedAt,
           metadata: {
             triggeringCheckResultId: checkResult.id,
             failingRegions,
             assertionResults: checkResult.assertionResults,
             impactCount,
+            impactScore,
+            affectedCustomerCount,
             probableOriginId,
+            escalatedFromIncidentId:
+              policyResult.action === 'ESCALATE_DOWNSTREAM'
+                ? policyResult.upstreamIncident?.id
+                : undefined,
           },
         },
       });
@@ -476,6 +747,9 @@ export class IncidentEngine {
       incident: newIncident,
     }).catch(() => []);
 
+    await this.syncCustomerImpacts(newIncident, affectedCustomers);
+    await this.createDraftStatusPageUpdates(newIncident, service, impactedServices);
+
     logger.warn(
       {
         incidentId: newIncident.id,
@@ -500,21 +774,29 @@ export class IncidentEngine {
   /**
    * Handles recovery detection with hysteresis auto-resolution and MTTD/MTTR calculation.
    */
-  async handleRecoveryDetected(service, _checkResult) {
-    const existingIncident = await this.db.incident.findFirst({
-      where: {
-        serviceId: service.id,
-        status: {
-          notIn: ['RESOLVED'],
-        },
-      },
-    });
+  async handleRecoveryDetected(
+    service,
+    checkResult,
+    { existingIncident: passedExisting = undefined, resolvedAt: passedResolvedAt = null } = {}
+  ) {
+    const existingIncident =
+      passedExisting !== undefined
+        ? passedExisting
+        : await this.db.incident.findFirst({
+            where: {
+              serviceId: service.id,
+              status: {
+                notIn: ['RESOLVED'],
+              },
+            },
+          });
 
     if (!existingIncident) {
       return { resolved: false, incident: null };
     }
 
-    const resolvedAt = new Date();
+    const resolvedAt =
+      passedResolvedAt || (checkResult?.checkedAt ? new Date(checkResult.checkedAt) : this.clock());
     const detectedAt = new Date(existingIncident.detectedAt);
     const startedAt = new Date(existingIncident.startedAt || existingIncident.detectedAt);
 
@@ -590,6 +872,143 @@ export class IncidentEngine {
       }
     }
 
+    // Finalize IncidentCustomerImpact durations
+    if (this.db.incidentCustomerImpact) {
+      try {
+        const impacts = await this.db.incidentCustomerImpact.findMany({
+          where: { incidentId: updatedIncident.id },
+        });
+        for (const imp of impacts) {
+          const startMs = new Date(imp.startedAt || startedAt).getTime();
+          const durationMinutes = Math.max(0, Math.round((resolvedAt.getTime() - startMs) / 60000));
+          await this.db.incidentCustomerImpact.update({
+            where: { id: imp.id },
+            data: { resolvedAt, durationMinutes },
+          });
+        }
+      } catch (err) {
+        logger.error(
+          { err, incidentId: updatedIncident.id },
+          'Failed to finalize customer impact durations'
+        );
+      }
+    }
+
     return { resolved: true, incident: updatedIncident };
+  }
+
+  /**
+   * Persists IncidentCustomerImpact records for per-incident and monthly reporting.
+   */
+  async syncCustomerImpacts(incident, affectedCustomers = []) {
+    if (!this.db.incidentCustomerImpact || !incident || !Array.isArray(affectedCustomers)) return;
+    try {
+      for (const cust of affectedCustomers) {
+        await this.db.incidentCustomerImpact.upsert({
+          where: {
+            incidentId_customerId: {
+              incidentId: incident.id,
+              customerId: cust.customerId,
+            },
+          },
+          create: {
+            organizationId: incident.organizationId,
+            incidentId: incident.id,
+            customerId: cust.customerId,
+            customerName: cust.name,
+            customerTier: cust.tier || 'STANDARD',
+            impactScore: cust.score || 0,
+            matchedServices: cust.matchedServices || [],
+            startedAt: incident.startedAt || incident.detectedAt || new Date(),
+          },
+          update: {
+            customerName: cust.name,
+            customerTier: cust.tier || 'STANDARD',
+            impactScore: cust.score || 0,
+            matchedServices: cust.matchedServices || [],
+          },
+        });
+      }
+    } catch (err) {
+      logger.error({ err, incidentId: incident.id }, 'Failed to sync customer impacts');
+    }
+  }
+
+  /**
+   * Pre-fills affected components in a DRAFT status page announcement (never auto-publishes).
+   */
+  async createDraftStatusPageUpdates(incident, service, impactedServices = []) {
+    if (!this.db.statusPageComponent || !this.db.statusPageAnnouncement || !incident) return;
+    try {
+      const affectedServiceIds = new Set(
+        [
+          service?.id || incident.serviceId,
+          ...(impactedServices || []).map((i) => i.serviceId),
+        ].filter(Boolean)
+      );
+      if (affectedServiceIds.size === 0) return;
+
+      const components = await this.db.statusPageComponent.findMany({
+        where: { organizationId: incident.organizationId },
+      });
+      const byPage = new Map();
+      for (const comp of components) {
+        if (!comp.serviceId || !affectedServiceIds.has(comp.serviceId)) continue;
+        if (!byPage.has(comp.statusPageId)) byPage.set(comp.statusPageId, []);
+        byPage.get(comp.statusPageId).push(comp.id);
+      }
+
+      const spSeverity =
+        incident.severity === 'SEV1'
+          ? 'CRITICAL'
+          : incident.severity === 'SEV2'
+            ? 'MAJOR'
+            : 'MINOR';
+
+      for (const [statusPageId, affectedComponentIds] of byPage.entries()) {
+        const existing = await this.db.statusPageAnnouncement.findFirst({
+          where: {
+            organizationId: incident.organizationId,
+            statusPageId,
+            incidentId: incident.id,
+          },
+        });
+        if (existing) {
+          if (existing.status === 'DRAFT') {
+            await this.db.statusPageAnnouncement.update({
+              where: { id: existing.id },
+              data: { affectedComponentIds },
+            });
+          }
+          continue;
+        }
+        const draft = await this.db.statusPageAnnouncement.create({
+          data: {
+            statusPageId,
+            organizationId: incident.organizationId,
+            incidentId: incident.id,
+            type: 'INCIDENT',
+            title: incident.title,
+            status: 'DRAFT',
+            severity: spSeverity,
+            affectedComponentIds,
+          },
+        });
+        if (this.db.statusPageAnnouncementUpdate) {
+          await this.db.statusPageAnnouncementUpdate.create({
+            data: {
+              announcementId: draft.id,
+              organizationId: incident.organizationId,
+              status: 'DRAFT',
+              message:
+                incident.summary ||
+                `Draft status update pre-filled for ${service?.name || 'service'} outage.`,
+            },
+          });
+        }
+      }
+    } catch (err) {
+      logger.error({ err, incidentId: incident.id }, 'Failed to pre-fill status page draft');
+    }
   }
 }

@@ -31,6 +31,8 @@ import { telemetryApi } from '../../services/telemetry.api.js';
 import { useAuth } from '../../hooks/useAuth.js';
 import { ROUTES } from '../../constants/routes.js';
 import { IncidentCopilotPanel } from '../../components/incidents/IncidentCopilotPanel.jsx';
+import { IncidentReplayPanel } from '../../components/backtest/IncidentReplayPanel.jsx';
+import { IncidentRunbooksPanel } from './components/IncidentRunbooksPanel.jsx';
 
 export function IncidentDetailsPage() {
   const { incidentId } = useParams();
@@ -42,6 +44,26 @@ export function IncidentDetailsPage() {
   const [isPostingComment, setIsPostingComment] = useState(false);
   const [assignee, setAssignee] = useState('');
   const [isAssigning, setIsAssigning] = useState(false);
+  const [creatingDraft, setCreatingDraft] = useState(false);
+  const [draftStatusMsg, setDraftStatusMsg] = useState('');
+
+  const handleCreateStatusPageDraft = async () => {
+    setCreatingDraft(true);
+    setDraftStatusMsg('');
+    try {
+      const res = await incidentsApi.createStatusPageDraft(incidentId);
+      const count = res.data?.drafts?.length ?? 0;
+      setDraftStatusMsg(
+        count > 0
+          ? `Created/updated ${count} DRAFT status page update(s) (not published).`
+          : 'No matching status page components found for affected services.'
+      );
+    } catch {
+      setDraftStatusMsg('Failed to create status page draft.');
+    } finally {
+      setCreatingDraft(false);
+    }
+  };
   const [actionLoading, setActionLoading] = useState(false);
   const [telemetry, setTelemetry] = useState({ correlatedTraces: [], correlatedLogs: [] });
   const [linkedPostmortem, setLinkedPostmortem] = useState(null);
@@ -271,27 +293,59 @@ export function IncidentDetailsPage() {
         </div>
       </div>
 
-      {/* Blast Radius & Probable Origin */}
+      {/* Impact Panel: Dependency Paths, Customer Table & Correlation Explainability */}
       {(incident.probableOriginReason ||
-        (incident.impactedServices && incident.impactedServices.length > 0)) && (
+        (incident.impactedServices && incident.impactedServices.length > 0) ||
+        (incident.affectedCustomers && incident.affectedCustomers.length > 0) ||
+        (incident.correlationDecisions && incident.correlationDecisions.length > 0) ||
+        (incident.impactScore ?? 0) > 0 ||
+        (incident.suppressedAlertCount ?? 0) > 0) && (
         <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center">
-              <Flame className="w-4 h-4 mr-2 text-amber-500" />
-              Dependency Blast Radius & Probable Origin
-              <span className="ml-2 px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
-                {incident.impactCount ?? incident.impactedServices?.length ?? 0} impacted
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center">
+                <Flame className="w-4 h-4 mr-2 text-amber-500" />
+                Impact &amp; Correlation Panel
+              </h3>
+              <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                Score {incident.impactScore ?? 0}
               </span>
-            </h3>
-            <Link
-              to={`${ROUTES.DEPENDENCIES}?at=${encodeURIComponent(
-                new Date(incident.detectedAt || incident.createdAt).toISOString()
-              )}${incident.serviceId ? `&focus=${incident.serviceId}` : ''}`}
-              className="inline-flex items-center text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
-            >
-              Replay Dependency Map at Incident Time <ExternalLink className="w-3.5 h-3.5 ml-1" />
-            </Link>
+              <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
+                {incident.impactCount ?? incident.impactedServices?.length ?? 0} services
+              </span>
+              <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">
+                {incident.affectedCustomerCount ?? incident.affectedCustomers?.length ?? 0}{' '}
+                customers
+              </span>
+              <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+                {incident.suppressedAlertCount ?? 0} alerts avoided
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={handleCreateStatusPageDraft}
+                disabled={creatingDraft}
+                className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
+              >
+                {creatingDraft ? 'Preparing Draft...' : 'Pre-fill Status Page Draft'}
+              </button>
+              <Link
+                to={`${ROUTES.DEPENDENCIES}?at=${encodeURIComponent(
+                  new Date(incident.detectedAt || incident.createdAt).toISOString()
+                )}${incident.serviceId ? `&focus=${incident.serviceId}` : ''}`}
+                className="inline-flex items-center text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+              >
+                Replay Dependency Map at Incident Time <ExternalLink className="w-3.5 h-3.5 ml-1" />
+              </Link>
+            </div>
           </div>
+
+          {draftStatusMsg && (
+            <div className="p-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-300">
+              {draftStatusMsg}
+            </div>
+          )}
 
           {incident.probableOriginReason && (
             <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-xs">
@@ -374,21 +428,112 @@ export function IncidentDetailsPage() {
                         <span className="text-[10px] text-slate-400">depth {imp.depth}</span>
                       </div>
                     </div>
-                    {Array.isArray(imp.path) && imp.path.length > 0 && (
+                    {(Array.isArray(imp.pathNames) && imp.pathNames.length > 0) ||
+                    (Array.isArray(imp.path) && imp.path.length > 0) ? (
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 truncate">
                         Path:{' '}
-                        {imp.path
-                          .map((e) => `${e.fromServiceName} → ${e.toServiceName}`)
-                          .join(' · ')}
+                        {Array.isArray(imp.pathNames) && imp.pathNames.length > 0
+                          ? imp.pathNames.join(' → ')
+                          : imp.path
+                              .map((e) =>
+                                typeof e === 'string'
+                                  ? e
+                                  : `${e.fromServiceName} → ${e.toServiceName}`
+                              )
+                              .join(' → ')}
                       </p>
-                    )}
+                    ) : null}
                   </div>
                 ))}
               </div>
             </div>
           )}
+
+          {Array.isArray(incident.affectedCustomers) && incident.affectedCustomers.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Affected Customers (Ranked by Impact)
+              </p>
+              <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400">
+                    <tr>
+                      <th className="px-3 py-2 font-semibold">Customer</th>
+                      <th className="px-3 py-2 font-semibold">Tier</th>
+                      <th className="px-3 py-2 font-semibold">External ID</th>
+                      <th className="px-3 py-2 font-semibold">Impacted Services</th>
+                      <th className="px-3 py-2 font-semibold text-right">Impact Score</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                    {incident.affectedCustomers.map((cust) => (
+                      <tr
+                        key={cust.customerId}
+                        className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30"
+                      >
+                        <td className="px-3 py-2 font-semibold text-slate-900 dark:text-slate-100">
+                          {cust.name}
+                        </td>
+                        <td className="px-3 py-2">
+                          <Badge
+                            variant={
+                              cust.tier === 'ENTERPRISE' || cust.tier === 'VIP'
+                                ? 'danger'
+                                : 'secondary'
+                            }
+                          >
+                            {cust.tier}
+                          </Badge>
+                        </td>
+                        <td className="px-3 py-2 text-slate-500">{cust.externalId || '—'}</td>
+                        <td className="px-3 py-2 text-slate-600 dark:text-slate-300">
+                          {(cust.matchedServices || [])
+                            .map((ms) => `${ms.serviceName} (w:${ms.weight})`)
+                            .join(', ')}
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono font-semibold text-slate-900 dark:text-slate-100">
+                          {cust.score}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {Array.isArray(incident.correlationDecisions) &&
+            incident.correlationDecisions.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Correlation &amp; Suppression Decisions
+                </p>
+                <div className="space-y-1.5">
+                  {incident.correlationDecisions.map((dec, idx) => (
+                    <div
+                      key={`${dec.serviceId}-${idx}`}
+                      className="p-2.5 rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/60 dark:bg-emerald-950/20 text-xs flex items-center justify-between gap-2"
+                    >
+                      <span className="text-emerald-900 dark:text-emerald-200 font-medium">
+                        {dec.decision}
+                      </span>
+                      <span className="text-[10px] text-emerald-700 dark:text-emerald-400 shrink-0">
+                        {dec.serviceName}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
         </div>
       )}
+
+      {/* Guided Runbooks & Live Checklist */}
+      <IncidentRunbooksPanel
+        incidentId={incidentId}
+        suggestedRunbooks={incidentData?.suggestedRunbooks || []}
+        onTimelineUpdated={refetch}
+      />
 
       {/* AI Investigation Copilot & Plain Evidence Pack */}
       <IncidentCopilotPanel incidentId={incidentId} />
@@ -577,6 +722,8 @@ export function IncidentDetailsPage() {
           </div>
         </div>
       </div>
+
+      <IncidentReplayPanel incident={incident} />
     </div>
   );
 }

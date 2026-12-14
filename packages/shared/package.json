@@ -12,7 +12,8 @@
     "./redact": "./src/redact.js",
     "./dependency-graph": "./src/dependency-graph.js",
     "./sync": "./src/sync/index.js",
-    "./metrics": "./src/metrics.js"
+    "./metrics": "./src/metrics.js",
+    "./incident-reducer": "./src/incident-reducer.js"
   },
   "scripts": {
     "test": "vitest run"

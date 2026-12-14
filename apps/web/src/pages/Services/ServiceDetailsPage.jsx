@@ -37,6 +37,8 @@ import { servicesApi } from '../../services/services.api.js';
 import { ROUTES } from '../../constants/routes.js';
 import { ServiceFormModal } from './components/ServiceFormModal.jsx';
 import { ManagedByCodeBanner } from '../../components/ManagedByCodeBanner.jsx';
+import { BacktestPanel } from '../../components/backtest/BacktestPanel.jsx';
+import { ServiceDeployGateSection } from '../../components/deploy-gate/ServiceDeployGateSection.jsx';
 
 export function ServiceDetailsPage() {
   const { serviceId } = useParams();
@@ -418,6 +420,12 @@ export function ServiceDetailsPage() {
           </div>
         )}
       </div>
+
+      {/* Deploy Gate Card, Policy Editor & Decision History */}
+      {service && <ServiceDeployGateSection service={service} />}
+
+      {/* Simulate on last 7 or 30 days */}
+      <BacktestPanel mode="service" service={service} title="Simulate on last 7 or 30 days" />
 
       {/* Service Form Modal for Editing */}
       <ServiceFormModal

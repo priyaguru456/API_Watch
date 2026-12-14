@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { z } from 'zod';
 import { prisma } from '@apiwatch/db';
 import {
   createIncidentSchema,
@@ -8,17 +9,43 @@ import {
   addIncidentCommentSchema,
   addIncidentLinkSchema,
   incidentQuerySchema,
+  incidentReplayRequestSchema,
   NotFoundError,
   BadRequestError,
   correlateIncidentWithDeployments,
   correlateTelemetryWithIncident,
+  computeCustomerImpact,
+  formatIncidentShortCode,
+  DEFAULT_TOP_TIER_CUSTOMERS,
+  CORRELATION_MODES,
 } from '@apiwatch/shared';
+
+const SEVERITY_ORDER = ['SEV4', 'SEV3', 'SEV2', 'SEV1'];
+
+function escalateSeverity(sev) {
+  const idx = SEVERITY_ORDER.indexOf(sev);
+  if (idx >= 0 && idx < SEVERITY_ORDER.length - 1) {
+    return SEVERITY_ORDER[idx + 1];
+  }
+  return sev;
+}
+
+const correlationSettingsSchema = z.object({
+  correlationMode: z.enum(CORRELATION_MODES).optional(),
+  correlationWindowMinutes: z.number().int().min(0).max(1440).optional(),
+  allowSuppressCriticalSev1: z.boolean().optional(),
+  downstreamEscalationMinutes: z.number().int().min(1).max(1440).optional(),
+  raiseSeverityForTopTierCustomers: z.boolean().optional(),
+  topTierCustomerTiers: z.array(z.string().min(1).max(40)).optional(),
+});
+import { replayIncidentWindow } from '../services/backtest-simulator.service.js';
 import { createAuditService } from '../services/audit.service.js';
 import { computeIncidentImpactAndOrigin } from '../services/dependency.service.js';
 import {
   syncIncidentStatusToSlack,
   syncWebCommentToSlack,
 } from '../services/slack-sync.service.js';
+import { matchRunbooksForIncident } from '../services/runbook.service.js';
 import {
   createRequireAuthMiddleware,
   createResolveOrgMiddleware,
@@ -72,6 +99,7 @@ export function createIncidentRouter({
 
       const meanMttdSeconds = mttdCount > 0 ? Math.round(totalMttd / mttdCount) : 0;
       const meanMttrSeconds = mttrCount > 0 ? Math.round(totalMttr / mttrCount) : 0;
+      const alertsAvoided = incidents.reduce((sum, i) => sum + (i.suppressedAlertCount || 0), 0);
 
       res.status(200).json({
         success: true,
@@ -81,6 +109,7 @@ export function createIncidentRouter({
           resolvedCount: resolvedIncidents.length,
           meanMttdSeconds,
           meanMttrSeconds,
+          alertsAvoided,
           bySeverity,
           byStatus,
         },
@@ -154,12 +183,46 @@ export function createIncidentRouter({
       const data = createIncidentSchema.parse(req.body);
 
       let impactData = {};
+      let customerImpact = {
+        impactScore: 0,
+        affectedCustomers: [],
+        affectedCustomerCount: 0,
+        topTierAffected: false,
+      };
+      const org = db.organization?.findUnique
+        ? await db.organization.findUnique({ where: { id: organizationId } })
+        : null;
+
       if (data.serviceId) {
         impactData = await computeIncidentImpactAndOrigin({
           db,
           organizationId,
           serviceId: data.serviceId,
         });
+        const [orgServices, orgDependencies, customerServices] = await Promise.all([
+          db.service.findMany({ where: { organizationId } }),
+          db.serviceDependency
+            ? db.serviceDependency.findMany({ where: { organizationId } })
+            : Promise.resolve([]),
+          db.customerService
+            ? db.customerService.findMany({
+                where: { organizationId },
+                include: { customer: true, service: true },
+              })
+            : Promise.resolve([]),
+        ]);
+        customerImpact = computeCustomerImpact({
+          rootServiceId: data.serviceId,
+          services: orgServices,
+          dependencies: orgDependencies,
+          customerServices,
+          topTierCustomerTiers: org?.topTierCustomerTiers || DEFAULT_TOP_TIER_CUSTOMERS,
+        });
+      }
+
+      let resolvedSeverity = data.severity || 'SEV2';
+      if (org?.raiseSeverityForTopTierCustomers && customerImpact.topTierAffected) {
+        resolvedSeverity = escalateSeverity(resolvedSeverity);
       }
 
       const incident = await db.incident.create({
@@ -168,19 +231,50 @@ export function createIncidentRouter({
           serviceId: data.serviceId || null,
           title: data.title,
           summary: data.summary || null,
-          severity: data.severity || 'SEV2',
+          severity: resolvedSeverity,
           rootCause: data.rootCause || null,
           assignedTo: data.assignedTo || null,
           status: 'DETECTED',
           detectedAt: new Date(),
           startedAt: new Date(),
           metadata: data.metadata || undefined,
-          impactedServices: impactData.impactedServices || undefined,
-          impactCount: impactData.impactCount ?? 0,
+          impactedServices:
+            customerImpact.impactedServices || impactData.impactedServices || undefined,
+          impactCount: customerImpact.impactCount ?? impactData.impactCount ?? 0,
+          impactScore: customerImpact.impactScore ?? 0,
+          affectedCustomers: customerImpact.affectedCustomers || [],
+          affectedCustomerCount: customerImpact.affectedCustomerCount ?? 0,
           probableOriginId: impactData.probableOriginId || null,
           probableOriginReason: impactData.probableOriginReason || undefined,
         },
       });
+
+      if (db.incidentCustomerImpact && customerImpact.affectedCustomers.length > 0) {
+        for (const cust of customerImpact.affectedCustomers) {
+          await db.incidentCustomerImpact.upsert({
+            where: {
+              incidentId_customerId: {
+                incidentId: incident.id,
+                customerId: cust.customerId,
+              },
+            },
+            create: {
+              organizationId,
+              incidentId: incident.id,
+              customerId: cust.customerId,
+              customerName: cust.name,
+              customerTier: cust.tier || 'STANDARD',
+              impactScore: cust.score || 0,
+              matchedServices: cust.matchedServices || [],
+              startedAt: incident.startedAt,
+            },
+            update: {
+              impactScore: cust.score || 0,
+              matchedServices: cust.matchedServices || [],
+            },
+          });
+        }
+      }
 
       // Record initial event
       await db.incidentEvent.create({
@@ -241,9 +335,21 @@ export function createIncidentRouter({
         throw new NotFoundError('Incident not found');
       }
 
+      let suggestedRunbooks = [];
+      if (db.runbook?.findMany) {
+        suggestedRunbooks = await matchRunbooksForIncident({
+          db,
+          organizationId,
+          incident,
+          service: incident.service || null,
+          limit: 5,
+        }).catch(() => []);
+      }
+
       res.status(200).json({
         success: true,
         incident,
+        suggestedRunbooks,
       });
     } catch (err) {
       next(err);
@@ -670,10 +776,240 @@ export function createIncidentRouter({
     }
   }
 
+  async function replayIncidentHandler(req, res, next) {
+    try {
+      const parsed = incidentReplayRequestSchema.safeParse(req.body || {});
+      if (!parsed.success) {
+        throw new BadRequestError('Validation failed', parsed.error.format());
+      }
+
+      const replay = await replayIncidentWindow({
+        db,
+        organizationId: req.organizationId,
+        incidentId: req.params.id,
+        paddingMinutes: parsed.data.paddingMinutes,
+        proposed: parsed.data.proposed,
+      });
+
+      if (!replay) {
+        throw new NotFoundError(`Incident ${req.params.id} not found`);
+      }
+
+      res.status(200).json({
+        success: true,
+        ...replay,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  // ==========================================
+  // CORRELATION SETTINGS
+  // ==========================================
+  async function getCorrelationSettingsHandler(req, res, next) {
+    try {
+      const org = await db.organization.findUnique({ where: { id: req.organizationId } });
+      if (!org) throw new NotFoundError('Organization not found');
+      res.status(200).json({
+        success: true,
+        settings: {
+          correlationMode: org.correlationMode || 'SUPPRESS',
+          correlationWindowMinutes: org.correlationWindowMinutes ?? 30,
+          allowSuppressCriticalSev1: Boolean(org.allowSuppressCriticalSev1),
+          downstreamEscalationMinutes: org.downstreamEscalationMinutes ?? 15,
+          raiseSeverityForTopTierCustomers: Boolean(org.raiseSeverityForTopTierCustomers),
+          topTierCustomerTiers: org.topTierCustomerTiers || DEFAULT_TOP_TIER_CUSTOMERS,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async function updateCorrelationSettingsHandler(req, res, next) {
+    try {
+      const data = correlationSettingsSchema.parse(req.body || {});
+      const updated = await db.organization.update({
+        where: { id: req.organizationId },
+        data,
+      });
+      await auditService.log({
+        organizationId: req.organizationId,
+        actorId: req.user?.id || null,
+        action: 'CORRELATION_SETTINGS_UPDATED',
+        resourceType: 'organization',
+        resourceId: req.organizationId,
+        metadata: data,
+      });
+      res.status(200).json({
+        success: true,
+        settings: {
+          correlationMode: updated.correlationMode || 'SUPPRESS',
+          correlationWindowMinutes: updated.correlationWindowMinutes ?? 30,
+          allowSuppressCriticalSev1: Boolean(updated.allowSuppressCriticalSev1),
+          downstreamEscalationMinutes: updated.downstreamEscalationMinutes ?? 15,
+          raiseSeverityForTopTierCustomers: Boolean(updated.raiseSeverityForTopTierCustomers),
+          topTierCustomerTiers: updated.topTierCustomerTiers || DEFAULT_TOP_TIER_CUSTOMERS,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  // ==========================================
+  // EXPLAINABILITY ENDPOINT
+  // ==========================================
+  async function explainIncidentHandler(req, res, next) {
+    try {
+      const { organizationId } = req;
+      const incident = await db.incident.findUnique({ where: { id: req.params.id } });
+      if (!incident || incident.organizationId !== organizationId) {
+        throw new NotFoundError('Incident not found');
+      }
+
+      const events = await db.incidentEvent.findMany({
+        where: { incidentId: incident.id },
+        orderBy: { createdAt: 'asc' },
+      });
+
+      const correlationEvents = events.filter(
+        (e) => e.type === 'CORRELATION_SUPPRESSED' || e.type === 'CORRELATION_ESCALATED'
+      );
+
+      const decisions = Array.isArray(incident.correlationDecisions)
+        ? incident.correlationDecisions
+        : [];
+
+      res.status(200).json({
+        success: true,
+        explain: {
+          incidentId: incident.id,
+          incidentCode: formatIncidentShortCode(incident),
+          severity: incident.severity,
+          status: incident.status,
+          probableOriginId: incident.probableOriginId || null,
+          probableOriginReason: incident.probableOriginReason || null,
+          suppressedAlertCount: incident.suppressedAlertCount ?? 0,
+          suppressedServices: Array.isArray(incident.suppressedServices)
+            ? incident.suppressedServices
+            : [],
+          decisions,
+          correlationEvents,
+          impactScore: incident.impactScore ?? 0,
+          impactCount: incident.impactCount ?? 0,
+          impactedServices: Array.isArray(incident.impactedServices)
+            ? incident.impactedServices
+            : [],
+          affectedCustomerCount: incident.affectedCustomerCount ?? 0,
+          affectedCustomers: Array.isArray(incident.affectedCustomers)
+            ? incident.affectedCustomers
+            : [],
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  // ==========================================
+  // STATUS PAGE DRAFT PRE-FILL (NEVER AUTO-PUBLISHES)
+  // ==========================================
+  async function createStatusPageDraftHandler(req, res, next) {
+    try {
+      const { organizationId } = req;
+      const incident = await db.incident.findUnique({ where: { id: req.params.id } });
+      if (!incident || incident.organizationId !== organizationId) {
+        throw new NotFoundError('Incident not found');
+      }
+
+      const impactedIds = new Set(
+        [
+          incident.serviceId,
+          ...(Array.isArray(incident.impactedServices)
+            ? incident.impactedServices.map((s) => s.serviceId)
+            : []),
+        ].filter(Boolean)
+      );
+
+      const [pages, components] = await Promise.all([
+        db.statusPage.findMany({ where: { organizationId } }),
+        db.statusPageComponent.findMany({ where: { organizationId } }),
+      ]);
+
+      const drafts = [];
+      const spSeverity =
+        incident.severity === 'SEV1'
+          ? 'CRITICAL'
+          : incident.severity === 'SEV2'
+            ? 'MAJOR'
+            : 'MINOR';
+
+      for (const page of pages) {
+        const matchingComponentIds = components
+          .filter((c) => c.statusPageId === page.id && c.serviceId && impactedIds.has(c.serviceId))
+          .map((c) => c.id);
+
+        if (matchingComponentIds.length === 0 && req.body?.statusPageId !== page.id) {
+          continue;
+        }
+
+        const existing = await db.statusPageAnnouncement.findFirst({
+          where: { organizationId, statusPageId: page.id, incidentId: incident.id },
+        });
+        if (existing) {
+          drafts.push(existing);
+          continue;
+        }
+
+        const draft = await db.statusPageAnnouncement.create({
+          data: {
+            statusPageId: page.id,
+            organizationId,
+            incidentId: incident.id,
+            type: 'INCIDENT',
+            title: incident.title,
+            status: 'DRAFT',
+            severity: spSeverity,
+            affectedComponentIds: matchingComponentIds,
+          },
+        });
+        await db.statusPageAnnouncementUpdate.create({
+          data: {
+            announcementId: draft.id,
+            organizationId,
+            status: 'DRAFT',
+            message:
+              incident.summary ||
+              `Draft status update pre-filled for ${formatIncidentShortCode(incident)}.`,
+          },
+        });
+        drafts.push(draft);
+      }
+
+      res.status(200).json({
+        success: true,
+        published: false,
+        drafts,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
   // Route definitions
   router.get('/ack/:token', acknowledgeFromLinkHandler);
   router.post('/ack/:token', acknowledgeFromLinkHandler);
   router.get('/metrics', requireAuth, resolveOrg, getMetricsHandler);
+  router.get('/correlation-settings', requireAuth, resolveOrg, getCorrelationSettingsHandler);
+  router.patch(
+    '/correlation-settings',
+    requireAuth,
+    resolveOrg,
+    requirePermission('settings:update', 'incidents:update'),
+    updateCorrelationSettingsHandler
+  );
   router.get('/', requireAuth, resolveOrg, listIncidentsHandler);
   router.post(
     '/',
@@ -683,6 +1019,14 @@ export function createIncidentRouter({
     createIncidentHandler
   );
   router.get('/:id', requireAuth, resolveOrg, getIncidentHandler);
+  router.get('/:id/explain', requireAuth, resolveOrg, explainIncidentHandler);
+  router.post(
+    '/:id/status-page-draft',
+    requireAuth,
+    resolveOrg,
+    requirePermission('incidents:update', 'monitors:update'),
+    createStatusPageDraftHandler
+  );
   router.patch(
     '/:id/status',
     requireAuth,
@@ -715,6 +1059,13 @@ export function createIncidentRouter({
   router.post('/:id/links', requireAuth, resolveOrg, addLinkHandler);
   router.get('/:id/timeline', requireAuth, resolveOrg, getTimelineHandler);
   router.get('/:id/telemetry', requireAuth, resolveOrg, getIncidentTelemetryHandler);
+  router.post(
+    '/:id/replay',
+    requireAuth,
+    resolveOrg,
+    requirePermission('incidents:read', 'monitors:read'),
+    replayIncidentHandler
+  );
 
   return router;
 }

@@ -1131,3 +1131,73 @@ export const createDeploymentFreezeSchema = z.object({
   source: z.enum(['MANUAL', 'SLO_POLICY', 'AUTOMATION', 'API']).default('MANUAL'),
   expiresAt: z.string().datetime({ offset: true }).optional().nullable(),
 });
+
+// ==========================================
+// INCIDENT BACKTEST & REPLAY SCHEMAS
+// ==========================================
+
+export const backtestMaintenanceWindowSchema = z.object({
+  name: z.string().max(100).optional(),
+  startTime: z.string().datetime({ offset: true }),
+  endTime: z.string().datetime({ offset: true }),
+  suppressAlerts: z.boolean().default(true),
+  serviceIds: z.array(z.string().uuid()).optional(),
+});
+
+export const backtestProposedSettingsSchema = z.object({
+  failureThreshold: z.coerce.number().int().min(1).max(50).optional(),
+  successThreshold: z.coerce.number().int().min(1).max(50).optional(),
+  quorumCount: z.coerce.number().int().min(1).max(20).optional(),
+  latencyThresholdMs: z.coerce.number().int().min(1).max(300000).optional().nullable(),
+  maintenanceWindows: z.array(backtestMaintenanceWindowSchema).optional(),
+  quietHours: z
+    .object({
+      enabled: z.boolean().default(false),
+      timezone: z.string().default('UTC'),
+      start: z.string().optional(),
+      end: z.string().optional(),
+      days: z.array(z.number().int().min(0).max(6)).optional(),
+      bypassSeverities: z.array(incidentSeveritySchema).optional(),
+    })
+    .optional()
+    .nullable(),
+  severities: z.array(incidentSeveritySchema).optional(),
+  channelIds: z.array(z.string().uuid()).optional(),
+  serviceIds: z.array(z.string().uuid()).optional(),
+  environments: z.array(z.enum(['prod', 'staging', 'dev'])).optional(),
+  team: z.string().max(100).optional().nullable(),
+  isEnabled: z.boolean().optional(),
+});
+
+export const backtestScopeSchema = z.object({
+  serviceId: z.string().uuid().optional(),
+  serviceIds: z.array(z.string().uuid()).optional(),
+  serviceGroupId: z.string().uuid().optional(),
+  tag: z.string().min(1).max(64).optional(),
+  tags: z.array(z.string().min(1).max(64)).optional(),
+});
+
+export const backtestRequestSchema = z
+  .object({
+    rangeDays: z.coerce.number().int().min(1).max(30).optional(),
+    startTime: z.string().datetime({ offset: true }).optional(),
+    endTime: z.string().datetime({ offset: true }).optional(),
+    scope: backtestScopeSchema.default({}),
+    proposed: backtestProposedSettingsSchema.default({}),
+    async: z.boolean().optional(),
+  })
+  .refine(
+    (data) => {
+      if (data.startTime && data.endTime) {
+        const diffMs = new Date(data.endTime).getTime() - new Date(data.startTime).getTime();
+        return diffMs > 0 && diffMs <= 30 * 24 * 60 * 60 * 1000;
+      }
+      return true;
+    },
+    { message: 'Backtest time range must be positive and at most 30 days' }
+  );
+
+export const incidentReplayRequestSchema = z.object({
+  paddingMinutes: z.coerce.number().int().min(0).max(1440).default(15),
+  proposed: backtestProposedSettingsSchema.default({}),
+});

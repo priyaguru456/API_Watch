@@ -1,4 +1,4 @@
-// Auto-generated from OpenAPI 3.1.0 (APIWatch Public REST API v1.0.0)
+// Auto-generated from OpenAPI 3.1.0 (APIWatch Platform & Internal REST API v1.0.0)
 // Do not edit manually; run `node scripts/generate-client.js`
 
 export class APIWatchProblemError extends Error {

@@ -15,6 +15,11 @@ export const incidentsApi = {
   addLink: (id, linkData) => apiClient.post(`/incidents/${id}/links`, linkData),
   getTimeline: (id) => apiClient.get(`/incidents/${id}/timeline`),
   getMetrics: () => apiClient.get('/incidents/metrics'),
+  replay: (id, payload) => apiClient.post(`/incidents/${id}/replay`, payload),
+  getExplain: (id) => apiClient.get(`/incidents/${id}/explain`),
+  createStatusPageDraft: (id) => apiClient.post(`/incidents/${id}/status-page-draft`),
+  getCorrelationSettings: () => apiClient.get('/incidents/correlation-settings'),
+  updateCorrelationSettings: (data) => apiClient.patch('/incidents/correlation-settings', data),
 };
 
 export default incidentsApi;
