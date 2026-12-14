@@ -1,0 +1,433 @@
+name: apiwatch-prod
+
+x-node-security: &node-security
+  read_only: true
+  tmpfs:
+    - /tmp
+  security_opt:
+    - no-new-privileges:true
+  restart: unless-stopped
+
+x-nginx-security: &nginx-security
+  read_only: true
+  tmpfs:
+    - /var/cache/nginx
+    - /var/run
+    - /tmp
+  security_opt:
+    - no-new-privileges:true
+  restart: unless-stopped
+
+secrets:
+  postgres_password:
+    file: ./.secrets/postgres_password
+  migrator_password:
+    file: ./.secrets/migrator_password
+  app_db_password:
+    file: ./.secrets/app_db_password
+  redis_password:
+    file: ./.secrets/redis_password
+  jwt_secret:
+    file: ./.secrets/jwt_secret
+  encryption_key:
+    file: ./.secrets/encryption_key
+
+services:
+  postgres:
+    image: postgres:16.8-alpine3.21
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: apiwatch
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets:
+      - postgres_password
+      - migrator_password
+      - app_db_password
+    volumes:
+      - apiwatch_prod_postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-roles.sh:/docker-entrypoint-initdb.d/01-init-roles.sh:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d apiwatch']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1.0
+    networks:
+      - backend
+
+  pgbouncer:
+    build:
+      context: .
+      dockerfile: docker/pgbouncer/Dockerfile
+    image: apiwatch-pgbouncer:local
+    environment:
+      PG_HOST: postgres
+      PG_PORT: '5432'
+      PG_DATABASE: apiwatch
+    secrets:
+      - app_db_password
+    depends_on:
+      postgres:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.5
+    networks:
+      - backend
+
+  redis:
+    image: redis:7.4.2-alpine
+    command:
+      - sh
+      - -c
+      - 'exec redis-server --appendonly yes --dir /data --requirepass "$$(cat /run/secrets/redis_password)"'
+    secrets:
+      - redis_password
+    volumes:
+      - apiwatch_prod_redis_data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli -a "$$(cat /run/secrets/redis_password)" ping | grep -q PONG']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    networks:
+      - backend
+
+  migrate:
+    build:
+      context: .
+      dockerfile: docker/migrator.Dockerfile
+    image: apiwatch-migrator:local
+    command:
+      - sh
+      - -c
+      - |
+        PW=$$(cat /run/secrets/migrator_password)
+        export DATABASE_URL="postgresql://apiwatch_migrator:$${PW}@postgres:5432/apiwatch"
+        export DIRECT_URL="postgresql://apiwatch_migrator:$${PW}@postgres:5432/apiwatch"
+        exec node packages/db/src/cli.js deploy
+    environment:
+      NODE_ENV: production
+      APIWATCH_SKIP_DOTENV: '1'
+    secrets:
+      - migrator_password
+    depends_on:
+      postgres:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    restart: 'no'
+    mem_limit: 256m
+    cpus: 0.5
+    networks:
+      - backend
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: apiwatch-api:local
+    <<: *node-security
+    command:
+      - sh
+      - -c
+      - |
+        APP_PW=$$(cat /run/secrets/app_db_password)
+        REDIS_PW=$$(cat /run/secrets/redis_password)
+        export DATABASE_URL="postgresql://apiwatch_app:$${APP_PW}@pgbouncer:6432/apiwatch?pgbouncer=true&connection_limit=10"
+        export REDIS_URL="redis://:$${REDIS_PW}@redis:6379"
+        exec node apps/api/src/server.js
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: '5000'
+      API_PREFIX: /api/v1
+      LOG_LEVEL: ${PROD_LOG_LEVEL:-info}
+      REDIS_KEY_PREFIX: 'apiwatch:'
+      CORS_ORIGIN: ${PROD_CORS_ORIGIN:-http://localhost:8080}
+      JWT_SECRET_FILE: /run/secrets/jwt_secret
+      ENCRYPTION_KEY_FILE: /run/secrets/encryption_key
+      APIWATCH_SKIP_DOTENV: '1'
+    secrets:
+      - app_db_password
+      - redis_password
+      - jwt_secret
+      - encryption_key
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    mem_limit: 512m
+    cpus: 1.0
+    networks:
+      - backend
+      - frontend
+      - probe
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    image: apiwatch-worker:local
+    <<: *node-security
+    command:
+      - sh
+      - -c
+      - |
+        APP_PW=$$(cat /run/secrets/app_db_password)
+        REDIS_PW=$$(cat /run/secrets/redis_password)
+        export DATABASE_URL="postgresql://apiwatch_app:$${APP_PW}@pgbouncer:6432/apiwatch?pgbouncer=true&connection_limit=10"
+        export REDIS_URL="redis://:$${REDIS_PW}@redis:6379"
+        exec node apps/worker/src/index.js
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      WORKER_PORT: '5002'
+      WORKER_MODE: worker
+      LOG_LEVEL: ${PROD_LOG_LEVEL:-info}
+      REDIS_KEY_PREFIX: 'apiwatch:'
+      CORS_ORIGIN: ${PROD_CORS_ORIGIN:-http://localhost:8080}
+      JWT_SECRET_FILE: /run/secrets/jwt_secret
+      ENCRYPTION_KEY_FILE: /run/secrets/encryption_key
+      APIWATCH_SKIP_DOTENV: '1'
+    secrets:
+      - app_db_password
+      - redis_password
+      - jwt_secret
+      - encryption_key
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    mem_limit: 512m
+    cpus: 1.0
+    networks:
+      - backend
+      - probe
+
+  scheduler:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    image: apiwatch-worker:local
+    <<: *node-security
+    command:
+      - sh
+      - -c
+      - |
+        APP_PW=$$(cat /run/secrets/app_db_password)
+        REDIS_PW=$$(cat /run/secrets/redis_password)
+        export DATABASE_URL="postgresql://apiwatch_app:$${APP_PW}@pgbouncer:6432/apiwatch?pgbouncer=true&connection_limit=10"
+        export REDIS_URL="redis://:$${REDIS_PW}@redis:6379"
+        exec node apps/worker/src/index.js
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      WORKER_PORT: '5002'
+      WORKER_MODE: scheduler
+      LOG_LEVEL: ${PROD_LOG_LEVEL:-info}
+      REDIS_KEY_PREFIX: 'apiwatch:'
+      CORS_ORIGIN: ${PROD_CORS_ORIGIN:-http://localhost:8080}
+      JWT_SECRET_FILE: /run/secrets/jwt_secret
+      ENCRYPTION_KEY_FILE: /run/secrets/encryption_key
+      APIWATCH_SKIP_DOTENV: '1'
+    secrets:
+      - app_db_password
+      - redis_password
+      - jwt_secret
+      - encryption_key
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    mem_limit: 256m
+    cpus: 0.5
+    networks:
+      - backend
+
+  ingest:
+    build:
+      context: .
+      dockerfile: apps/ingest/Dockerfile
+    image: apiwatch-ingest:local
+    <<: *node-security
+    command:
+      - sh
+      - -c
+      - |
+        APP_PW=$$(cat /run/secrets/app_db_password)
+        REDIS_PW=$$(cat /run/secrets/redis_password)
+        export DATABASE_URL="postgresql://apiwatch_app:$${APP_PW}@pgbouncer:6432/apiwatch?pgbouncer=true&connection_limit=10"
+        export REDIS_URL="redis://:$${REDIS_PW}@redis:6379"
+        exec node apps/ingest/src/server.js
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      INGEST_PORT: '5001'
+      LOG_LEVEL: ${PROD_LOG_LEVEL:-info}
+      REDIS_KEY_PREFIX: 'apiwatch:'
+      CORS_ORIGIN: ${PROD_CORS_ORIGIN:-http://localhost:8080}
+      JWT_SECRET_FILE: /run/secrets/jwt_secret
+      ENCRYPTION_KEY_FILE: /run/secrets/encryption_key
+      APIWATCH_SKIP_DOTENV: '1'
+    secrets:
+      - app_db_password
+      - redis_password
+      - jwt_secret
+      - encryption_key
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    mem_limit: 384m
+    cpus: 0.75
+    networks:
+      - backend
+      - frontend
+
+  status:
+    build:
+      context: .
+      dockerfile: apps/status/Dockerfile
+    image: apiwatch-status:local
+    <<: *node-security
+    command:
+      - sh
+      - -c
+      - |
+        APP_PW=$$(cat /run/secrets/app_db_password)
+        REDIS_PW=$$(cat /run/secrets/redis_password)
+        export DATABASE_URL="postgresql://apiwatch_app:$${APP_PW}@pgbouncer:6432/apiwatch?pgbouncer=true&connection_limit=10"
+        export REDIS_URL="redis://:$${REDIS_PW}@redis:6379"
+        exec node apps/status/src/index.js
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      STATUS_PORT: '3002'
+      LOG_LEVEL: ${PROD_LOG_LEVEL:-info}
+      REDIS_KEY_PREFIX: 'apiwatch:'
+      CORS_ORIGIN: ${PROD_CORS_ORIGIN:-http://localhost:8080}
+      JWT_SECRET_FILE: /run/secrets/jwt_secret
+      ENCRYPTION_KEY_FILE: /run/secrets/encryption_key
+      APIWATCH_SKIP_DOTENV: '1'
+    secrets:
+      - app_db_password
+      - redis_password
+      - jwt_secret
+      - encryption_key
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    mem_limit: 256m
+    cpus: 0.5
+    networks:
+      - backend
+      - frontend
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_API_BASE_URL: /api/v1
+    image: apiwatch-web:local
+    <<: *nginx-security
+    mem_limit: 128m
+    cpus: 0.5
+    networks:
+      - frontend
+
+  proxy:
+    image: nginxinc/nginx-unprivileged:1.27.4-alpine
+    <<: *nginx-security
+    ports:
+      - '${PROXY_PORT:-8080}:8080'
+    volumes:
+      - ./docker/proxy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      api:
+        condition: service_healthy
+      ingest:
+        condition: service_healthy
+      status:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    mem_limit: 128m
+    cpus: 0.5
+    networks:
+      - frontend
+
+  browser-probe:
+    build:
+      context: .
+      dockerfile: apps/browser-probe/Dockerfile
+    image: apiwatch-browser-probe:local
+    user: pwuser
+    environment:
+      NODE_ENV: production
+      BROWSER_PROBE_PORT: '4100'
+      BROWSER_MAX_GLOBAL_CONCURRENCY: '5'
+      APIWATCH_SKIP_DOTENV: '1'
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=256m
+    restart: unless-stopped
+    mem_limit: 1024m
+    cpus: 1.0
+    networks:
+      - probe
+
+volumes:
+  apiwatch_prod_postgres_data:
+    name: apiwatch_prod_postgres_data
+  apiwatch_prod_redis_data:
+    name: apiwatch_prod_redis_data
+
+networks:
+  backend:
+    driver: bridge
+  frontend:
+    driver: bridge
+  probe:
+    driver: bridge

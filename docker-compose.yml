@@ -164,6 +164,27 @@ services:
     depends_on:
       - prometheus
 
+  browser-probe:
+    build:
+      context: .
+      dockerfile: apps/browser-probe/Dockerfile
+    container_name: apiwatch-browser-probe
+    restart: unless-stopped
+    user: pwuser
+    environment:
+      NODE_ENV: production
+      BROWSER_PROBE_PORT: '4100'
+      BROWSER_PROBE_TOKEN: ${BROWSER_PROBE_TOKEN:-apiwatch-dev-browser-probe-token}
+      BROWSER_MAX_GLOBAL_CONCURRENCY: '5'
+    ports:
+      - '4100:4100'
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1024m
+    cpus: 1.0
+
 volumes:
   postgres_data:
     name: apiwatch_postgres_data

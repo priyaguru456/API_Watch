@@ -1,0 +1,19 @@
+{
+  "name": "@apiwatch/browser-probe",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@apiwatch/shared": "*",
+    "@apiwatch/ssrf-guard": "*",
+    "express": "^4.21.2",
+    "playwright": "^1.65.2",
+    "zod": "^3.24.2"
+  }
+}
