@@ -9,5 +9,7 @@
   "scripts": {
     "test": "vitest run"
   },
-  "dependencies": {}
+  "devDependencies": {
+    "fast-check": "^4.11.0"
+  }
 }
