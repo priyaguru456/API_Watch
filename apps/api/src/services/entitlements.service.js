@@ -7,6 +7,8 @@ export const ENTITLEMENT_KEYS = [
   'minIntervalSeconds',
   'maxRegions',
   'maxWorkflows',
+  'maxBrowserMonitors',
+  'browserRunsPerMonth',
   'maxStatusPages',
   'maxMembers',
   'retentionDays',
@@ -24,6 +26,8 @@ function extractPlanEntitlements(planRow) {
     minIntervalSeconds: Number(planRow.minIntervalSeconds ?? 60),
     maxRegions: Number(planRow.maxRegions ?? 2),
     maxWorkflows: Number(planRow.maxWorkflows ?? 2),
+    maxBrowserMonitors: Number(planRow.maxBrowserMonitors ?? 2),
+    browserRunsPerMonth: Number(planRow.browserRunsPerMonth ?? 500),
     maxStatusPages: Number(planRow.maxStatusPages ?? 1),
     maxMembers: Number(planRow.maxMembers ?? 3),
     retentionDays: planRow.retentionDays ?? {
@@ -216,6 +220,43 @@ export async function checkEntitlement({
       if (nextCount > limit) {
         allowed = false;
         message = `Workflow limit reached (${current}/${limit}) on ${resolved.effectivePlanCode} plan`;
+      }
+      break;
+    }
+    case 'browserMonitors': {
+      limit = ent.maxBrowserMonitors;
+      if (currentCount == null && db.browserMonitor?.count) {
+        current = await db.browserMonitor.count({ where: { organizationId } });
+      }
+      const nextCount = current + (requestedValue ?? 1);
+      percentUsed = limit > 0 ? Math.round((current / limit) * 1000) / 10 : 100;
+      remaining = Math.max(0, limit - current);
+      if (nextCount > limit) {
+        allowed = false;
+        message = `Browser monitor limit reached (${current}/${limit}) on ${resolved.effectivePlanCode} plan`;
+      }
+      break;
+    }
+    case 'browserRuns': {
+      isQuotaResource = true;
+      limit = ent.browserRunsPerMonth;
+      if (currentCount == null && db.usageDaily?.findMany) {
+        const monthPrefix = now.toISOString().slice(0, 7);
+        const rows = await db.usageDaily.findMany({
+          where: {
+            organizationId,
+            date: { gte: `${monthPrefix}-01`, lte: `${monthPrefix}-31` },
+          },
+        });
+        current = rows.reduce((sum, r) => sum + Number(r.browserRuns || 0), 0);
+      }
+      const nextCount = current + (requestedValue ?? 1);
+      percentUsed = limit > 0 ? Math.round((current / limit) * 1000) / 10 : 100;
+      remaining = Math.max(0, limit - current);
+      if (nextCount > limit) {
+        allowed = false;
+        code = 'QUOTA_EXCEEDED';
+        message = `Monthly browser run limit reached (${current}/${limit}) on ${resolved.effectivePlanCode} plan`;
       }
       break;
     }

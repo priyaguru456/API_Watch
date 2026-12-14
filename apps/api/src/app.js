@@ -24,14 +24,20 @@ import { createServiceRouter } from './routes/service.routes.js';
 import { createServiceGroupRouter } from './routes/service-group.routes.js';
 import { createDependencyRouter } from './routes/dependency.routes.js';
 import { createIncidentRouter } from './routes/incident.routes.js';
+import { createCustomerRouter } from './routes/customer.routes.js';
 import { createEventsRouter } from './routes/events.routes.js';
 import { createAlertRouter } from './routes/alert.routes.js';
 import { createAlertingRouter } from './routes/alerting.routes.js';
+import {
+  createAlertRuleBacktestRouter,
+  createIncidentConfigBacktestRouter,
+} from './routes/backtest.routes.js';
 import { createAnalyticsRouter } from './routes/analytics.routes.js';
 import { createProbeRouter } from './routes/probe.routes.js';
 import { createDomainVerificationRouter } from './routes/domain-verification.routes.js';
 import { createSecurityEventRouter } from './routes/security-event.routes.js';
 import { createWorkflowRouter } from './routes/workflow.routes.js';
+import { createBrowserMonitorRouter } from './routes/browser-monitor.routes.js';
 import { createStudioRouter } from './routes/studio.routes.js';
 import { createSloRouter } from './routes/slo.routes.js';
 import { createAnomalyRouter } from './routes/anomaly.routes.js';
@@ -41,6 +47,7 @@ import {
   createDeploymentRouter,
   createDeploymentWebhookRouter,
 } from './routes/deployment.routes.js';
+import { createDeployGateRouter } from './routes/deploy-gate.routes.js';
 import { createTelemetryRouter } from './routes/telemetry.routes.js';
 import { createAiRouter } from './routes/ai.routes.js';
 import { createV1Router } from './v1/router.js';
@@ -55,6 +62,7 @@ import { createSlackRouter } from './routes/slack.routes.js';
 import { createBillingUsageRouter } from './routes/billing-usage.routes.js';
 import { createFeatureFlagsRouter } from './routes/feature-flags.routes.js';
 import { createPlatformAdminRouter } from './routes/platform-admin.routes.js';
+import { createRunbookRouter } from './routes/runbook.routes.js';
 
 /**
  * Creates and configures the Express application instance.
@@ -219,14 +227,18 @@ export function createApp(options = {}) {
   const serviceGroupRouter = createServiceGroupRouter(options);
   const dependencyRouter = createDependencyRouter(options);
   const incidentRouter = createIncidentRouter(options);
+  const customerRouter = createCustomerRouter(options);
   const eventsRouter = createEventsRouter(options);
   const alertRouter = createAlertRouter(options);
   const alertingRouter = createAlertingRouter(options);
+  const alertRuleBacktestRouter = createAlertRuleBacktestRouter(options);
+  const incidentConfigBacktestRouter = createIncidentConfigBacktestRouter(options);
   const analyticsRouter = createAnalyticsRouter(options);
   const probeRouter = createProbeRouter(options);
   const domainVerificationRouter = createDomainVerificationRouter(options);
   const securityEventRouter = createSecurityEventRouter(options);
   const workflowRouter = createWorkflowRouter(options);
+  const browserMonitorRouter = createBrowserMonitorRouter(options);
   const studioRouter = createStudioRouter(options);
   const sloRouter = createSloRouter(options);
   const anomalyRouter = createAnomalyRouter(options);
@@ -234,6 +246,7 @@ export function createApp(options = {}) {
   const publicStatusRouter = createPublicStatusRouter(options);
   const deploymentRouter = createDeploymentRouter(options);
   const deploymentWebhookRouter = createDeploymentWebhookRouter(options);
+  const deployGateRouter = createDeployGateRouter(options);
   const aiRouter = createAiRouter(options);
   const telemetryRouter = createTelemetryRouter(options);
   const automationRouter = createAutomationRouter(options);
@@ -248,6 +261,7 @@ export function createApp(options = {}) {
   const billingUsageRouter = createBillingUsageRouter(options);
   const featureFlagsRouter = createFeatureFlagsRouter(options);
   const platformAdminRouter = createPlatformAdminRouter(options);
+  const runbookRouter = createRunbookRouter(options);
 
   const prefix = env.API_PREFIX || '/api/v1';
 
@@ -265,12 +279,14 @@ export function createApp(options = {}) {
   app.use(`${prefix}/orgs/events`, eventsRouter);
   app.use(`${prefix}/alerts`, alertRouter);
   app.use(`${prefix}/alert-channels`, alertRouter);
-  app.use(`${prefix}/alert-rules`, alertRouter);
+  app.use(`${prefix}/alert-rules`, alertRuleBacktestRouter, alertRouter);
   app.use(`${prefix}/orgs/:organizationId/alerts`, alertRouter);
   app.use(`${prefix}/orgs/:organizationId/alert-channels`, alertRouter);
-  app.use(`${prefix}/orgs/:organizationId/alert-rules`, alertRouter);
-  app.use(`${prefix}/alerting`, alertingRouter);
-  app.use(`${prefix}/orgs/:organizationId/alerting`, alertingRouter);
+  app.use(`${prefix}/orgs/:organizationId/alert-rules`, alertRuleBacktestRouter, alertRouter);
+  app.use(`${prefix}/alerting`, alertRuleBacktestRouter, alertingRouter);
+  app.use(`${prefix}/orgs/:organizationId/alerting`, alertRuleBacktestRouter, alertingRouter);
+  app.use(`${prefix}/incident-config`, incidentConfigBacktestRouter);
+  app.use(`${prefix}/orgs/:organizationId/incident-config`, incidentConfigBacktestRouter);
   app.use(`${prefix}/analytics`, analyticsRouter);
   app.use(`${prefix}/orgs/:organizationId/analytics`, analyticsRouter);
   app.use(`${prefix}/probes`, probeRouter);
@@ -284,6 +300,9 @@ export function createApp(options = {}) {
   app.use(`${prefix}/workflows`, workflowRouter);
   app.use(`${prefix}/orgs/:organizationId/workflows`, workflowRouter);
   app.use(`${prefix}/orgs/workflows`, workflowRouter);
+  app.use(`${prefix}/browser-monitors`, browserMonitorRouter);
+  app.use(`${prefix}/orgs/:organizationId/browser-monitors`, browserMonitorRouter);
+  app.use(`${prefix}/orgs/browser-monitors`, browserMonitorRouter);
   app.use(`${prefix}/studio`, studioRouter);
   app.use(`${prefix}/orgs/:organizationId/studio`, studioRouter);
   app.use(`${prefix}/orgs/studio`, studioRouter);
@@ -311,12 +330,18 @@ export function createApp(options = {}) {
   app.use(`${prefix}/orgs/:organizationId/incidents`, incidentRouter);
   app.use(`${prefix}/orgs/incidents`, incidentRouter);
   app.use(`${prefix}/incidents`, incidentRouter);
+  app.use(`${prefix}/orgs/:organizationId/customers`, customerRouter);
+  app.use(`${prefix}/orgs/customers`, customerRouter);
+  app.use(`${prefix}/customers`, customerRouter);
   app.use(`${prefix}/orgs/:organizationId/ai`, aiRouter);
   app.use(`${prefix}/orgs/ai`, aiRouter);
   app.use(`${prefix}/ai`, aiRouter);
   app.use(`${prefix}/deployments`, deploymentRouter);
   app.use(`${prefix}/orgs/:organizationId/deployments`, deploymentRouter);
   app.use(`${prefix}/orgs/deployments`, deploymentRouter);
+  app.use(`${prefix}/deploy-gate`, deployGateRouter);
+  app.use(`${prefix}/orgs/:organizationId/deploy-gate`, deployGateRouter);
+  app.use(`${prefix}/orgs/deploy-gate`, deployGateRouter);
   app.use(`${prefix}/hooks/deployments`, deploymentWebhookRouter);
   app.use('/hooks/deployments', deploymentWebhookRouter);
   app.use(`${prefix}/orgs`, orgGovernanceRouter);
@@ -332,6 +357,8 @@ export function createApp(options = {}) {
   app.use(`${prefix}/preferences`, preferencesRouter);
   app.use(`${prefix}/postmortems`, postmortemRouter);
   app.use(`${prefix}/orgs/:organizationId/postmortems`, postmortemRouter);
+  app.use(`${prefix}/runbooks`, runbookRouter);
+  app.use(`${prefix}/orgs/:organizationId/runbooks`, runbookRouter);
   app.use(`${prefix}/insights`, insightsRouter);
   app.use(`${prefix}/orgs/:organizationId/insights`, insightsRouter);
   app.use(`${prefix}/integrations/slack`, slackRouter);
@@ -344,12 +371,14 @@ export function createApp(options = {}) {
     app.use('/orgs/:organizationId/events', eventsRouter);
     app.use('/alerts', alertRouter);
     app.use('/alert-channels', alertRouter);
-    app.use('/alert-rules', alertRouter);
+    app.use('/alert-rules', alertRuleBacktestRouter, alertRouter);
     app.use('/orgs/:organizationId/alerts', alertRouter);
     app.use('/orgs/:organizationId/alert-channels', alertRouter);
-    app.use('/orgs/:organizationId/alert-rules', alertRouter);
-    app.use('/alerting', alertingRouter);
-    app.use('/orgs/:organizationId/alerting', alertingRouter);
+    app.use('/orgs/:organizationId/alert-rules', alertRuleBacktestRouter, alertRouter);
+    app.use('/alerting', alertRuleBacktestRouter, alertingRouter);
+    app.use('/orgs/:organizationId/alerting', alertRuleBacktestRouter, alertingRouter);
+    app.use('/incident-config', incidentConfigBacktestRouter);
+    app.use('/orgs/:organizationId/incident-config', incidentConfigBacktestRouter);
     app.use('/analytics', analyticsRouter);
     app.use('/orgs/:organizationId/analytics', analyticsRouter);
     app.use('/probes', probeRouter);
@@ -360,6 +389,8 @@ export function createApp(options = {}) {
     app.use('/orgs/:organizationId/security-events', securityEventRouter);
     app.use('/workflows', workflowRouter);
     app.use('/orgs/:organizationId/workflows', workflowRouter);
+    app.use('/browser-monitors', browserMonitorRouter);
+    app.use('/orgs/:organizationId/browser-monitors', browserMonitorRouter);
     app.use('/studio', studioRouter);
     app.use('/orgs/:organizationId/studio', studioRouter);
     app.use('/slos', sloRouter);
@@ -386,6 +417,9 @@ export function createApp(options = {}) {
     app.use('/orgs/:organizationId/incidents', incidentRouter);
     app.use('/orgs/incidents', incidentRouter);
     app.use('/incidents', incidentRouter);
+    app.use('/orgs/:organizationId/customers', customerRouter);
+    app.use('/orgs/customers', customerRouter);
+    app.use('/customers', customerRouter);
     app.use('/deployments', deploymentRouter);
     app.use('/orgs/:organizationId/deployments', deploymentRouter);
     app.use('/orgs', orgRouter);
