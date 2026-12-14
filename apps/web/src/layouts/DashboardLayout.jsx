@@ -15,6 +15,7 @@ import {
   Layers,
   LayoutDashboard,
   LogOut,
+  Menu,
   Moon,
   Radio,
   Server,
@@ -23,11 +24,13 @@ import {
   Sun,
   Target,
   Terminal,
+  TrendingUp,
   Users,
+  X,
   Zap,
 } from 'lucide-react';
-import { useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ROUTES } from '../constants/routes.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { useTheme } from '../context/ThemeContext.jsx';
@@ -35,6 +38,8 @@ import { OrgSwitcher } from '../components/navigation/OrgSwitcher.jsx';
 import { CommandPalette } from '../components/navigation/CommandPalette.jsx';
 import { ShortcutsHelpModal } from '../components/navigation/ShortcutsHelpModal.jsx';
 import { NotificationCenter } from '../components/navigation/NotificationCenter.jsx';
+import { NetworkStatusBanner } from '../components/resilience/NetworkStatusBanner.jsx';
+import { Skeleton } from '../components/ui/Skeleton.jsx';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts.js';
 import { useEventStream } from '../hooks/useEventStream.js';
 import { useIncidents } from '../hooks/useIncidents.js';
@@ -42,12 +47,17 @@ import { useFeatureFlag } from '../hooks/useFeatureFlags.js';
 import { Keyboard, Search, Shield } from 'lucide-react';
 
 export function DashboardLayout() {
-  const { user, logout } = useAuth();
+  const { user, isAuthenticated, loading, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { isConnected } = useEventStream();
   const location = useLocation();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
 
   useKeyboardShortcuts({
     onOpenPalette: () => setPaletteOpen(true),
@@ -59,9 +69,26 @@ export function DashboardLayout() {
   const openIncidentsCount = incidentData?.incidents?.length || incidentData?.total || 0;
   const { enabled: billingPortalEnabled } = useFeatureFlag('billing_portal_v2', false);
 
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50 dark:bg-slate-950">
+        <div className="w-full max-w-md space-y-3">
+          <Skeleton className="h-8 w-48 mx-auto" />
+          <Skeleton className="h-32 w-full" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    const redirect = encodeURIComponent(location.pathname + location.search);
+    return <Navigate to={`${ROUTES.LOGIN}?redirect=${redirect}`} replace />;
+  }
+
   const navItems = [
     { label: 'Command Center', path: ROUTES.DASHBOARD, icon: LayoutDashboard },
     { label: 'Services', path: ROUTES.SERVICES, icon: Server },
+    { label: 'Monitoring', path: ROUTES.MONITORING, icon: Activity },
     { label: 'Deployments', path: ROUTES.DEPLOYMENTS, icon: GitCommit },
     { label: 'Dependency Map', path: ROUTES.DEPENDENCIES, icon: GitBranch },
     { label: 'Logs Explorer', path: ROUTES.LOGS, icon: Terminal },
@@ -80,6 +107,7 @@ export function DashboardLayout() {
     },
     { label: 'Postmortems', path: ROUTES.POSTMORTEMS, icon: FileText },
     { label: 'Reliability Insights', path: ROUTES.INSIGHTS, icon: BarChart3 },
+    { label: 'Analytics', path: ROUTES.ANALYTICS, icon: TrendingUp },
     { label: 'Alerting', path: ROUTES.ALERTING, icon: Bell },
     { label: 'AI Copilot & Usage', path: ROUTES.AI_USAGE, icon: Sparkles },
     { label: 'Plan & Usage', path: ROUTES.USAGE, icon: BarChart3 },
@@ -94,8 +122,22 @@ export function DashboardLayout() {
 
   return (
     <div className="flex h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-hidden">
+      {/* Mobile Sidebar Backdrop */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       {/* Sidebar Navigation */}
-      <aside className="w-64 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col shrink-0">
+      <aside
+        aria-label="Primary navigation"
+        className={`fixed inset-y-0 left-0 z-50 w-64 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col shrink-0 transition-transform duration-200 lg:static lg:translate-x-0 ${
+          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
         {/* Brand Header */}
         <div className="p-4 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center justify-between mb-3">
@@ -246,8 +288,31 @@ export function DashboardLayout() {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 flex flex-col h-screen overflow-hidden">
-        <div className="flex-1 overflow-y-auto p-6 lg:p-8">
+      <main className="flex-1 flex flex-col h-screen overflow-hidden min-w-0">
+        <NetworkStatusBanner />
+        {/* Mobile Header Bar */}
+        <div className="lg:hidden flex items-center justify-between px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+          <span className="font-bold text-sm tracking-tight text-indigo-600 dark:text-indigo-400">
+            APIWatch
+          </span>
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            aria-label="Open command palette"
+            className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
+            <Search className="w-4 h-4" />
+          </button>
+        </div>
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           <Outlet />
         </div>
       </main>

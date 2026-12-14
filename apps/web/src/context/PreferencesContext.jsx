@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { preferencesApi } from '../services/preferences.api.js';
+import { safeGetItem, safeSetItem } from '../utils/storage.js';
 import { useTheme } from './ThemeContext.jsx';
 
 const PreferencesContext = createContext(null);
@@ -17,12 +18,15 @@ const DEFAULT_PREFS = {
 export function PreferencesProvider({ children }) {
   const { setTheme } = useTheme();
   const [preferences, setPreferences] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? { ...DEFAULT_PREFS, ...JSON.parse(saved) } : DEFAULT_PREFS;
-    } catch {
-      return DEFAULT_PREFS;
+    const saved = safeGetItem(STORAGE_KEY);
+    if (saved) {
+      try {
+        return { ...DEFAULT_PREFS, ...JSON.parse(saved) };
+      } catch {
+        return DEFAULT_PREFS;
+      }
     }
+    return DEFAULT_PREFS;
   });
 
   // Apply density & reducedMotion classes on <html>
@@ -47,16 +51,12 @@ export function PreferencesProvider({ children }) {
       setTheme(prefersDark ? 'dark' : 'light');
     }
 
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
-    } catch {
-      // Ignore storage quota errors
-    }
+    safeSetItem(STORAGE_KEY, JSON.stringify(preferences));
   }, [preferences, setTheme]);
 
   // Hydrate from API when authenticated
   useEffect(() => {
-    const token = localStorage.getItem('apiwatch_access_token');
+    const token = safeGetItem('apiwatch_access_token');
     if (!token) return;
     preferencesApi
       .get()

@@ -37,4 +37,5 @@ export const ROUTES = {
   USAGE: '/usage',
   PLATFORM_ADMIN: '/admin/platform',
   SETTINGS: '/settings',
+  FORBIDDEN: '/403',
 };
