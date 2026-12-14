@@ -76,8 +76,100 @@ services:
     depends_on:
       - ingest
 
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: apiwatch-prometheus
+    profiles: ['monitoring']
+    restart: unless-stopped
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.enable-lifecycle'
+    ports:
+      - '9090:9090'
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: apiwatch-alertmanager
+    profiles: ['monitoring']
+    restart: unless-stopped
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--storage.path=/alertmanager'
+    ports:
+      - '9093:9093'
+    volumes:
+      - ./monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    depends_on:
+      - alert-webhook
+
+  alert-webhook:
+    image: node:22-alpine
+    container_name: apiwatch-alert-webhook
+    profiles: ['monitoring']
+    working_dir: /app
+    command: ['node', 'monitoring/webhook-receiver/server.mjs']
+    restart: unless-stopped
+    environment:
+      ALERT_WEBHOOK_PORT: 9095
+      ALERT_LOG_FILE: /tmp/apiwatch-alerts.jsonl
+    ports:
+      - '9095:9095'
+    volumes:
+      - .:/app
+
+  dead-mans-switch:
+    image: node:22-alpine
+    container_name: apiwatch-dead-mans-switch
+    profiles: ['monitoring']
+    working_dir: /app
+    command: ['node', 'apps/dead-mans-switch/server.mjs']
+    restart: unless-stopped
+    environment:
+      DMS_PORT: 5003
+      TARGET_HEALTH_URL: ${DMS_TARGET_HEALTH_URL:-http://host.docker.internal:5000/health}
+      DMS_ALERT_WEBHOOK_URL: http://alert-webhook:9095/webhook
+      DMS_POLL_INTERVAL_MS: 10000
+      DMS_FAILURE_THRESHOLD: 2
+    ports:
+      - '5003:5003'
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    volumes:
+      - .:/app
+    depends_on:
+      - alert-webhook
+
+  grafana:
+    image: grafana/grafana:11.2.2
+    container_name: apiwatch-grafana
+    profiles: ['monitoring']
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-apiwatch-local-grafana}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+    ports:
+      - '3005:3000'
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
 volumes:
   postgres_data:
     name: apiwatch_postgres_data
   redis_data:
     name: apiwatch_redis_data
+  prometheus_data:
+    name: apiwatch_prometheus_data
+  grafana_data:
+    name: apiwatch_grafana_data

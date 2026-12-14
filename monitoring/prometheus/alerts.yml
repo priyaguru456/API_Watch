@@ -1,0 +1,92 @@
+groups:
+  - name: apiwatch-platform-alerts
+    rules:
+      - alert: ApiWatchQueueBacklog
+        expr: sum(apiwatch_queue_depth{state="waiting"}) > 50
+        for: 10s
+        labels:
+          severity: warning
+          runbook: docs/operations/queue-backlog.md
+        annotations:
+          summary: 'APIWatch BullMQ queue backlog exceeded threshold'
+          description: 'Waiting jobs in service-checks queue is {{ $value }} (> 50).'
+
+      - alert: ApiWatchSchedulerLag
+        expr: max(apiwatch_scheduler_lag_seconds) > 30
+        for: 10s
+        labels:
+          severity: critical
+          runbook: docs/operations/scheduler-stuck.md
+        annotations:
+          summary: 'APIWatch scheduler lag exceeded 30s'
+          description: 'Maximum scheduler lag is {{ $value }}s.'
+
+      - alert: ApiWatchMissingHeartbeat
+        expr: (time() - max(apiwatch_worker_heartbeat_timestamp_seconds)) > 60
+        for: 10s
+        labels:
+          severity: critical
+          runbook: docs/operations/worker-down.md
+        annotations:
+          summary: 'APIWatch worker heartbeat is stale or missing'
+          description: 'Last worker heartbeat was {{ $value }}s ago (> 60s).'
+
+      - alert: ApiWatchHighErrorRate
+        expr: |
+          (
+            sum(rate(apiwatch_http_errors_total{status_code=~"5.."}[1m]))
+            / clamp_min(sum(rate(apiwatch_http_requests_total[1m])), 0.01)
+          ) > 0.05
+          and sum(increase(apiwatch_http_errors_total{status_code=~"5.."}[1m])) >= 3
+        for: 10s
+        labels:
+          severity: critical
+          runbook: docs/operations/database-failover.md
+        annotations:
+          summary: 'APIWatch HTTP 5xx error rate exceeded 5%'
+          description: 'Current 5xx error ratio is {{ $value | humanizePercentage }}.'
+
+      - alert: ApiWatchDatabaseSaturation
+        expr: |
+          (
+            sum(apiwatch_db_pool_connections{state="active"})
+            / clamp_min(sum(apiwatch_db_pool_connections{state="total"}), 1)
+          ) > 0.8
+          or min(apiwatch_db_up) == 0
+        for: 10s
+        labels:
+          severity: critical
+          runbook: docs/operations/database-failover.md
+        annotations:
+          summary: 'APIWatch PostgreSQL pool saturated or database unreachable'
+          description: 'DB saturation ratio or availability threshold breached (value={{ $value }}).'
+
+      - alert: ApiWatchPartitionJobFailure
+        expr: sum(increase(apiwatch_partition_job_runs_total{status="failure"}[5m])) > 0
+        for: 5s
+        labels:
+          severity: critical
+          runbook: docs/operations/missing-partition.md
+        annotations:
+          summary: 'APIWatch monthly partition maintenance job failed'
+          description: 'Partition manager recorded {{ $value }} failure(s) in the last 5m.'
+
+      - alert: ApiWatchNotificationFailures
+        expr: sum(increase(apiwatch_notifications_total{status="failure"}[5m])) > 0
+        for: 5s
+        labels:
+          severity: warning
+          runbook: docs/operations/notification-provider-outage.md
+        annotations:
+          summary: 'APIWatch alert notification delivery failures detected'
+          description: '{{ $value }} notification delivery failure(s) recorded in the last 5m.'
+
+      - alert: ApiWatchCertificateExpirySoon
+        expr: min(apiwatch_tls_certificate_expiry_seconds) < 86400 * 14
+        for: 10s
+        labels:
+          severity: warning
+          runbook: docs/operations/key-rotation.md
+        annotations:
+          summary: 'TLS certificate expiring within 14 days'
+          description: 'Minimum monitored TLS certificate TTL is {{ $value }}s.'

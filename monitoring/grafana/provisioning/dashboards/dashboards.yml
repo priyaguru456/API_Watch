@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: APIWatch Platform
+    orgId: 1
+    folder: APIWatch
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards

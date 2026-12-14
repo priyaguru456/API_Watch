@@ -1,0 +1,144 @@
+{
+  "id": null,
+  "uid": "apiwatch-platform-overview",
+  "title": "APIWatch Platform Self-Observability",
+  "tags": ["apiwatch", "observability", "hardening"],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "HTTP Request Rate by Service",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "apiwatch-prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (service) (rate(apiwatch_http_requests_total[1m]))",
+          "legendFormat": "{{service}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "HTTP 5xx Error Ratio",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "apiwatch-prometheus" },
+      "targets": [
+        {
+          "expr": "sum(rate(apiwatch_http_errors_total{status_code=~\"5..\"}[1m])) / clamp_min(sum(rate(apiwatch_http_requests_total[1m])), 0.01)",
+          "legendFormat": "5xx ratio"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "HTTP p95 Latency (s)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "apiwatch-prometheus" },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, service) (rate(apiwatch_http_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "{{service}} p95"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Queue Depth & DLQ Size",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "apiwatch-prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (queue, state) (apiwatch_queue_depth)",
+          "legendFormat": "{{queue}} ({{state}})"
+        },
+        {
+          "expr": "sum by (queue) (apiwatch_dlq_size)",
+          "legendFormat": "DLQ {{queue}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Scheduler Lag (s) & Worker Heartbeat Age (s)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "datasource": { "type": "prometheus", "uid": "apiwatch-prometheus" },
+      "targets": [
+        {
+          "expr": "max(apiwatch_scheduler_lag_seconds)",
+          "legendFormat": "scheduler lag (s)"
+        },
+        {
+          "expr": "time() - max(apiwatch_worker_heartbeat_timestamp_seconds)",
+          "legendFormat": "heartbeat age (s)"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "PostgreSQL Connections & Redis Latency",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "datasource": { "type": "prometheus", "uid": "apiwatch-prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (state) (apiwatch_db_pool_connections)",
+          "legendFormat": "db {{state}}"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(apiwatch_redis_latency_seconds_bucket[1m])))",
+          "legendFormat": "redis p95 (s)"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Notifications, SSRF Blocks, Rate Limits & Partitions",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 },
+      "datasource": { "type": "prometheus", "uid": "apiwatch-prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (status) (rate(apiwatch_notifications_total[5m]))",
+          "legendFormat": "notify {{status}}"
+        },
+        {
+          "expr": "sum(rate(apiwatch_ssrf_blocks_total[5m]))",
+          "legendFormat": "ssrf blocks/s"
+        },
+        {
+          "expr": "sum(rate(apiwatch_rate_limit_hits_total[5m]))",
+          "legendFormat": "rate limit hits/s"
+        },
+        {
+          "expr": "sum by (status) (rate(apiwatch_partition_job_runs_total[5m]))",
+          "legendFormat": "partition {{status}}"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Ingest Throughput & Rejections",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 24 },
+      "datasource": { "type": "prometheus", "uid": "apiwatch-prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (signal_type, status) (rate(apiwatch_ingest_events_total[1m]))",
+          "legendFormat": "{{signal_type}} {{status}}/s"
+        },
+        {
+          "expr": "sum by (reason) (rate(apiwatch_ingest_rejections_total[1m]))",
+          "legendFormat": "rejected:{{reason}}/s"
+        }
+      ]
+    }
+  ]
+}
