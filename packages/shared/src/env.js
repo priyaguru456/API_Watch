@@ -22,8 +22,56 @@ const portSchema = (defaultPort) =>
       message: 'Port must be an integer between 0 and 65535',
     });
 
-export const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+const DEFAULT_JWT_SECRET = 'apiwatch_dev_super_secret_jwt_key_at_least_32_characters_long';
+const DEFAULT_ENCRYPTION_KEY = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+
+/**
+ * Checks whether a cryptographic secret/key is weak, low-entropy, or a known default.
+ * @param {string} value
+ * @returns {boolean}
+ */
+export function isWeakOrDefaultSecret(value) {
+  if (!value || typeof value !== 'string') return true;
+  if (value === DEFAULT_JWT_SECRET || value === DEFAULT_ENCRYPTION_KEY) return true;
+  const lower = value.toLowerCase();
+  if (
+    lower.includes('changeme') ||
+    lower.includes('placeholder') ||
+    lower.includes('dev_super_secret') ||
+    lower.includes('default_secret')
+  ) {
+    return true;
+  }
+  // Reject repeated single character or very low entropy (< 8 unique characters)
+  if (new Set(value).size < 8) return true;
+  return false;
+}
+
+function withSecretPolicy(schema) {
+  return schema.superRefine((data, ctx) => {
+    if (data.NODE_ENV === 'production' || data.NODE_ENV === 'staging') {
+      if (isWeakOrDefaultSecret(data.JWT_SECRET)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['JWT_SECRET'],
+          message:
+            'JWT_SECRET must not use a weak or default value outside development (NODE_ENV=production/staging)',
+        });
+      }
+      if (isWeakOrDefaultSecret(data.ENCRYPTION_KEY)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['ENCRYPTION_KEY'],
+          message:
+            'ENCRYPTION_KEY must not use a weak or default value outside development (NODE_ENV=production/staging)',
+        });
+      }
+    }
+  });
+}
+
+const baseEnvObject = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
   HOST: z.string().default('0.0.0.0'),
   PORT: portSchema(5000),
   INGEST_PORT: portSchema(5001),
@@ -39,30 +87,35 @@ export const envSchema = z.object({
   JWT_SECRET: z
     .string()
     .min(32, 'JWT_SECRET must be at least 32 characters long for security')
-    .default('apiwatch_dev_super_secret_jwt_key_at_least_32_characters_long'),
+    .default(DEFAULT_JWT_SECRET),
   JWT_EXPIRES_IN: z.string().default('7d'),
   ENCRYPTION_KEY: z
     .string()
     .length(64, 'ENCRYPTION_KEY must be a 64-character hex string (32 bytes AES-256 key)')
     .regex(/^[0-9a-fA-F]+$/, 'ENCRYPTION_KEY must be a hexadecimal string')
-    .default('0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'),
+    .default(DEFAULT_ENCRYPTION_KEY),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
 });
 
+export const envSchema = withSecretPolicy(baseEnvObject);
 export const apiEnvSchema = envSchema;
 export const workerEnvSchema = envSchema;
-export const ingestEnvSchema = envSchema.extend({
-  REDIS_URL: z
-    .string()
-    .regex(/^redis(s)?:\/\//i, 'REDIS_URL must be a valid Redis connection URI')
-    .optional(),
-});
-export const statusEnvSchema = envSchema.extend({
-  REDIS_URL: z
-    .string()
-    .regex(/^redis(s)?:\/\//i, 'REDIS_URL must be a valid Redis connection URI')
-    .optional(),
-});
+export const ingestEnvSchema = withSecretPolicy(
+  baseEnvObject.extend({
+    REDIS_URL: z
+      .string()
+      .regex(/^redis(s)?:\/\//i, 'REDIS_URL must be a valid Redis connection URI')
+      .optional(),
+  })
+);
+export const statusEnvSchema = withSecretPolicy(
+  baseEnvObject.extend({
+    REDIS_URL: z
+      .string()
+      .regex(/^redis(s)?:\/\//i, 'REDIS_URL must be a valid Redis connection URI')
+      .optional(),
+  })
+);
 
 /**
  * Validates environment variables against a Zod schema without throwing.

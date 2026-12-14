@@ -112,8 +112,8 @@ describe('Security Headers, CORS, Cookies, Rate Limits, Timeouts & Error Hygiene
         NODE_ENV: 'test',
         DATABASE_URL: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/apiwatch_test',
         REDIS_URL: process.env.REDIS_URL || 'redis://localhost:6380',
-        JWT_ACCESS_SECRET: process.env.JWT_ACCESS_SECRET || 'test-access-secret-value-at-least-32-chars',
-        JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET || 'test-refresh-secret-value-at-least-32-chars',
+        JWT_SECRET: 'test-jwt-secret-value-with-high-entropy-9f8e7d6c5b4a',
+        ENCRYPTION_KEY: 'a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8',
       },
     });
     try {

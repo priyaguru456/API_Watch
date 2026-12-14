@@ -8,7 +8,7 @@ describe('Environment Loader (@apiwatch/shared/env)', () => {
     DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/apiwatch_test?schema=public',
     REDIS_URL: 'redis://localhost:6380',
     JWT_SECRET: 'super_secret_jwt_key_that_is_at_least_32_chars_long',
-    ENCRYPTION_KEY: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+    ENCRYPTION_KEY: 'a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8',
   };
 
   it('successfully parses valid environment variables with defaults', () => {
@@ -56,5 +56,39 @@ describe('Environment Loader (@apiwatch/shared/env)', () => {
         ENCRYPTION_KEY: 'not-hex-or-length-64',
       })
     ).toThrow(/ENCRYPTION_KEY/);
+  });
+
+  it('refuses default or weak JWT_SECRET and ENCRYPTION_KEY outside development', () => {
+    expect(() =>
+      loadEnv({
+        ...baseValidEnv,
+        NODE_ENV: 'production',
+        JWT_SECRET: 'apiwatch_dev_super_secret_jwt_key_at_least_32_characters_long',
+      })
+    ).toThrow(/must not use a weak or default value outside development/);
+
+    expect(() =>
+      loadEnv({
+        ...baseValidEnv,
+        NODE_ENV: 'production',
+        ENCRYPTION_KEY: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+      })
+    ).toThrow(/must not use a weak or default value outside development/);
+
+    expect(() =>
+      loadEnv({
+        ...baseValidEnv,
+        NODE_ENV: 'production',
+        JWT_SECRET: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      })
+    ).toThrow(/must not use a weak or default value outside development/);
+
+    // Development allows defaults
+    const devEnv = loadEnv({
+      NODE_ENV: 'development',
+      DATABASE_URL: baseValidEnv.DATABASE_URL,
+      REDIS_URL: baseValidEnv.REDIS_URL,
+    });
+    expect(devEnv.NODE_ENV).toBe('development');
   });
 });

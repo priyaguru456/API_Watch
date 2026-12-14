@@ -1,0 +1,31 @@
+title = "APIWatch Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "apiwatch-api-key"
+description = "APIWatch Live API Key"
+regex = '''ak_live_[a-zA-Z0-9_-]{20,}'''
+tags = ["api-key", "apiwatch"]
+
+[[rules]]
+id = "apiwatch-webhook-secret"
+description = "APIWatch Webhook Signing Secret"
+regex = '''whsec_[a-zA-Z0-9_-]{20,}'''
+tags = ["webhook", "secret", "apiwatch"]
+
+[allowlist]
+description = "Allowlist synthetic test fixtures and documentation examples"
+paths = [
+  '''^\.env\.example$''',
+  '''^docs/''',
+  '''__tests__/''',
+  '''\.test\.[cm]?js$''',
+  '''\.spec\.[cm]?js$''',
+  '''^tests/''',
+]
+regexes = [
+  '''apiwatch_dev_super_secret_jwt_key_at_least_32_characters_long''',
+  '''0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef''',
+]

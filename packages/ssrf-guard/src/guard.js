@@ -120,7 +120,7 @@ export async function validateUrl(rawUrl, options = {}) {
     if (allowLoopback && (lower === 'localhost' || lower.endsWith('.localhost'))) {
       return { parsedUrl, resolvedIps: ['127.0.0.1'] };
     }
-    throw new SsrfError(`Target hostname "${hostname}" is blocked (internal/metadata).`);
+    throw new SsrfError(`Target hostname "${hostname}" is forbidden (internal/metadata/loopback).`);
   }
 
   // Resolve hostname once

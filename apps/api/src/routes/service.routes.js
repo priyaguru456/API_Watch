@@ -13,6 +13,7 @@ import {
   NotFoundError,
   BadRequestError,
   correlateIncidentWithDeployments,
+  redactSensitiveData,
 } from '@apiwatch/shared';
 import { createAuditService } from '../services/audit.service.js';
 import {
@@ -71,6 +72,7 @@ export function sanitizeService(service) {
   const { encryptedCredentials, ...rest } = service;
   return {
     ...rest,
+    ...(rest.headers ? { headers: redactSensitiveData(rest.headers) } : {}),
     hasCredentials: Boolean(encryptedCredentials),
   };
 }
