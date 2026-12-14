@@ -26,6 +26,7 @@ export function buildIncidentSlackBlocks({
   incident,
   service = null,
   assigneeName = null,
+  matchedRunbooks = [],
   appBaseUrl = process.env.APP_URL || process.env.FRONTEND_URL || 'http://localhost:5173',
 }) {
   const code = formatIncidentCode(incident);
@@ -103,14 +104,47 @@ export function buildIncidentSlackBlocks({
           type: 'mrkdwn',
           text: `*Assignee:*\n${assigneeName || incident.assignedTo || 'Unassigned'}`,
         },
+        {
+          type: 'mrkdwn',
+          text: `*Impact Score:*\n${incident.impactScore ?? 0} (${incident.affectedCustomerCount ?? 0} customers, ${incident.impactCount ?? 0} services)`,
+        },
       ],
     },
+    ...(Array.isArray(incident.affectedCustomers) && incident.affectedCustomers.length > 0
+      ? [
+          {
+            type: 'section',
+            text: {
+              type: 'mrkdwn',
+              text: `*Top Affected Customers:*\n${incident.affectedCustomers
+                .slice(0, 5)
+                .map((c) => `• *${c.name}* (${c.tier}) — score ${c.score}`)
+                .join('\n')}`,
+            },
+          },
+        ]
+      : []),
     {
       type: 'actions',
       block_id: `incident_actions_${incident.id}`,
       elements: actionElements,
     },
   ];
+
+  if (Array.isArray(matchedRunbooks) && matchedRunbooks.length > 0) {
+    const top = matchedRunbooks[0];
+    const rb = top.runbook || top;
+    const rbUrl = `${baseUrl}/incidents/${incident.id}?runbook=${rb.id}`;
+    blocks.push({
+      type: 'context',
+      elements: [
+        {
+          type: 'mrkdwn',
+          text: `📘 *Suggested Runbook:* <${rbUrl}|${rb.title}>${top.reasons?.length ? ` _(matched by ${top.reasons.join(', ')})_` : ''}`,
+        },
+      ],
+    });
+  }
 
   return {
     text: headerText,

@@ -4,6 +4,7 @@ import { safeFetch } from '@apiwatch/ssrf-guard';
 import { callSlackApi } from './slack-client.service.js';
 import { buildIncidentSlackBlocks, formatIncidentCode } from './slack-blocks.service.js';
 import { resolveSlackUserIdentity } from './slack-identity.service.js';
+import { matchRunbooksForIncident } from './runbook.service.js';
 
 async function getActiveSlackIntegration({ db, organizationId, integrationId = null }) {
   if (integrationId) {
@@ -102,10 +103,21 @@ export async function postOrUpdateIncidentAlert({
       ? await db.service.findUnique({ where: { id: incident.serviceId } }).catch(() => null)
       : null);
 
+  const matchedRunbooks = db.runbook?.findMany
+    ? await matchRunbooksForIncident({
+        db,
+        organizationId,
+        incident,
+        service: resolvedService,
+        limit: 3,
+      }).catch(() => [])
+    : [];
+
   const payload = buildIncidentSlackBlocks({
     incident,
     service: resolvedService,
     assigneeName,
+    matchedRunbooks,
     appBaseUrl,
   });
 

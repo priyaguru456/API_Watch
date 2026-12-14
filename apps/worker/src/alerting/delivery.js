@@ -60,6 +60,8 @@ async function deliverChannelNotificationInternal({
   service = null,
   customMessage = null,
   ackUrl = null,
+  runbookUrl = null,
+  runbookTitle = null,
 }) {
   const config = channel.config || {};
   const recipient =
@@ -77,6 +79,8 @@ async function deliverChannelNotificationInternal({
             eventType,
             incidentId: incident?.id,
             ackUrl,
+            runbookUrl,
+            runbookTitle,
           },
           `[ALERT EMAIL] Sent to ${targetEmail}: [${incident?.severity || 'ALERT'}] ${incident?.title || 'Notification'}`
         );
@@ -116,8 +120,8 @@ async function deliverChannelNotificationInternal({
                   short: true,
                 },
               ],
-              actions:
-                ackUrl && !isRecovery
+              actions: [
+                ...(ackUrl && !isRecovery
                   ? [
                       {
                         type: 'button',
@@ -126,7 +130,17 @@ async function deliverChannelNotificationInternal({
                         style: 'primary',
                       },
                     ]
-                  : [],
+                  : []),
+                ...(runbookUrl && !isRecovery
+                  ? [
+                      {
+                        type: 'button',
+                        text: runbookTitle ? `Runbook: ${runbookTitle.slice(0, 40)}` : 'Open Runbook',
+                        url: runbookUrl,
+                      },
+                    ]
+                  : []),
+              ],
             },
           ],
         };
