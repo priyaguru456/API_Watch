@@ -24,6 +24,8 @@ const ServiceDetailsPage = lazy(() => import('../pages/Services/ServiceDetailsPa
 const DependencyMapPage = lazy(() => import('../pages/Dependencies/DependencyMapPage.jsx'));
 const WorkflowsPage = lazy(() => import('../pages/Workflows/WorkflowsPage.jsx'));
 const WorkflowBuilderPage = lazy(() => import('../pages/Workflows/WorkflowBuilderPage.jsx'));
+const BrowserMonitorsPage = lazy(() => import('../pages/BrowserMonitors/BrowserMonitorsPage.jsx'));
+const BrowserRunViewerPage = lazy(() => import('../pages/BrowserMonitors/BrowserRunViewerPage.jsx'));
 const AutomationsPage = lazy(() => import('../pages/Automations/AutomationsPage.jsx'));
 const AutomationBuilderPage = lazy(() => import('../pages/Automations/AutomationBuilderPage.jsx'));
 const StudioPage = lazy(() => import('../pages/Studio/StudioPage.jsx'));
@@ -31,6 +33,7 @@ const MonitoringPage = lazy(() => import('../pages/Monitoring/MonitoringPage.jsx
 const IncidentDetailsPage = lazy(() => import('../pages/Incidents/IncidentDetailsPage.jsx'));
 const PostmortemsPage = lazy(() => import('../pages/Postmortems/PostmortemsPage.jsx'));
 const PostmortemEditorPage = lazy(() => import('../pages/Postmortems/PostmortemEditorPage.jsx'));
+const RunbooksPage = lazy(() => import('../pages/Runbooks/RunbooksPage.jsx'));
 const InsightsPage = lazy(() => import('../pages/Insights/InsightsPage.jsx'));
 const AnalyticsPage = lazy(() => import('../pages/Analytics/AnalyticsPage.jsx'));
 const AiUsagePage = lazy(() => import('../pages/Analytics/AiUsagePage.jsx'));
@@ -88,6 +91,8 @@ export const routeConfig = [
       { path: ROUTES.WORKFLOWS, element: withSuspense(<WorkflowsPage />) },
       { path: ROUTES.WORKFLOW_BUILDER, element: withSuspense(<WorkflowBuilderPage />) },
       { path: '/workflows/:workflowId', element: withSuspense(<WorkflowBuilderPage />) },
+      { path: ROUTES.BROWSER_MONITORS, element: withSuspense(<BrowserMonitorsPage />) },
+      { path: ROUTES.BROWSER_MONITOR_DETAILS, element: withSuspense(<BrowserRunViewerPage />) },
       { path: ROUTES.AUTOMATIONS, element: withSuspense(<AutomationsPage />) },
       { path: ROUTES.AUTOMATION_BUILDER, element: withSuspense(<AutomationBuilderPage />) },
       { path: '/automations/:automationId', element: withSuspense(<AutomationBuilderPage />) },
@@ -97,6 +102,7 @@ export const routeConfig = [
       { path: ROUTES.INCIDENT_DETAILS, element: withSuspense(<IncidentDetailsPage />) },
       { path: ROUTES.POSTMORTEMS, element: withSuspense(<PostmortemsPage />) },
       { path: ROUTES.POSTMORTEM_DETAILS, element: withSuspense(<PostmortemEditorPage />) },
+      { path: ROUTES.RUNBOOKS, element: withSuspense(<RunbooksPage />) },
       { path: ROUTES.INSIGHTS, element: withSuspense(<InsightsPage />) },
       { path: ROUTES.ANALYTICS, element: withSuspense(<AnalyticsPage />) },
       { path: ROUTES.AI_USAGE, element: withSuspense(<AiUsagePage />) },
