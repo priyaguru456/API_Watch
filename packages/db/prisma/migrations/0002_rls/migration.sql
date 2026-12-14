@@ -1,6 +1,6 @@
 -- APIWatch - PostgreSQL Row-Level Security (RLS) & Database Roles
 -- GENERATED FILE: Do not edit manually. Run `npm run db:rls:generate` to regenerate.
--- Covers all 93 tenant-scoped models with an organizationId column.
+-- Covers all 108 tenant-scoped models with an organizationId column.
 
 -- ============================================================================
 -- 1. Database Roles (apiwatch_migrator, apiwatch_app, apiwatch_readonly)
@@ -19,9 +19,15 @@ BEGIN
 END
 $$;
 
-ALTER ROLE apiwatch_migrator NOSUPERUSER NOCREATEDB NOCREATEROLE;
-ALTER ROLE apiwatch_app NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
-ALTER ROLE apiwatch_readonly NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
+DO $$
+BEGIN
+  IF (SELECT usesuper FROM pg_user WHERE usename = current_user) THEN
+    ALTER ROLE apiwatch_migrator NOSUPERUSER NOCREATEDB NOCREATEROLE;
+    ALTER ROLE apiwatch_app NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
+    ALTER ROLE apiwatch_readonly NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
+  END IF;
+END
+$$;
 
 -- Grant database & schema privileges dynamically for the current database
 DO $$
@@ -83,7 +89,7 @@ GRANT EXECUTE ON FUNCTION current_tenant_org_id() TO apiwatch_app;
 GRANT EXECUTE ON FUNCTION current_tenant_org_id() TO apiwatch_readonly;
 
 -- ============================================================================
--- 3. Enable & Force RLS on All 93 Tenant Tables
+-- 3. Enable & Force RLS on All 108 Tenant Tables
 -- ============================================================================
 
 -- CustomRole (custom_roles)
@@ -919,6 +925,141 @@ ALTER TABLE "retention_runs" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "retention_runs" FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS tenant_isolation_policy ON "retention_runs";
 CREATE POLICY tenant_isolation_policy ON "retention_runs"
+  FOR ALL
+  USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());
+
+-- DeployGatePolicy (deploy_gate_policies)
+ALTER TABLE "deploy_gate_policies" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "deploy_gate_policies" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "deploy_gate_policies";
+CREATE POLICY tenant_isolation_policy ON "deploy_gate_policies"
+  FOR ALL
+  USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());
+
+-- DeployGateOverride (deploy_gate_overrides)
+ALTER TABLE "deploy_gate_overrides" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "deploy_gate_overrides" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "deploy_gate_overrides";
+CREATE POLICY tenant_isolation_policy ON "deploy_gate_overrides"
+  FOR ALL
+  USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());
+
+-- DeployGateDecision (deploy_gate_decisions)
+ALTER TABLE "deploy_gate_decisions" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "deploy_gate_decisions" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "deploy_gate_decisions";
+CREATE POLICY tenant_isolation_policy ON "deploy_gate_decisions"
+  FOR ALL
+  USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());
+
+-- Customer (customers)
+ALTER TABLE "customers" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "customers" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "customers";
+CREATE POLICY tenant_isolation_policy ON "customers"
+  FOR ALL
+  USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());
+
+-- CustomerService (customer_services)
+ALTER TABLE "customer_services" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "customer_services" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "customer_services";
+CREATE POLICY tenant_isolation_policy ON "customer_services"
+  FOR ALL
+  USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());
+
+-- IncidentCustomerImpact (incident_customer_impacts)
+ALTER TABLE "incident_customer_impacts" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "incident_customer_impacts" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "incident_customer_impacts";
+CREATE POLICY tenant_isolation_policy ON "incident_customer_impacts"
+  FOR ALL
+  USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());
+
+-- Runbook (runbooks)
+ALTER TABLE "runbooks" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "runbooks" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "runbooks";
+CREATE POLICY tenant_isolation_policy ON "runbooks"
+  FOR ALL
+  USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());
+
+-- RunbookStep (runbook_steps)
+ALTER TABLE "runbook_steps" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "runbook_steps" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "runbook_steps";
+CREATE POLICY tenant_isolation_policy ON "runbook_steps"
+  FOR ALL
+  USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());
+
+-- RunbookVersion (runbook_versions)
+ALTER TABLE "runbook_versions" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "runbook_versions" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "runbook_versions";
+CREATE POLICY tenant_isolation_policy ON "runbook_versions"
+  FOR ALL
+  USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());
+
+-- RunbookSession (runbook_sessions)
+ALTER TABLE "runbook_sessions" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "runbook_sessions" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "runbook_sessions";
+CREATE POLICY tenant_isolation_policy ON "runbook_sessions"
+  FOR ALL
+  USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());
+
+-- RunbookActionApproval (runbook_action_approvals)
+ALTER TABLE "runbook_action_approvals" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "runbook_action_approvals" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "runbook_action_approvals";
+CREATE POLICY tenant_isolation_policy ON "runbook_action_approvals"
+  FOR ALL
+  USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());
+
+-- BrowserMonitor (browser_monitors)
+ALTER TABLE "browser_monitors" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "browser_monitors" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "browser_monitors";
+CREATE POLICY tenant_isolation_policy ON "browser_monitors"
+  FOR ALL
+  USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());
+
+-- BrowserRun (browser_runs)
+ALTER TABLE "browser_runs" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "browser_runs" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "browser_runs";
+CREATE POLICY tenant_isolation_policy ON "browser_runs"
+  FOR ALL
+  USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());
+
+-- BrowserStepResult (browser_step_results)
+ALTER TABLE "browser_step_results" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "browser_step_results" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "browser_step_results";
+CREATE POLICY tenant_isolation_policy ON "browser_step_results"
+  FOR ALL
+  USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());
+
+-- BrowserArtifact (browser_artifacts)
+ALTER TABLE "browser_artifacts" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "browser_artifacts" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "browser_artifacts";
+CREATE POLICY tenant_isolation_policy ON "browser_artifacts"
   FOR ALL
   USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())
   WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());

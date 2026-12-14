@@ -7,6 +7,7 @@ export * from './assertions.js';
 export * from './interpolate.js';
 export * from './deployments.js';
 export * from './dependency-graph.js';
+export * from './customer-correlation.js';
 
 export * from './telemetry/otlp-protobuf.js';
 export * from './telemetry/scrubber.js';
@@ -19,3 +20,7 @@ export * from './dashboards.js';
 export * from './postmortems.js';
 export * from './sync/index.js';
 export * from './metrics.js';
+export * from './incident-reducer.js';
+export * from './runbooks.js';
+export * from './browser-monitor.js';
+export * from './object-store.js';

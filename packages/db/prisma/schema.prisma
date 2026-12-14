@@ -2,8 +2,9 @@
 // Multi-tenant API monitoring & reliability schema for PostgreSQL 16
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 generator client {
@@ -183,6 +184,13 @@ model Organization {
   passwordMinLength    Int       @default(12)
   apiKeyMaxAgeDays     Int?
   apiKeyRotationReminderDays Int @default(14)
+  correlationMode                    String   @default("SUPPRESS") // SUPPRESS | GROUP | PAGE_ANYWAY
+  correlationWindowMinutes           Int      @default(30)
+  allowSuppressCriticalSev1          Boolean  @default(false)
+  downstreamEscalationMinutes        Int      @default(15)
+  raiseSeverityForTopTierCustomers   Boolean  @default(false)
+  topTierCustomerTiers               Json?
+  runbookActionsEnabled              Boolean  @default(false)
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 
@@ -276,6 +284,21 @@ model Organization {
   deletionRequests               OrgDeletionRequest[]
   retentionPolicy                RetentionPolicy?
   retentionRuns                  RetentionRun[]
+  deployGatePolicies             DeployGatePolicy[]
+  deployGateOverrides            DeployGateOverride[]
+  deployGateDecisions            DeployGateDecision[]
+  customers                      Customer[]
+  customerServices               CustomerService[]
+  incidentCustomerImpacts        IncidentCustomerImpact[]
+  runbooks                       Runbook[]
+  runbookSteps                   RunbookStep[]
+  runbookVersions                RunbookVersion[]
+  runbookSessions                RunbookSession[]
+  runbookActionApprovals         RunbookActionApproval[]
+  browserMonitors                BrowserMonitor[]
+  browserRuns                    BrowserRun[]
+  browserStepResults             BrowserStepResult[]
+  browserArtifacts               BrowserArtifact[]
 
   @@map("organizations")
 }
@@ -465,6 +488,7 @@ model ServiceGroup {
   services           Service[]
   workflows          Workflow[]
   deploymentMappings DeploymentMapping[]
+  deployGatePolicies DeployGatePolicy[]
 
   @@unique([organizationId, name])
   @@index([organizationId])
@@ -528,6 +552,10 @@ model Service {
   deployments         Deployment[]
   deploymentMappings  DeploymentMapping[]
   deploymentFreezes   DeploymentFreeze[]
+  deployGatePolicies  DeployGatePolicy[]
+  deployGateOverrides DeployGateOverride[]
+  deployGateDecisions DeployGateDecision[]
+  customerServices    CustomerService[]
 
   @@index([organizationId])
   @@index([organizationId, environment])
@@ -568,10 +596,11 @@ model CheckResult {
 model Incident {
   id             String           @id @default(uuid())
   organizationId String
-  serviceId      String?
-  monitorId      String?
-  workflowId     String?
-  status         IncidentStatus   @default(DETECTED)
+  serviceId        String?
+  monitorId        String?
+  workflowId       String?
+  browserMonitorId String?
+  status           IncidentStatus   @default(DETECTED)
   severity       IncidentSeverity @default(SEV2)
   title          String
   summary        String?
@@ -581,6 +610,12 @@ model Incident {
   metadata       Json?            // JSONB: failedAssertions, affectedRegions, quorumDetails
   impactedServices     Json?        // JSONB: [{ serviceId, name, criticality, depth, strength, path }]
   impactCount          Int          @default(0)
+  impactScore          Float        @default(0)
+  affectedCustomerCount Int         @default(0)
+  affectedCustomers    Json?        // JSONB: [{ customerId, name, tier, externalId, score, matchedServices }]
+  suppressedAlertCount Int          @default(0)
+  correlationDecisions Json?        // JSONB: [{ serviceId, serviceName, upstreamServiceId, upstreamIncidentId, decision, mode, timestamp }]
+  suppressedServices   Json?        // JSONB: [{ serviceId, serviceName, firstSuppressedAt, lastFailedAt, escalatedAt }]
   probableOriginId     String?
   probableOriginReason Json?        // JSONB: origin ranking score & supporting reasoning
   escalationPolicyId    String?
@@ -601,6 +636,7 @@ model Incident {
   service         Service?          @relation(fields: [serviceId], references: [id], onDelete: Cascade)
   monitor         Monitor?          @relation(fields: [monitorId], references: [id], onDelete: Cascade)
   workflow        Workflow?         @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  browserMonitor  BrowserMonitor?   @relation(fields: [browserMonitorId], references: [id], onDelete: Cascade)
   mergedInto      Incident?         @relation("MergedIncidents", fields: [mergedIntoId], references: [id], onDelete: SetNull)
   mergedIncidents Incident[]        @relation("MergedIncidents")
   events          IncidentEvent[]
@@ -608,12 +644,15 @@ model Incident {
   links           IncidentLink[]
   escalationPolicy       EscalationPolicy?      @relation(fields: [escalationPolicyId], references: [id], onDelete: SetNull)
   notificationDeliveries NotificationDelivery[]
+  customerImpacts        IncidentCustomerImpact[]
+  runbookSessions        RunbookSession[]
 
   @@index([organizationId, status])
   @@index([organizationId, severity])
   @@index([serviceId])
   @@index([monitorId])
   @@index([workflowId])
+  @@index([browserMonitorId])
   @@map("incidents")
 }
 
@@ -1425,9 +1464,10 @@ model StatusPageAnnouncement {
   id                   String                         @id @default(uuid())
   statusPageId         String
   organizationId       String
+  incidentId           String?
   type                 String                         @default("INCIDENT") // "INCIDENT" | "MAINTENANCE"
   title                String
-  status               String                         @default("INVESTIGATING") // INVESTIGATING | IDENTIFIED | MONITORING | RESOLVED | SCHEDULED | IN_PROGRESS | VERIFYING | COMPLETED
+  status               String                         @default("INVESTIGATING") // DRAFT | INVESTIGATING | IDENTIFIED | MONITORING | RESOLVED | SCHEDULED | IN_PROGRESS | VERIFYING | COMPLETED
   severity             String                         @default("MINOR") // MINOR | MAJOR | CRITICAL
   scheduledStart       DateTime?
   scheduledEnd         DateTime?
@@ -1442,6 +1482,7 @@ model StatusPageAnnouncement {
   @@index([statusPageId])
   @@index([organizationId])
   @@index([statusPageId, type])
+  @@index([incidentId])
   @@map("status_page_announcements")
 }
 
@@ -1577,11 +1618,13 @@ model Deployment {
   isRollback      Boolean          @default(false)
   rollbackReason  String?
   metadata        Json?
+  gateProof       Json?            // Verified HMAC-signed deploy gate proof attached by CI
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  service      Service?     @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  organization  Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  service       Service?             @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  gateDecisions DeployGateDecision[]
 
   @@unique([organizationId, source, deliveryId])
   @@index([organizationId])
@@ -2580,6 +2623,8 @@ model Plan {
   minIntervalSeconds  Int      @default(60)
   maxRegions          Int      @default(2)
   maxWorkflows        Int      @default(2)
+  maxBrowserMonitors  Int      @default(2)
+  browserRunsPerMonth Int      @default(500)
   maxStatusPages      Int      @default(1)
   maxMembers          Int      @default(3)
   retentionDays       Json     @default("{\"checks\":7,\"logs\":7,\"traces\":7,\"metrics\":30,\"audit\":30}")
@@ -2623,6 +2668,7 @@ model UsageDaily {
   aiTokens          BigInt   @default(0)
   apiCalls          BigInt   @default(0)
   reportGenerations BigInt   @default(0)
+  browserRuns       BigInt   @default(0)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
@@ -2757,4 +2803,475 @@ model RetentionRun {
 
   @@index([organizationId, startedAt])
   @@map("retention_runs")
+}
+
+// Deploy Gate Policy (per service, service group, or organization default)
+model DeployGatePolicy {
+  id                          String       @id @default(uuid())
+  organizationId              String
+  serviceId                   String?
+  serviceGroupId              String?
+  environment                 Environment?
+  name                        String       @default("Default Deploy Gate Policy")
+  isEnabled                   Boolean      @default(true)
+  dryRun                      Boolean      @default(false)
+  minErrorBudgetPercent       Float        @default(10.0)
+  maxBurnRate                 Float        @default(6.0)
+  maxChangeFailureRatePercent Float        @default(25.0)
+  cfrWindowDays               Int          @default(14)
+  cfrMinDeployments           Int          @default(1)
+  reasonActions               Json         @default("{}")
+  overrideRoles               String[]     @default(["OWNER", "ADMIN"])
+  createdAt                   DateTime     @default(now())
+  updatedAt                   DateTime     @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  service      Service?      @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  serviceGroup ServiceGroup? @relation(fields: [serviceGroupId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([organizationId, serviceId])
+  @@index([organizationId, serviceGroupId])
+  @@map("deploy_gate_policies")
+}
+
+// Deploy Gate Manual Override (role-restricted, mandatory reason and expiry)
+model DeployGateOverride {
+  id             String      @id @default(uuid())
+  organizationId String
+  serviceId      String
+  environment    Environment @default(prod)
+  reason         String
+  createdBy      String
+  createdByEmail String?
+  createdByRole  String?
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  revokedBy      String?
+  createdAt      DateTime    @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  service      Service      @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, serviceId, environment])
+  @@index([organizationId, expiresAt])
+  @@map("deploy_gate_overrides")
+}
+
+// Audited Deploy Gate Decision with short-lived HMAC-signed proof
+model DeployGateDecision {
+  id                 String      @id @default(uuid())
+  organizationId     String
+  serviceId          String?
+  serviceName        String
+  environment        Environment @default(prod)
+  decision           String      // ALLOW | WARN | BLOCK
+  rawDecision        String      // Decision before dry-run / override
+  dryRun             Boolean     @default(false)
+  overridden         Boolean     @default(false)
+  overrideId         String?
+  policyId           String?
+  reasons            Json        @default("[]")
+  metrics            Json?
+  signature          String
+  signatureExpiresAt DateTime
+  proofPayload       Json
+  actorType          String      @default("API")
+  actorId            String?
+  deploymentId       String?
+  createdAt          DateTime    @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  service      Service?     @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  deployment   Deployment?  @relation(fields: [deploymentId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, serviceId, environment])
+  @@index([deploymentId])
+  @@map("deploy_gate_decisions")
+}
+
+// ============================================================================
+// Customer Impact & Correlation Models
+// ============================================================================
+
+// Customer record: stores only non-PII business metadata entered by the organization
+model Customer {
+  id             String   @id @default(uuid())
+  organizationId String
+  name           String
+  tier           String   @default("STANDARD") // e.g. ENTERPRISE, BUSINESS, PRO, STANDARD, FREE
+  externalId     String?
+  notes          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization    Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  services        CustomerService[]
+  incidentImpacts IncidentCustomerImpact[]
+
+  @@unique([organizationId, externalId])
+  @@index([organizationId])
+  @@index([organizationId, tier])
+  @@map("customers")
+}
+
+// Many-to-many mapping of services a customer depends on with relative weight
+model CustomerService {
+  id             String   @id @default(uuid())
+  organizationId String
+  customerId     String
+  serviceId      String
+  weight         Float    @default(1.0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customer     Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  service      Service      @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, serviceId])
+  @@index([organizationId])
+  @@index([customerId])
+  @@index([serviceId])
+  @@map("customer_services")
+}
+
+// Materialized customer impact per incident for monthly & per-customer reporting
+model IncidentCustomerImpact {
+  id              String    @id @default(uuid())
+  organizationId  String
+  incidentId      String
+  customerId      String
+  customerName    String
+  customerTier    String
+  impactScore     Float     @default(0)
+  matchedServices Json?
+  startedAt       DateTime  @default(now())
+  resolvedAt      DateTime?
+  durationMinutes Int?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  incident     Incident     @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  customer     Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([incidentId, customerId])
+  @@index([organizationId, startedAt])
+  @@index([organizationId, customerId])
+  @@index([incidentId])
+  @@map("incident_customer_impacts")
+}
+
+// ============================================================================
+// Runbooks & Guided Incident Execution Models
+// ============================================================================
+
+enum RunbookStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+enum RunbookStepType {
+  MANUAL
+  LINK
+  QUERY
+  ACTION
+  DECISION
+}
+
+enum RunbookSessionStatus {
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+}
+
+enum RunbookOutcome {
+  MITIGATED
+  ESCALATED
+  NO_EFFECT
+  RESOLVED
+  ABANDONED
+}
+
+enum RunbookApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXECUTED
+  FAILED
+}
+
+model Runbook {
+  id                         String        @id @default(uuid())
+  organizationId             String
+  title                      String
+  description                String?
+  markdownBody               String        @default("")
+  tags                       String[]      @default([])
+  serviceIds                 String[]      @default([])
+  serviceGroupIds            String[]      @default([])
+  alertRuleIds               String[]      @default([])
+  errorSignatures            String[]      @default([])
+  ownerId                    String?
+  status                     RunbookStatus @default(DRAFT)
+  version                    Int           @default(1)
+  isTemplate                 Boolean       @default(false)
+  templateCategory           String?
+  aiDrafted                  Boolean       @default(false)
+  aiReviewed                 Boolean       @default(false)
+  aiDraftSourcePostmortemIds String[]      @default([])
+  reviewedBy                 String?
+  reviewedAt                 DateTime?
+  publishedBy                String?
+  publishedAt                DateTime?
+  lastVerifiedAt             DateTime?
+  lastUsedAt                 DateTime?
+  usageCount                 Int           @default(0)
+  staleAfterDays             Int           @default(90)
+  createdBy                  String?
+  createdAt                  DateTime      @default(now())
+  updatedAt                  DateTime      @updatedAt
+
+  organization    Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  steps           RunbookStep[]
+  versions        RunbookVersion[]
+  sessions        RunbookSession[]
+  actionApprovals RunbookActionApproval[]
+
+  @@index([organizationId, status])
+  @@index([organizationId, isTemplate])
+  @@map("runbooks")
+}
+
+model RunbookStep {
+  id             String          @id @default(uuid())
+  organizationId String
+  runbookId      String
+  stepKey        String
+  orderIndex     Int             @default(0)
+  title          String
+  description    String?
+  type           RunbookStepType @default(MANUAL)
+  config         Json            @default("{}")
+  required       Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  organization    Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  runbook         Runbook                 @relation(fields: [runbookId], references: [id], onDelete: Cascade)
+  actionApprovals RunbookActionApproval[]
+
+  @@unique([runbookId, stepKey])
+  @@index([organizationId])
+  @@index([runbookId, orderIndex])
+  @@map("runbook_steps")
+}
+
+model RunbookVersion {
+  id              String        @id @default(uuid())
+  organizationId  String
+  runbookId       String
+  version         Int
+  title           String
+  markdownBody    String        @default("")
+  stepsSnapshot   Json          @default("[]")
+  tags            String[]      @default([])
+  serviceIds      String[]      @default([])
+  serviceGroupIds String[]      @default([])
+  alertRuleIds    String[]      @default([])
+  errorSignatures String[]      @default([])
+  status          RunbookStatus @default(DRAFT)
+  changedBy       String?
+  changeNote      String?
+  createdAt       DateTime      @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  runbook      Runbook      @relation(fields: [runbookId], references: [id], onDelete: Cascade)
+
+  @@unique([runbookId, version])
+  @@index([organizationId, runbookId])
+  @@map("runbook_versions")
+}
+
+model RunbookSession {
+  id              String               @id @default(uuid())
+  organizationId  String
+  runbookId       String
+  runbookVersion  Int                  @default(1)
+  incidentId      String
+  responderId     String?
+  status          RunbookSessionStatus @default(IN_PROGRESS)
+  stepStates      Json                 @default("[]")
+  notes           String?
+  outcome         RunbookOutcome?
+  startedAt       DateTime             @default(now())
+  completedAt     DateTime?
+  durationSeconds Int?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  organization    Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  runbook         Runbook                 @relation(fields: [runbookId], references: [id], onDelete: Cascade)
+  incident        Incident                @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  actionApprovals RunbookActionApproval[]
+
+  @@index([organizationId, incidentId])
+  @@index([organizationId, runbookId])
+  @@index([organizationId, status])
+  @@map("runbook_sessions")
+}
+
+model RunbookActionApproval {
+  id             String                @id @default(uuid())
+  organizationId String
+  sessionId      String
+  runbookId      String
+  stepId         String
+  incidentId     String
+  actionType     String
+  target         String
+  payload        Json                  @default("{}")
+  status         RunbookApprovalStatus @default(PENDING)
+  requestedBy    String?
+  requestedAt    DateTime              @default(now())
+  requestReason  String?
+  approvedBy     String?
+  approvedAt     DateTime?
+  decisionReason String?
+  result         Json?
+  executedAt     DateTime?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  session      RunbookSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  runbook      Runbook        @relation(fields: [runbookId], references: [id], onDelete: Cascade)
+  step         RunbookStep    @relation(fields: [stepId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, sessionId])
+  @@index([organizationId, status])
+  @@map("runbook_action_approvals")
+}
+
+// ============================================================================
+// SYNTHETIC BROWSER MONITORS (PLAYWRIGHT JOURNEYS)
+// ============================================================================
+
+model BrowserMonitor {
+  id                   String        @id @default(uuid())
+  organizationId       String
+  name                 String
+  description          String?
+  targetUrl            String
+  status               ServiceStatus @default(ACTIVE)
+  interval             Int           @default(300) // seconds
+  timeout              Int           @default(45000) // ms
+  regions              Json          @default("[\"us-east-1\"]")
+  quorumCount          Int           @default(1)
+  failureThreshold     Int           @default(3)
+  successThreshold     Int           @default(2)
+  consecutiveFailures  Int           @default(0)
+  consecutiveSuccesses Int           @default(0)
+  criticality          String        @default("HIGH")
+  steps                Json          // Declarative Playwright steps array
+  variables            Json?         // Non-secret key-value variables
+  secretRefs           Json?         // Array of OrgSecret names
+  limits               Json?         // { maxSteps, maxDurationMs, maxNavigations, maxRequests, maxMemoryMb }
+  webVitalsBudget      Json?         // { lcpMs, cls, inpMs, ttfbMs }
+  screenshotOnSuccess  Boolean       @default(false)
+  viewport             Json?         // { width, height }
+  lastRunAt            DateTime?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  runs         BrowserRun[]
+  artifacts    BrowserArtifact[]
+  incidents    Incident[]
+
+  @@index([organizationId])
+  @@index([organizationId, status])
+  @@map("browser_monitors")
+}
+
+model BrowserRun {
+  id               String    @id @default(uuid())
+  organizationId   String
+  browserMonitorId String
+  region           String    @default("us-east-1")
+  status           String    @default("RUNNING") // RUNNING | SUCCESS | FAILED | TIMED_OUT | BLOCKED
+  failingStep      Int?
+  failingStepName  String?
+  errorMessage     String?
+  totalDurationMs  Int       @default(0)
+  navigationsCount Int       @default(0)
+  requestsCount    Int       @default(0)
+  webVitals        Json?     // { lcpMs, cls, inpMs, ttfbMs }
+  consoleErrors    Json?     // [{ type, text, location, timestamp }]
+  startedAt        DateTime  @default(now())
+  completedAt      DateTime?
+  createdAt        DateTime  @default(now())
+
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  browserMonitor BrowserMonitor      @relation(fields: [browserMonitorId], references: [id], onDelete: Cascade)
+  stepResults    BrowserStepResult[]
+  artifacts      BrowserArtifact[]
+
+  @@index([organizationId])
+  @@index([browserMonitorId, createdAt(sort: Desc)])
+  @@index([organizationId, status])
+  @@map("browser_runs")
+}
+
+model BrowserStepResult {
+  id           String   @id @default(uuid())
+  organizationId String
+  runId        String
+  stepIndex    Int
+  stepName     String
+  action       String
+  selector     String?
+  expectedText String?
+  actualText   String?
+  durationMs   Int      @default(0)
+  isSuccess    Boolean  @default(true)
+  errorMessage String?
+  screenshotArtifactId String?
+  createdAt    DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  run          BrowserRun   @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([runId, stepIndex])
+  @@map("browser_step_results")
+}
+
+model BrowserArtifact {
+  id               String   @id @default(uuid())
+  organizationId   String
+  browserMonitorId String
+  runId            String
+  kind             String   // SCREENSHOT | TRACE | HAR
+  stepIndex        Int?
+  storageKey       String
+  contentType      String
+  sizeBytes        Int      @default(0)
+  sha256           String?
+  containsSensitiveWarning Boolean @default(true)
+  expiresAt        DateTime
+  createdAt        DateTime @default(now())
+
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  browserMonitor BrowserMonitor @relation(fields: [browserMonitorId], references: [id], onDelete: Cascade)
+  run            BrowserRun     @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([runId])
+  @@index([expiresAt])
+  @@map("browser_artifacts")
 }
