@@ -40,3 +40,9 @@ Thumbs.db
 
 # Database / Prisma generated files (if any)
 packages/db/generated/
+
+# Local production stack generated secrets & env
+.secrets/
+.env.prod
+artifacts/security/
+backups/

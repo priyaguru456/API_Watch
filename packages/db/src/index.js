@@ -43,4 +43,9 @@ export { withTenantTransaction, tenantRlsExtension } from './extension.js';
 export { recordDomainEvent } from './outbox.js';
 export { DEFAULT_PLANS, DEFAULT_FEATURE_FLAGS, seedPlansAndFlags } from './seed-plans.js';
 export { DEFAULT_PROBE_REGIONS, ensureProbeRegion, seedProbeRegions, runSeed } from './seed.js';
+export {
+  INTERNAL_ORG_SLUG,
+  INTERNAL_STATUS_PAGE_SLUG,
+  seedInternalTenant,
+} from './seed-internal-tenant.js';
 export * from '@prisma/client';
