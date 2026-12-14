@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { safeFetch } from '@apiwatch/ssrf-guard';
-import { env } from '@apiwatch/shared';
+import { env, getActiveMetrics } from '@apiwatch/shared';
 import { logger } from '../logger.js';
 
 /**
@@ -42,7 +42,17 @@ export function generateWebhookSignature(payload, secret, timestamp) {
  * @param {string} [params.ackUrl] Acknowledgment link URL
  * @returns {Promise<{ success: boolean, statusCode?: number, recipient: string, error?: string }>}
  */
-export async function deliverChannelNotification({
+export async function deliverChannelNotification(params) {
+  const result = await deliverChannelNotificationInternal(params);
+  const channelType = params?.channel?.type || 'UNKNOWN';
+  getActiveMetrics()?.notificationsTotal.inc({
+    channel_type: channelType,
+    status: result?.success ? 'success' : 'failure',
+  });
+  return result;
+}
+
+async function deliverChannelNotificationInternal({
   channel,
   secret = null,
   eventType,

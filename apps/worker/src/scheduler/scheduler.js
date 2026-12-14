@@ -1,3 +1,4 @@
+import { getActiveMetrics } from '@apiwatch/shared';
 import { logger } from '../logger.js';
 
 export const SERVICE_CHECKS_QUEUE = 'service-checks';
@@ -70,6 +71,10 @@ export class ServiceScheduler {
       return { status: 'standby', enqueued: 0, skipped: 0 };
     }
 
+    const tickStart = process.hrtime.bigint();
+    const metrics = getActiveMetrics();
+    let maxLagSeconds = 0;
+
     try {
       const activeServices = await this.db.service.findMany({
         where: {
@@ -92,6 +97,11 @@ export class ServiceScheduler {
         if (!isDue) {
           skipped++;
           continue;
+        }
+
+        if (lastCheckedMs > 0) {
+          const lagSec = Math.max(0, (currentTime - (lastCheckedMs + intervalMs)) / 1000);
+          if (lagSec > maxLagSeconds) maxLagSeconds = lagSec;
         }
 
         const bucket = ServiceScheduler.getBucket(service.interval, currentTime);
@@ -140,6 +150,7 @@ export class ServiceScheduler {
             await targetQueue.add('check', jobPayload, jobOptions);
             this.enqueuedJobIds.add(regionalJobId);
             enqueued++;
+            metrics?.schedulerEnqueuedTotal.inc();
 
             // Clean up old entries from local set to prevent memory growth
             if (this.enqueuedJobIds.size > 20000) {
@@ -215,6 +226,13 @@ export class ServiceScheduler {
             }
           }
         }
+      }
+
+      if (metrics) {
+        metrics.schedulerLagSeconds.set(maxLagSeconds);
+        metrics.schedulerTickDurationSeconds.observe(
+          Number(process.hrtime.bigint() - tickStart) / 1e9
+        );
       }
 
       return {

@@ -1,5 +1,5 @@
 import { prisma } from '@apiwatch/db';
-import { RateLimitError, OrgSuspendedError } from '@apiwatch/shared';
+import { getActiveMetrics, RateLimitError, OrgSuspendedError } from '@apiwatch/shared';
 import { resolveOrgEntitlements, checkEntitlement } from '../services/entitlements.service.js';
 import { incrementUsage } from '../services/usage-metering.service.js';
 
@@ -128,6 +128,10 @@ export function createOrgEntitlementMiddleware(options = {}) {
       applyRateLimitHeaders(res, rl);
 
       if (!rl.allowed) {
+        getActiveMetrics()?.rateLimitHitsTotal.inc({
+          limiter: 'org_api',
+          route: req.path || '/api',
+        });
         return next(
           new RateLimitError('Organization API rate limit exceeded', {
             limit: rl.limit,

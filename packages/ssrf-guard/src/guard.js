@@ -21,11 +21,28 @@ const BLOCKED_HOSTNAMES = new Set([
   'instance-data',
 ]);
 
+let ssrfBlockListener = null;
+
+/**
+ * Registers an optional callback invoked whenever an SsrfError is constructed.
+ * @param {((code: string) => void) | null} listener
+ */
+export function setSsrfBlockListener(listener) {
+  ssrfBlockListener = typeof listener === 'function' ? listener : null;
+}
+
 export class SsrfError extends Error {
   constructor(message, code = 'SSRF_BLOCKED') {
     super(message);
     this.name = 'SsrfError';
     this.code = code;
+    if (ssrfBlockListener) {
+      try {
+        ssrfBlockListener(code);
+      } catch {
+        // Never break SSRF error construction due to telemetry listener errors
+      }
+    }
   }
 }
 
@@ -480,7 +497,10 @@ export async function safeFetch(targetUrl, options = {}) {
         );
       }
 
-      if (response.statusCode === 303 || ((response.statusCode === 301 || response.statusCode === 302) && currentMethod === 'POST')) {
+      if (
+        response.statusCode === 303 ||
+        ((response.statusCode === 301 || response.statusCode === 302) && currentMethod === 'POST')
+      ) {
         currentMethod = 'GET';
         currentBody = null;
       }
@@ -507,7 +527,9 @@ export async function safeFetch(targetUrl, options = {}) {
  * @returns {Promise<string[]>}
  */
 export async function safeDnsResolve(domain, recordType = 'A') {
-  const cleanDomain = String(domain || '').trim().replace(/^\[|\]$/g, '');
+  const cleanDomain = String(domain || '')
+    .trim()
+    .replace(/^\[|\]$/g, '');
   if (!cleanDomain) {
     throw new SsrfError('Domain cannot be empty.');
   }
@@ -557,7 +579,9 @@ export async function safeTcpConnect(targetUrlOrHost, port = 80, options = {}) {
 
     socket.on('timeout', () => {
       socket.destroy();
-      reject(new SsrfError(`TCP connect timeout to ${parsedUrl.hostname}:${targetPort}`, 'SSRF_TIMEOUT'));
+      reject(
+        new SsrfError(`TCP connect timeout to ${parsedUrl.hostname}:${targetPort}`, 'SSRF_TIMEOUT')
+      );
     });
 
     socket.on('error', (err) => {
@@ -606,7 +630,9 @@ export async function safeTlsInspect(targetUrlOrHost, port = 443, options = {}) 
 
     socket.on('timeout', () => {
       socket.destroy();
-      reject(new SsrfError(`TLS connection timeout to ${servername}:${targetPort}`, 'SSRF_TIMEOUT'));
+      reject(
+        new SsrfError(`TLS connection timeout to ${servername}:${targetPort}`, 'SSRF_TIMEOUT')
+      );
     });
 
     socket.on('error', (err) => {

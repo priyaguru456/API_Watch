@@ -18,3 +18,4 @@ export * from './automations.js';
 export * from './dashboards.js';
 export * from './postmortems.js';
 export * from './sync/index.js';
+export * from './metrics.js';

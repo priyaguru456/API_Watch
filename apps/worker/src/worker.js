@@ -1,6 +1,6 @@
 import { Worker, Queue } from 'bullmq';
 import { Redis } from 'ioredis';
-import { env, generateProbeToken } from '@apiwatch/shared';
+import { env, generateProbeToken, getActiveMetrics } from '@apiwatch/shared';
 import { prisma } from '@apiwatch/db';
 import { createVaultService } from '@apiwatch/vault';
 import { logger } from './logger.js';
@@ -64,6 +64,20 @@ export function createCheckWorker(options = {}) {
     queueName,
     async (job) => {
       heartbeat.incrementActive();
+      const metrics = getActiveMetrics();
+      if (metrics) {
+        metrics.workerActiveJobs.set({ worker_id: workerId, region }, heartbeat.activeJobs);
+        if (job.timestamp) {
+          const waitSec = Math.max(0, (Date.now() - job.timestamp) / 1000);
+          metrics.queueJobWaitSeconds.observe({ queue: queueName }, waitSec);
+        }
+      }
+      const jobStart = process.hrtime.bigint();
+      const jobType = job.data?.workflowId
+        ? 'workflow'
+        : job.data?.serviceId
+          ? 'service_check'
+          : 'monitor_check';
       let success = false;
       try {
         let result;
@@ -90,6 +104,21 @@ export function createCheckWorker(options = {}) {
         return result;
       } finally {
         heartbeat.decrementActive(success);
+        if (metrics) {
+          const durationSec = Number(process.hrtime.bigint() - jobStart) / 1e9;
+          metrics.jobDurationSeconds.observe(
+            { queue: queueName, job_type: jobType, status: success ? 'success' : 'failure' },
+            durationSec
+          );
+          metrics.workerActiveJobs.set({ worker_id: workerId, region }, heartbeat.activeJobs);
+          if (!success) {
+            metrics.jobFailuresTotal.inc({
+              queue: queueName,
+              job_type: jobType,
+              reason: 'check_failed',
+            });
+          }
+        }
       }
     },
     {

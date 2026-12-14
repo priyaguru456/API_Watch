@@ -1,4 +1,5 @@
 import { ensureProbeRegion } from '@apiwatch/db';
+import { getActiveMetrics } from '@apiwatch/shared';
 import { logger } from './logger.js';
 
 /**
@@ -71,6 +72,23 @@ export class WorkerHeartbeat {
       if (this.redis && typeof this.redis.set === 'function') {
         await this.redis.set(this.heartbeatKey, payload, 'EX', this.ttlSeconds);
         await this.redis.set(this.regionalHeartbeatKey, payload, 'EX', this.ttlSeconds);
+      }
+
+      const metrics = getActiveMetrics();
+      if (metrics) {
+        const nowSec = Math.floor(Date.now() / 1000);
+        metrics.workerHeartbeatTimestampSeconds.set(
+          { worker_id: this.workerId, region: this.region },
+          nowSec
+        );
+        metrics.probeHeartbeatTimestampSeconds.set(
+          { probe_id: this.workerId, region: this.region },
+          nowSec
+        );
+        metrics.workerActiveJobs.set(
+          { worker_id: this.workerId, region: this.region },
+          this.activeJobs
+        );
       }
 
       if (this.db?.probe) {

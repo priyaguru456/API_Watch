@@ -1,3 +1,4 @@
+import { getActiveMetrics } from '@apiwatch/shared';
 import { logger } from '../logger.js';
 
 /**
@@ -72,9 +73,16 @@ export class PartitionManager {
         await this.db.$executeRawUnsafe(sql);
       }
       this.activePartitions.add(partitionName);
+      const metrics = getActiveMetrics();
+      metrics?.partitionJobRunsTotal.inc({ table: this.tableName, status: 'success' });
+      metrics?.partitionJobLastSuccessTimestampSeconds.set(
+        { table: this.tableName },
+        Math.floor(Date.now() / 1000)
+      );
       logger.info({ partitionName, startDate, endDate }, `Partition ensured: ${partitionName}`);
       return { partitionName, startDate, endDate, created: true };
     } catch (err) {
+      getActiveMetrics()?.partitionJobRunsTotal.inc({ table: this.tableName, status: 'failure' });
       logger.error({ err, partitionName }, `Failed to create partition ${partitionName}`);
       throw err;
     }

@@ -34,6 +34,7 @@ export class TelemetryPipeline {
     flushIntervalMs = 250,
     planQuotas = PLAN_QUOTAS,
     onLiveTelemetry = null,
+    metrics = null,
   } = {}) {
     this.db = db;
     this.redis = redis;
@@ -43,6 +44,7 @@ export class TelemetryPipeline {
     this.flushIntervalMs = flushIntervalMs;
     this.planQuotas = planQuotas;
     this.onLiveTelemetry = onLiveTelemetry;
+    this.metrics = metrics;
 
     // In-memory fallback buffer when Redis is not attached (unit/load tests)
     this.memoryQueue = [];
@@ -174,6 +176,7 @@ export class TelemetryPipeline {
     const queueDepth = await this.getQueueDepth();
     if (queueDepth >= this.maxQueueDepth || queueDepth + items.length > this.maxQueueDepth) {
       this.stats.rejectedBackpressure++;
+      this.metrics?.ingestRejectionsTotal.inc({ reason: 'backpressure' });
       return {
         status: 'backpressure',
         httpStatus: 503,
@@ -184,6 +187,7 @@ export class TelemetryPipeline {
 
     const quotaCheck = await this.checkAndIncrementQuota(organizationId, items.length, byteSize);
     if (!quotaCheck.allowed) {
+      this.metrics?.ingestRejectionsTotal.inc({ reason: 'quota' });
       return {
         status: 'quota_exceeded',
         httpStatus: 429,
@@ -226,6 +230,11 @@ export class TelemetryPipeline {
     }
 
     this.stats.enqueuedEvents += scrubbed.length;
+    this.metrics?.ingestEventsTotal.inc(
+      { signal_type: type || 'unknown', status: 'accepted' },
+      scrubbed.length
+    );
+    this.metrics?.ingestQueueDepth.set(await this.getQueueDepth());
 
     // Notify live tail subscribers immediately
     if (this.onLiveTelemetry) {
@@ -326,6 +335,19 @@ export class TelemetryPipeline {
 
       const flushed = batchLogs.length + batchSpans.length;
       this.stats.flushedEvents += flushed;
+      if (batchLogs.length > 0) {
+        this.metrics?.ingestEventsTotal.inc(
+          { signal_type: 'logs', status: 'flushed' },
+          batchLogs.length
+        );
+      }
+      if (batchSpans.length > 0) {
+        this.metrics?.ingestEventsTotal.inc(
+          { signal_type: 'traces', status: 'flushed' },
+          batchSpans.length
+        );
+      }
+      this.metrics?.ingestQueueDepth.set(await this.getQueueDepth());
       return { flushed, logs: batchLogs.length, spans: batchSpans.length };
     } finally {
       this.flushing = false;

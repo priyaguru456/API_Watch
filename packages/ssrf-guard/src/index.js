@@ -8,4 +8,5 @@ export {
   safeTcpConnect,
   safeTlsInspect,
   SsrfError,
+  setSsrfBlockListener,
 } from './guard.js';

@@ -43,8 +43,13 @@
     "db:drift": "node packages/db/src/cli.js drift",
     "db:rls:generate": "node packages/db/src/generate-rls.js",
     "generate:client": "node scripts/generate-client.js",
+    "docs:config": "node scripts/generate-config-docs.mjs",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
+    "docker:build": "node scripts/stack.mjs build",
+    "stack:up": "node scripts/stack.mjs up",
+    "stack:down": "node scripts/stack.mjs down",
+    "stack:smoke": "node scripts/stack.mjs smoke",
     "prepare": "husky"
   },
   "keywords": [

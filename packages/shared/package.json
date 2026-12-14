@@ -11,7 +11,8 @@
     "./schemas": "./src/schemas.js",
     "./redact": "./src/redact.js",
     "./dependency-graph": "./src/dependency-graph.js",
-    "./sync": "./src/sync/index.js"
+    "./sync": "./src/sync/index.js",
+    "./metrics": "./src/metrics.js"
   },
   "scripts": {
     "test": "vitest run"
@@ -19,6 +20,7 @@
   "dependencies": {
     "dotenv": "^16.4.7",
     "js-yaml": "^4.1.0",
+    "prom-client": "^15.1.3",
     "zod": "^3.24.2"
   }
 }

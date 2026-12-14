@@ -1,9 +1,30 @@
 import { Router } from 'express';
 import { checkDatabaseHealth, prisma } from '@apiwatch/db';
+import {
+  createServiceMetrics,
+  handleMetricsRequest,
+  sampleDbPoolMetrics,
+  sampleRedisLatency,
+} from '@apiwatch/shared';
 import { checkRedisHealth, getRedisClient } from '../config/redis.js';
 
-export function createHealthRouter({ db = prisma, redis = getRedisClient() } = {}) {
+export function createHealthRouter({
+  db = prisma,
+  redis = getRedisClient(),
+  metrics = createServiceMetrics('apiwatch-api'),
+} = {}) {
   const router = Router();
+
+  /**
+   * GET /metrics - Prometheus metrics endpoint (token or internal-IP protected)
+   */
+  router.get('/metrics', async (req, res) => {
+    await handleMetricsRequest(metrics, req, res, {
+      onBeforeScrape: async () => {
+        await Promise.all([sampleDbPoolMetrics(db, metrics), sampleRedisLatency(redis, metrics)]);
+      },
+    });
+  });
 
   /**
    * GET /health - Liveness probe

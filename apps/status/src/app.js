@@ -3,7 +3,16 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import helmet from 'helmet';
 import { prisma } from '@apiwatch/db';
-import { statusPageSubscribeSchema } from '@apiwatch/shared';
+import {
+  createServiceMetrics,
+  getActiveMetrics,
+  handleMetricsRequest,
+  httpMetricsMiddleware,
+  sampleDbPoolMetrics,
+  sampleRedisLatency,
+  setActiveMetrics,
+  statusPageSubscribeSchema,
+} from '@apiwatch/shared';
 import { StatusPageCache } from './cache.js';
 import {
   serializePublicStatusPage,
@@ -49,6 +58,10 @@ export class StatusRateLimiter {
         'unknown-client';
 
       if (this.isRateLimited(ip)) {
+        getActiveMetrics()?.rateLimitHitsTotal.inc({
+          limiter: 'status_page',
+          route: req.path || '/status',
+        });
         res.setHeader('Retry-After', String(Math.ceil(this.windowMs / 1000)));
         return res.status(429).json({
           success: false,
@@ -338,8 +351,13 @@ export function createStatusApp({
   subscribeRateLimiter = null,
   captchaVerifier = null,
   verifyOrgMember = null,
+  metrics = null,
 } = {}) {
   const app = express();
+  const statusMetrics = metrics || createServiceMetrics('apiwatch-status');
+  setActiveMetrics(statusMetrics);
+  app.metrics = statusMetrics;
+  app.use(httpMetricsMiddleware(statusMetrics));
   const statusCache = cache || new StatusPageCache({ redis, ttlSeconds: 30 });
   const limiter = rateLimiter || new StatusRateLimiter({ windowMs: 60_000, maxRequests: 300 });
   const subLimiter =
@@ -352,6 +370,17 @@ export function createStatusApp({
 
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok', service: 'status' });
+  });
+
+  app.get('/metrics', async (req, res) => {
+    await handleMetricsRequest(statusMetrics, req, res, {
+      onBeforeScrape: async () => {
+        await Promise.all([
+          sampleDbPoolMetrics(db, statusMetrics),
+          sampleRedisLatency(redis, statusMetrics),
+        ]);
+      },
+    });
   });
 
   // Caddy on-demand TLS ask endpoint: ONLY approves verified custom domains

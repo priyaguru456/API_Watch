@@ -1,7 +1,17 @@
 import zlib from 'node:zlib';
 import express from 'express';
 import { z } from 'zod';
-import { hashToken, decodeOtlpTraces, decodeOtlpLogs } from '@apiwatch/shared';
+import {
+  createServiceMetrics,
+  decodeOtlpLogs,
+  decodeOtlpTraces,
+  handleMetricsRequest,
+  hashToken,
+  httpMetricsMiddleware,
+  sampleDbPoolMetrics,
+  sampleRedisLatency,
+  setActiveMetrics,
+} from '@apiwatch/shared';
 import { TelemetryPipeline, PLAN_QUOTAS } from './pipeline.js';
 
 const ingestCheckResultSchema = z.object({
@@ -38,8 +48,14 @@ export function createIngestApp({
   planQuotas = PLAN_QUOTAS,
   autoFlush = false,
   onLiveTelemetry = null,
+  metrics = null,
 } = {}) {
   const app = express();
+  const ingestMetrics = metrics || createServiceMetrics('apiwatch-ingest');
+  setActiveMetrics(ingestMetrics);
+  app.metrics = ingestMetrics;
+  app.use(httpMetricsMiddleware(ingestMetrics));
+
   const activePipeline =
     pipeline ||
     new TelemetryPipeline({
@@ -48,6 +64,7 @@ export function createIngestApp({
       maxQueueDepth,
       planQuotas,
       onLiveTelemetry,
+      metrics: ingestMetrics,
     });
 
   if (autoFlush) {
@@ -61,6 +78,20 @@ export function createIngestApp({
       status: 'ok',
       service: 'ingest',
       stats: activePipeline.stats,
+    });
+  });
+
+  // Prometheus metrics endpoint
+  app.get('/metrics', async (req, res) => {
+    await handleMetricsRequest(ingestMetrics, req, res, {
+      onBeforeScrape: async () => {
+        const depth = await activePipeline.getQueueDepth();
+        ingestMetrics.ingestQueueDepth.set(depth);
+        await Promise.all([
+          sampleDbPoolMetrics(db, ingestMetrics),
+          sampleRedisLatency(redis, ingestMetrics),
+        ]);
+      },
     });
   });
 
@@ -100,6 +131,7 @@ export function createIngestApp({
   async function authenticateIngestKey(req, res, requiredScope) {
     const rawKey = extractIngestKey(req);
     if (!rawKey) {
+      ingestMetrics.ingestRejectionsTotal.inc({ reason: 'auth' });
       res.status(401).json({ error: 'Missing ingest API key (Bearer token or X-API-Key)' });
       return null;
     }
@@ -113,17 +145,20 @@ export function createIngestApp({
     const keyRecord = await db.ingestApiKey.findUnique({ where: { keyHash } });
 
     if (!keyRecord || keyRecord.isRevoked) {
+      ingestMetrics.ingestRejectionsTotal.inc({ reason: 'auth' });
       res.status(401).json({ error: 'Invalid or revoked ingest API key' });
       return null;
     }
 
     if (keyRecord.expiresAt && new Date(keyRecord.expiresAt) < new Date()) {
+      ingestMetrics.ingestRejectionsTotal.inc({ reason: 'auth' });
       res.status(401).json({ error: 'Ingest API key has expired' });
       return null;
     }
 
     const scopes = Array.isArray(keyRecord.scopes) ? keyRecord.scopes : [];
     if (requiredScope && !scopes.includes(requiredScope) && !scopes.includes('*')) {
+      ingestMetrics.ingestRejectionsTotal.inc({ reason: 'auth' });
       res.status(403).json({
         error: `Ingest API key lacks required scope: ${requiredScope}`,
       });
@@ -180,6 +215,7 @@ export function createIngestApp({
             ? decodeOtlpTraces(buf, { isProtobuf, defaultEnv: keyRecord.environment })
             : decodeOtlpLogs(buf, { isProtobuf, defaultEnv: keyRecord.environment });
       } catch (decodeErr) {
+        ingestMetrics.ingestRejectionsTotal.inc({ reason: 'validation' });
         return res.status(400).json({
           error: `Invalid OTLP ${type} payload: ${decodeErr.message}`,
         });
@@ -215,9 +251,11 @@ export function createIngestApp({
       });
     } catch (err) {
       if (err.status === 413) {
+        ingestMetrics.ingestRejectionsTotal.inc({ reason: 'payload_too_large' });
         return res.status(413).json({ error: err.message });
       }
       if (err.type === 'entity.too.large') {
+        ingestMetrics.ingestRejectionsTotal.inc({ reason: 'payload_too_large' });
         return res
           .status(413)
           .json({ error: `Payload exceeds maximum limit of ${maxPayloadBytes} bytes` });

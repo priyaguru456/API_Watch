@@ -3,7 +3,15 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
-import { env, NotFoundError, pinoRedactionSerializer } from '@apiwatch/shared';
+import {
+  createServiceMetrics,
+  env,
+  httpMetricsMiddleware,
+  NotFoundError,
+  pinoRedactionSerializer,
+  setActiveMetrics,
+} from '@apiwatch/shared';
+import { setSsrfBlockListener } from '@apiwatch/ssrf-guard';
 import { logger } from './config/logger.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { requestIdMiddleware } from './middleware/request-id.js';
@@ -61,9 +69,16 @@ import { createPlatformAdminRouter } from './routes/platform-admin.routes.js';
 export function createApp(options = {}) {
   const app = express();
   const appLogger = options.logger || logger;
+  const apiMetrics = options.metrics || createServiceMetrics('apiwatch-api');
+  setActiveMetrics(apiMetrics);
+  setSsrfBlockListener((code) => {
+    apiMetrics.ssrfBlocksTotal.inc({ reason: code || 'SSRF_BLOCKED' });
+  });
+  app.metrics = apiMetrics;
 
   // Attach Request ID middleware first
   app.use(requestIdMiddleware);
+  app.use(httpMetricsMiddleware(apiMetrics));
 
   // Request logging with Pino HTTP and strict redaction serializer
   app.use(
@@ -171,8 +186,8 @@ export function createApp(options = {}) {
     })
   );
 
-  // Health and Readiness endpoints (mounted at root and API_PREFIX)
-  const healthRouter = createHealthRouter(options);
+  // Health, Readiness, and Metrics endpoints (mounted at root and API_PREFIX)
+  const healthRouter = createHealthRouter({ ...options, metrics: apiMetrics });
   app.use('/', healthRouter);
   if (env.API_PREFIX && env.API_PREFIX !== '/') {
     app.use(env.API_PREFIX, healthRouter);

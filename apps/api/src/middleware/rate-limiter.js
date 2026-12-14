@@ -1,3 +1,5 @@
+import { getActiveMetrics } from '@apiwatch/shared';
+
 /**
  * In-memory sliding window rate limiter for login attempts.
  * Supports configurable window and max attempts, with automatic cleanup.
@@ -45,6 +47,10 @@ class LoginRateLimiter {
     return (req, res, next) => {
       const key = this.getKey(req);
       if (this.isRateLimited(key)) {
+        getActiveMetrics()?.rateLimitHitsTotal.inc({
+          limiter: 'login',
+          route: req.path || '/login',
+        });
         return res.status(429).json({
           success: false,
           error: 'Too many login attempts. Please try again after 15 minutes.',
@@ -80,6 +86,7 @@ export class AuthEndpointRateLimiter extends LoginRateLimiter {
     return (req, res, next) => {
       const key = this.getKey(req);
       if (this.isRateLimited(key)) {
+        getActiveMetrics()?.rateLimitHitsTotal.inc({ limiter: 'auth', route: req.path || '/auth' });
         return res.status(429).json({
           success: false,
           error: 'Too many requests to authentication endpoint. Please try again later.',
