@@ -1,11 +1,15 @@
 /**
  * Monitoring API Service
- * Fetches health check history, ping logs, and trigger checks.
+ * Fetches real service check results, probe regions, system health, and triggers live test requests.
  */
 import { apiClient } from './api.js';
 
 export const monitoringApi = {
   getSystemHealth: () => apiClient.get('/health'),
-  getChecks: (serviceId, params) => apiClient.get(`/monitoring/${serviceId}/checks`, { params }),
-  triggerCheck: (serviceId) => apiClient.post(`/monitoring/${serviceId}/trigger`),
+  getServices: (params) => apiClient.get('/services', { params }),
+  getChecks: (serviceId, params) => apiClient.get(`/services/${serviceId}/checks`, { params }),
+  getRegions: () => apiClient.get('/probes/regions'),
+  triggerCheck: (payload) => apiClient.post('/services/test-request', payload),
 };
+
+export default monitoringApi;

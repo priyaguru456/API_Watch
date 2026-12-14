@@ -33,6 +33,12 @@ const NAV_PAGES = [
     icon: LayoutDashboard,
   },
   { id: 'nav-services', title: 'Go to Services', path: ROUTES.SERVICES, icon: Server },
+  {
+    id: 'nav-monitoring',
+    title: 'Go to Real-Time Monitoring',
+    path: ROUTES.MONITORING,
+    icon: Activity,
+  },
   { id: 'nav-incidents', title: 'Go to Incidents', path: ROUTES.INCIDENTS, icon: AlertTriangle },
   { id: 'nav-deployments', title: 'Go to Deployments', path: ROUTES.DEPLOYMENTS, icon: GitCommit },
   { id: 'nav-slos', title: 'Go to SLOs & Budgets', path: ROUTES.SLOS, icon: Activity },
