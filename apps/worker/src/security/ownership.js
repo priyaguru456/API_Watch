@@ -1,5 +1,4 @@
-import dns from 'node:dns/promises';
-import { safeRequest } from '@apiwatch/ssrf-guard';
+import { safeDnsResolve, safeRequest } from '@apiwatch/ssrf-guard';
 import { DomainNotVerifiedError } from '@apiwatch/shared';
 import { logger } from '../logger.js';
 
@@ -113,11 +112,9 @@ export async function verifyDomainOwnership({
       } else {
         // Query challenge subdomain first, then apex
         try {
-          const res = await dns.resolveTxt(challengeHost);
-          records = res.flat();
+          records = await safeDnsResolve(challengeHost, 'TXT');
         } catch {
-          const res = await dns.resolveTxt(cleanDomain);
-          records = res.flat();
+          records = await safeDnsResolve(cleanDomain, 'TXT');
         }
       }
 

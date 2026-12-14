@@ -1,7 +1,9 @@
-import tls from 'node:tls';
-import net from 'node:net';
-import dns from 'node:dns/promises';
-import { safeRequest, isPrivateIp } from '@apiwatch/ssrf-guard';
+import {
+  safeRequest,
+  safeDnsResolve,
+  safeTcpConnect,
+  safeTlsInspect,
+} from '@apiwatch/ssrf-guard';
 import { extractDomain } from './ownership.js';
 import { logger } from '../logger.js';
 
@@ -23,33 +25,8 @@ export async function runSslCheck(service, { db = null, mockCert = null } = {}) 
   let tlsVersion = mockCert?.tlsVersion || 'TLSv1.3';
 
   if (!cert) {
-    cert = await new Promise((resolve, reject) => {
-      const socket = tls.connect(
-        {
-          host: domain,
-          port: 443,
-          servername: domain,
-          rejectUnauthorized: false, // Inspect certificate metadata even if untrusted
-          timeout: (service.timeout || 10) * 1000,
-        },
-        () => {
-          const peerCert = socket.getPeerCertificate(true);
-          const protocol = socket.getProtocol();
-          const authorized = socket.authorized;
-          const authError = socket.authorizationError;
-          socket.end();
-          resolve({ ...peerCert, authorized, authError, tlsVersion: protocol });
-        }
-      );
-
-      socket.on('timeout', () => {
-        socket.destroy();
-        reject(new Error(`TLS connection timeout to ${domain}:443`));
-      });
-
-      socket.on('error', (err) => {
-        reject(err);
-      });
+    cert = await safeTlsInspect(domain, 443, {
+      timeoutMs: (service.timeout || 10) * 1000,
     });
   }
 
@@ -235,12 +212,7 @@ export async function runDnsCheck(service, { db = null, dnsResolver = null } = {
     if (dnsResolver) {
       resolvedRecords = await dnsResolver(domain, recordType);
     } else {
-      if (recordType === 'A') resolvedRecords = await dns.resolve4(domain);
-      else if (recordType === 'AAAA') resolvedRecords = await dns.resolve6(domain);
-      else if (recordType === 'CNAME') resolvedRecords = await dns.resolveCname(domain);
-      else if (recordType === 'TXT') resolvedRecords = (await dns.resolveTxt(domain)).flat();
-      else if (recordType === 'MX')
-        resolvedRecords = (await dns.resolveMx(domain)).map((m) => m.exchange);
+      resolvedRecords = await safeDnsResolve(domain, recordType);
     }
 
     // Validate expected records if configured
@@ -326,35 +298,10 @@ export async function runTcpCheck(service, { db = null, tcpConnector = null } = 
   const securityEvents = [];
 
   try {
-    // 1. SSRF Safety check before attempting raw TCP connect
-    const ips = await dns.resolve4(domain).catch(() => []);
-    if (ips.some((ip) => isPrivateIp(ip))) {
-      throw new Error(
-        `SSRF Blocked: Destination IP belongs to a private, loopback, or reserved subnet`
-      );
-    }
-
     if (tcpConnector) {
       await tcpConnector(domain, port, timeoutMs);
     } else {
-      await new Promise((resolve, reject) => {
-        const socket = new net.Socket();
-        socket.setTimeout(timeoutMs);
-
-        socket.connect(port, domain, () => {
-          socket.end();
-          resolve();
-        });
-
-        socket.on('timeout', () => {
-          socket.destroy();
-          reject(new Error(`TCP connect timeout to ${domain}:${port}`));
-        });
-
-        socket.on('error', (err) => {
-          reject(err);
-        });
-      });
+      await safeTcpConnect(domain, port, { timeoutMs });
     }
   } catch (err) {
     isSuccess = false;

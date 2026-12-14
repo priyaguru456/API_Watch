@@ -2,6 +2,7 @@ import dns from 'node:dns/promises';
 import http from 'node:http';
 import https from 'node:https';
 import net from 'node:net';
+import tls from 'node:tls';
 import { URL } from 'node:url';
 import zlib from 'node:zlib';
 import { canonicalizeIpv4, isPrivateIp } from './ip.js';
@@ -495,4 +496,122 @@ export async function safeFetch(targetUrl, options = {}) {
     `Exceeded maximum redirect count (${maxRedirects}).`,
     'SSRF_TOO_MANY_REDIRECTS'
   );
+}
+
+/**
+ * Performs an SSRF-safe DNS record lookup for user-supplied domains.
+ * Rejects blocked internal hostnames and private IP literals.
+ *
+ * @param {string} domain
+ * @param {'A'|'AAAA'|'CNAME'|'TXT'|'MX'} [recordType='A']
+ * @returns {Promise<string[]>}
+ */
+export async function safeDnsResolve(domain, recordType = 'A') {
+  const cleanDomain = String(domain || '').trim().replace(/^\[|\]$/g, '');
+  if (!cleanDomain) {
+    throw new SsrfError('Domain cannot be empty.');
+  }
+  if (canonicalizeIpv4(cleanDomain) || net.isIP(cleanDomain)) {
+    if (isPrivateIp(cleanDomain)) {
+      throw new SsrfError(`Target IP ${cleanDomain} is private or reserved.`);
+    }
+    return [cleanDomain];
+  }
+  if (isBlockedHostname(cleanDomain)) {
+    throw new SsrfError(`Target hostname "${cleanDomain}" is blocked (internal/metadata).`);
+  }
+
+  if (recordType === 'A') return dns.resolve4(cleanDomain);
+  if (recordType === 'AAAA') return dns.resolve6(cleanDomain);
+  if (recordType === 'CNAME') return dns.resolveCname(cleanDomain);
+  if (recordType === 'TXT') return (await dns.resolveTxt(cleanDomain)).flat();
+  if (recordType === 'MX') return (await dns.resolveMx(cleanDomain)).map((m) => m.exchange);
+  throw new SsrfError(`Unsupported DNS record type: ${recordType}`);
+}
+
+/**
+ * Performs an SSRF-safe TCP connect, pinning the resolved IP to prevent DNS rebinding.
+ *
+ * @param {string} targetUrlOrHost
+ * @param {number} [port=80]
+ * @param {{ timeoutMs?: number, allowLoopbackInTest?: boolean, lookup?: Function }} [options]
+ * @returns {Promise<{ resolvedIp: string, port: number }>}
+ */
+export async function safeTcpConnect(targetUrlOrHost, port = 80, options = {}) {
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, allowLoopbackInTest = false, lookup } = options;
+  const rawUrl = /^https?:\/\//i.test(targetUrlOrHost)
+    ? targetUrlOrHost
+    : `http://${targetUrlOrHost}:${port}`;
+  const { parsedUrl, resolvedIps } = await validateUrl(rawUrl, { allowLoopbackInTest, lookup });
+  const pinnedIp = resolvedIps[0];
+  const targetPort = parsedUrl.port ? parseInt(parsedUrl.port, 10) : port;
+
+  return new Promise((resolve, reject) => {
+    const socket = new net.Socket();
+    socket.setTimeout(timeoutMs);
+
+    socket.connect(targetPort, pinnedIp, () => {
+      socket.end();
+      resolve({ resolvedIp: pinnedIp, port: targetPort });
+    });
+
+    socket.on('timeout', () => {
+      socket.destroy();
+      reject(new SsrfError(`TCP connect timeout to ${parsedUrl.hostname}:${targetPort}`, 'SSRF_TIMEOUT'));
+    });
+
+    socket.on('error', (err) => {
+      socket.destroy();
+      reject(err);
+    });
+  });
+}
+
+/**
+ * Performs an SSRF-safe TLS certificate inspection, pinning the resolved IP.
+ *
+ * @param {string} targetUrlOrHost
+ * @param {number} [port=443]
+ * @param {{ timeoutMs?: number, allowLoopbackInTest?: boolean, lookup?: Function }} [options]
+ * @returns {Promise<object>}
+ */
+export async function safeTlsInspect(targetUrlOrHost, port = 443, options = {}) {
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, allowLoopbackInTest = false, lookup } = options;
+  const rawUrl = /^https?:\/\//i.test(targetUrlOrHost)
+    ? targetUrlOrHost
+    : `https://${targetUrlOrHost}:${port}`;
+  const { parsedUrl, resolvedIps } = await validateUrl(rawUrl, { allowLoopbackInTest, lookup });
+  const pinnedIp = resolvedIps[0];
+  const targetPort = parsedUrl.port ? parseInt(parsedUrl.port, 10) : port;
+  const servername = parsedUrl.hostname.replace(/^\[|\]$/g, '');
+
+  return new Promise((resolve, reject) => {
+    const socket = tls.connect(
+      {
+        host: pinnedIp,
+        port: targetPort,
+        servername: net.isIP(servername) ? undefined : servername,
+        rejectUnauthorized: false, // Inspect certificate metadata even if untrusted
+        timeout: timeoutMs,
+      },
+      () => {
+        const peerCert = socket.getPeerCertificate(true);
+        const protocol = socket.getProtocol();
+        const authorized = socket.authorized;
+        const authError = socket.authorizationError;
+        socket.end();
+        resolve({ ...peerCert, authorized, authError, tlsVersion: protocol, resolvedIp: pinnedIp });
+      }
+    );
+
+    socket.on('timeout', () => {
+      socket.destroy();
+      reject(new SsrfError(`TLS connection timeout to ${servername}:${targetPort}`, 'SSRF_TIMEOUT'));
+    });
+
+    socket.on('error', (err) => {
+      socket.destroy();
+      reject(err);
+    });
+  });
 }

@@ -1,6 +1,5 @@
 import crypto from 'node:crypto';
-import dns from 'node:dns/promises';
-import { safeRequest } from '@apiwatch/ssrf-guard';
+import { safeDnsResolve, safeRequest } from '@apiwatch/ssrf-guard';
 import { logger } from '../config/logger.js';
 
 // In-memory cache for public status page payloads with TTL
@@ -82,7 +81,7 @@ export const STATUS_UPDATE_TEMPLATES = [
 export async function verifyCustomDomainTxt({
   domain,
   expectedToken,
-  resolveTxt = (host) => dns.resolveTxt(host),
+  resolveTxt = (host) => safeDnsResolve(host, 'TXT'),
 }) {
   if (!domain || !expectedToken) {
     return { verified: false, reason: 'Missing domain or verification token' };

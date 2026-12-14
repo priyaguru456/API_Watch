@@ -4,5 +4,8 @@ export {
   validateRedirectTarget,
   safeFetch,
   safeFetch as safeRequest,
+  safeDnsResolve,
+  safeTcpConnect,
+  safeTlsInspect,
   SsrfError,
 } from './guard.js';

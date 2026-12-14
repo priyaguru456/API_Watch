@@ -19,6 +19,7 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run check:imports
+      - run: npm run check:ssrf
 
   security-audit:
     runs-on: ubuntu-latest

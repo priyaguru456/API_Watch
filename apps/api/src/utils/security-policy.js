@@ -1,4 +1,4 @@
-import net from 'node:net';
+import { parseIpv4Octets } from '@apiwatch/ssrf-guard';
 import { BadRequestError } from '@apiwatch/shared';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -51,8 +51,8 @@ export function isIpInAllowlist(clientIp, allowlist) {
       const [baseIp, prefixStr] = trimmed.split('/');
       const prefix = Number(prefixStr);
       if (
-        net.isIPv4(baseIp) &&
-        net.isIPv4(normalizedIp) &&
+        parseIpv4Octets(baseIp) &&
+        parseIpv4Octets(normalizedIp) &&
         Number.isInteger(prefix) &&
         prefix >= 0 &&
         prefix <= 32
