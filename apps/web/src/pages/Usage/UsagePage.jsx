@@ -10,6 +10,8 @@ import {
   Sliders,
   Trash2,
 } from 'lucide-react';
+import { ErrorState } from '../../components/ui/ErrorState.jsx';
+import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import { usageApi } from '../../services/usage.api.js';
 import { useFeatureFlag } from '../../hooks/useFeatureFlags.js';
 
@@ -84,7 +86,7 @@ export function UsagePage() {
       setData(res);
       setError(null);
     } catch (err) {
-      setError(err.message);
+      setError(err);
     } finally {
       setLoading(false);
     }
@@ -111,7 +113,7 @@ export function UsagePage() {
       setOverrideReason('');
       await load();
     } catch (err) {
-      setError(err.message);
+      setError(err);
     } finally {
       setSaving(false);
     }
@@ -137,16 +139,22 @@ export function UsagePage() {
 
   if (loading) {
     return (
-      <div className="p-6 text-sm text-slate-500">Loading organization usage & entitlements...</div>
+      <div className="p-6 max-w-6xl mx-auto space-y-4">
+        <Skeleton className="h-8 w-64" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Skeleton className="h-28 w-full rounded-xl" />
+          <Skeleton className="h-28 w-full rounded-xl" />
+          <Skeleton className="h-28 w-full rounded-xl" />
+        </div>
+        <Skeleton className="h-64 w-full rounded-xl" />
+      </div>
     );
   }
 
   if (error) {
     return (
-      <div className="p-6">
-        <div className="p-4 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-sm">
-          {error}
-        </div>
+      <div className="p-6 max-w-6xl mx-auto">
+        <ErrorState title="Failed to load organization usage" error={error} onRetry={load} />
       </div>
     );
   }

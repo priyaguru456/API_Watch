@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
 import { AlertOctagon, Ban, CheckCircle2, ShieldAlert, TrendingUp, Users } from 'lucide-react';
+import { ErrorState } from '../../components/ui/ErrorState.jsx';
+import { Skeleton } from '../../components/ui/Skeleton.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
 import { platformAdminApi } from '../../services/usage.api.js';
 
 export function PlatformAdminPage() {
+  const toast = useToast();
   const [tenants, setTenants] = useState([]);
   const [consumers, setConsumers] = useState([]);
   const [signals, setSignals] = useState([]);
@@ -23,7 +27,7 @@ export function PlatformAdminPage() {
       setSignals(sRes.signals || []);
       setError(null);
     } catch (err) {
-      setError(err.message);
+      setError(err);
     } finally {
       setLoading(false);
     }
@@ -34,31 +38,50 @@ export function PlatformAdminPage() {
   }, []);
 
   async function handleSuspend(orgId) {
-    const reason = suspendReasons[orgId] || 'Abuse or quota violation';
-    await platformAdminApi.suspendTenant(orgId, reason);
-    await load();
+    try {
+      const reason = suspendReasons[orgId] || 'Abuse or quota violation';
+      await platformAdminApi.suspendTenant(orgId, reason);
+      toast.success('Tenant suspended');
+      await load();
+    } catch (err) {
+      toast.error(err?.message || 'Failed to suspend tenant', { requestId: err?.requestId });
+    }
   }
 
   async function handleUnsuspend(orgId) {
-    await platformAdminApi.unsuspendTenant(orgId);
-    await load();
+    try {
+      await platformAdminApi.unsuspendTenant(orgId);
+      toast.success('Tenant unsuspended');
+      await load();
+    } catch (err) {
+      toast.error(err?.message || 'Failed to unsuspend tenant', { requestId: err?.requestId });
+    }
   }
 
   async function handlePlanChange(orgId, planCode) {
-    await platformAdminApi.changeTenantPlan(orgId, planCode);
-    await load();
+    try {
+      await platformAdminApi.changeTenantPlan(orgId, planCode);
+      toast.success('Tenant plan updated');
+      await load();
+    } catch (err) {
+      toast.error(err?.message || 'Failed to update plan', { requestId: err?.requestId });
+    }
   }
 
   if (loading) {
-    return <div className="p-6 text-sm text-slate-500">Loading platform admin console...</div>;
+    return (
+      <div className="p-6 max-w-7xl mx-auto space-y-4">
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-40 w-full rounded-xl" />
+        <Skeleton className="h-64 w-full rounded-xl" />
+      </div>
+    );
   }
 
   if (error) {
     return (
-      <div className="p-6">
-        <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-sm">
-          {error}
-        </div>
+      <div className="p-6 max-w-7xl mx-auto">
+        <ErrorState title="Failed to load platform admin console" error={error} onRetry={load} />
       </div>
     );
   }

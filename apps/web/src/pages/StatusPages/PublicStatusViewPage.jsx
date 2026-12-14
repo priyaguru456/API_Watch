@@ -18,9 +18,11 @@ import { Button } from '../../components/ui/Button.jsx';
 import { Badge } from '../../components/ui/Badge.jsx';
 import { Input } from '../../components/ui/Input.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
 
 export function PublicStatusViewPage() {
   const { slug } = useParams();
+  const toast = useToast();
 
   const [data, setData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -97,7 +99,7 @@ export function PublicStatusViewPage() {
       setSubSuccessMsg(res.message || 'Subscribed successfully!');
       setDestination('');
     } catch (err) {
-      alert(err.message || 'Subscription failed');
+      toast.error(err.message || 'Subscription failed', { requestId: err?.requestId });
     } finally {
       setIsSubscribing(false);
     }

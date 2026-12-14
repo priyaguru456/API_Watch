@@ -31,8 +31,15 @@ export default [
       'import/no-unresolved': [
         'error',
         {
-          // @tailwindcss/vite uses package.json exports without a main field, which eslint-plugin-import's node resolver does not resolve
-          ignore: ['^node:', '^playwright', '^@playwright/', '^vitest', '^@tailwindcss/vite'],
+          // @tailwindcss/vite and @apiwatch/shared/* use package.json exports subpaths, which eslint-plugin-import's node resolver does not resolve
+          ignore: [
+            '^node:',
+            '^playwright',
+            '^@playwright/',
+            '^vitest',
+            '^@tailwindcss/vite',
+            '^@apiwatch/shared/',
+          ],
         },
       ],
       'no-unused-vars': [

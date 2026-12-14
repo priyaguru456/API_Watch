@@ -23,12 +23,15 @@ import {
 import { Badge } from '../../components/ui/Badge.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { EmptyState } from '../../components/ui/EmptyState.jsx';
+import { ErrorState } from '../../components/ui/ErrorState.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
 import { useIncidents, useIncidentMetrics } from '../../hooks/useIncidents.js';
 import { incidentsApi } from '../../services/incidents.api.js';
 import { ROUTES } from '../../constants/routes.js';
 
 export function IncidentsPage() {
+  const toast = useToast();
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [severityFilter, setSeverityFilter] = useState('ALL');
   const [search, setSearch] = useState('');
@@ -37,6 +40,8 @@ export function IncidentsPage() {
   const {
     data: incidentsData,
     isLoading,
+    isError,
+    error: incidentsError,
     refetch,
   } = useIncidents({
     status: statusFilter === 'ALL' ? undefined : statusFilter,
@@ -76,7 +81,7 @@ export function IncidentsPage() {
       });
       refetch();
     } catch (err) {
-      console.error('[IncidentsPage] Failed to acknowledge incident:', err);
+      toast.error(err?.message || 'Failed to acknowledge incident', { requestId: err?.requestId });
     } finally {
       setActionLoadingId(null);
     }
@@ -90,7 +95,7 @@ export function IncidentsPage() {
       });
       refetch();
     } catch (err) {
-      console.error('[IncidentsPage] Failed to resolve incident:', err);
+      toast.error(err?.message || 'Failed to resolve incident', { requestId: err?.requestId });
     } finally {
       setActionLoadingId(null);
     }
@@ -226,6 +231,10 @@ export function IncidentsPage() {
             <Skeleton className="h-12 w-full" />
             <Skeleton className="h-12 w-full" />
             <Skeleton className="h-12 w-full" />
+          </div>
+        ) : isError ? (
+          <div className="p-4">
+            <ErrorState title="Failed to load incidents" error={incidentsError} onRetry={refetch} />
           </div>
         ) : filteredIncidents.length === 0 ? (
           <EmptyState

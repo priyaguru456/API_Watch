@@ -15,9 +15,15 @@ import {
 } from 'lucide-react';
 import { automationsApi } from '../../services/automations.api.js';
 import { ROUTES } from '../../constants/routes.js';
+import { useToast } from '../../context/ToastContext.jsx';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx';
+import { EmptyState } from '../../components/ui/EmptyState.jsx';
+import { ErrorState } from '../../components/ui/ErrorState.jsx';
+import { Skeleton } from '../../components/ui/Skeleton.jsx';
 
 export function AutomationsPage() {
   const navigate = useNavigate();
+  const toast = useToast();
   const [tab, setTab] = useState('rules');
   const [automations, setAutomations] = useState([]);
   const [recipes, setRecipes] = useState([]);
@@ -25,11 +31,13 @@ export function AutomationsPage() {
   const [approvals, setApprovals] = useState([]);
   const [killSwitch, setKillSwitch] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const loadAll = async () => {
     setLoading(true);
-    setError('');
+    setError(null);
     try {
       const [autoRes, recRes, execRes, appRes, ksRes] = await Promise.all([
         automationsApi.list(),
@@ -44,7 +52,7 @@ export function AutomationsPage() {
       setApprovals(appRes.data?.approvals || []);
       setKillSwitch(Boolean(ksRes.data?.killSwitch));
     } catch (err) {
-      setError(err.response?.data?.error?.message || err.message || 'Failed to load automations');
+      setError(err);
     } finally {
       setLoading(false);
     }
@@ -63,12 +71,18 @@ export function AutomationsPage() {
     }
   };
 
-  const handleDelete = async (id) => {
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
     try {
-      await automationsApi.remove(id);
+      await automationsApi.remove(deleteTarget.id);
+      toast.success(`Deleted automation "${deleteTarget.name}"`);
+      setDeleteTarget(null);
       await loadAll();
     } catch (err) {
-      setError(err.response?.data?.error?.message || err.message);
+      toast.error(err?.message || 'Failed to delete automation', { requestId: err?.requestId });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -162,9 +176,11 @@ export function AutomationsPage() {
       )}
 
       {error && (
-        <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-sm text-rose-700 dark:text-rose-300">
-          {error}
-        </div>
+        <ErrorState
+          title="Failed to load automations"
+          error={error}
+          onRetry={loadAll}
+        />
       )}
 
       {/* Tabs */}
@@ -197,26 +213,32 @@ export function AutomationsPage() {
       </div>
 
       {loading ? (
-        <div className="p-8 text-center text-sm text-slate-500">Loading automations...</div>
+        <div className="space-y-3">
+          <Skeleton className="h-20 w-full rounded-xl" />
+          <Skeleton className="h-20 w-full rounded-xl" />
+          <Skeleton className="h-20 w-full rounded-xl" />
+        </div>
       ) : (
         <>
           {/* Rules Tab */}
           {tab === 'rules' && (
             <div className="space-y-3">
               {automations.length === 0 ? (
-                <div className="p-8 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-700">
-                  <p className="text-sm text-slate-500 mb-3">
-                    No automations configured yet. Start from a recipe or build a custom rule.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setTab('recipes')}
-                    className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-sm"
-                  >
-                    <BookOpen className="h-4 w-4" />
-                    <span>Browse Recipes</span>
-                  </button>
-                </div>
+                <EmptyState
+                  icon={BookOpen}
+                  title="No automations configured yet"
+                  description="Start from a pre-built recipe or build a custom event-driven runbook."
+                  action={
+                    <button
+                      type="button"
+                      onClick={() => setTab('recipes')}
+                      className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm"
+                    >
+                      <BookOpen className="h-4 w-4" />
+                      <span>Browse Recipes</span>
+                    </button>
+                  }
+                />
               ) : (
                 automations.map((auto) => (
                   <div
@@ -265,9 +287,10 @@ export function AutomationsPage() {
                       </Link>
                       <button
                         type="button"
-                        onClick={() => handleDelete(auto.id)}
+                        onClick={() => setDeleteTarget(auto)}
                         className="p-1.5 text-slate-400 hover:text-rose-500"
                         title="Delete automation"
+                        aria-label={`Delete automation ${auto.name}`}
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -431,6 +454,16 @@ export function AutomationsPage() {
           )}
         </>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteTarget)}
+        title="Delete automation"
+        description={`Are you sure you want to delete "${deleteTarget?.name || 'this automation'}"? This action cannot be undone.`}
+        confirmLabel="Delete"
+        isPending={isDeleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

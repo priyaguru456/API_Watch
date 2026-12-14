@@ -26,7 +26,10 @@ import {
 import anomalyApi from '../../services/anomaly.api.js';
 import { Button } from '../../components/ui/Button.jsx';
 import { Badge } from '../../components/ui/Badge.jsx';
+import { EmptyState } from '../../components/ui/EmptyState.jsx';
+import { ErrorState } from '../../components/ui/ErrorState.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
+import { Skeleton } from '../../components/ui/Skeleton.jsx';
 
 export function AnomaliesPage() {
   const queryClient = useQueryClient();
@@ -35,7 +38,13 @@ export function AnomaliesPage() {
   const [isBenchmarkModalOpen, setIsBenchmarkModalOpen] = useState(false);
 
   // Queries
-  const { data: eventsData, isLoading: isEventsLoading } = useQuery({
+  const {
+    data: eventsData,
+    isLoading: isEventsLoading,
+    isError: isEventsError,
+    error: eventsErrObj,
+    refetch: refetchEvents,
+  } = useQuery({
     queryKey: ['anomaly-events'],
     queryFn: () => anomalyApi.listEvents({ limit: 50 }),
   });
@@ -118,18 +127,28 @@ export function AnomaliesPage() {
         {/* Events Feed */}
         <div className="lg:col-span-2 space-y-4">
           {isEventsLoading ? (
-            <div className="p-8 text-center text-slate-500">Loading detected anomalies...</div>
-          ) : events.length === 0 ? (
-            <div className="p-12 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900">
-              <CheckCircle className="w-10 h-10 mx-auto text-emerald-500 mb-3" />
-              <h3 className="font-semibold text-slate-800 dark:text-slate-200">
-                No Anomalies Detected
-              </h3>
-              <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1">
-                All services are operating within normal hour-of-week baselines. Sustained
-                regressions or error surges will appear here.
-              </p>
+            <div className="space-y-3">
+              <Skeleton className="h-28 w-full rounded-2xl" />
+              <Skeleton className="h-28 w-full rounded-2xl" />
             </div>
+          ) : isEventsError ? (
+            <ErrorState
+              title="Failed to load detected anomalies"
+              error={eventsErrObj}
+              onRetry={refetchEvents}
+            />
+          ) : events.length === 0 ? (
+            <EmptyState
+              icon={CheckCircle}
+              title="No Anomalies Detected"
+              description="All services are operating within normal hour-of-week baselines. Sustained regressions or error surges will appear here."
+              action={
+                <Button variant="outline" size="sm" onClick={() => setIsSettingsModalOpen(true)}>
+                  <Sliders className="w-4 h-4 mr-1.5" />
+                  Adjust Sensitivity
+                </Button>
+              }
+            />
           ) : (
             events.map((ev) => {
               const isSelected = selectedEvent?.id === ev.id;

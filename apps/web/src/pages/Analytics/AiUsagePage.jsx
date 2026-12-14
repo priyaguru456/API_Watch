@@ -2,20 +2,30 @@ import { useEffect, useState } from 'react';
 import { Sparkles, Activity, ShieldCheck, Search } from 'lucide-react';
 import { Button } from '../../components/ui/Button.jsx';
 import { Badge } from '../../components/ui/Badge.jsx';
+import { ErrorState } from '../../components/ui/ErrorState.jsx';
+import { Skeleton } from '../../components/ui/Skeleton.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
 import { aiApi } from '../../services/ai.api.js';
 
 export function AiUsagePage() {
+  const toast = useToast();
   const [usage, setUsage] = useState(null);
+  const [loadingUsage, setLoadingUsage] = useState(true);
+  const [usageError, setUsageError] = useState(null);
   const [question, setQuestion] = useState('p95 of payments last 24 hours versus yesterday');
   const [nlResult, setNlResult] = useState(null);
   const [querying, setQuerying] = useState(false);
 
   const loadUsage = async () => {
     try {
+      setLoadingUsage(true);
+      setUsageError(null);
       const res = await aiApi.getUsage();
       setUsage(res.data?.usage || res.usage);
     } catch (err) {
-      console.error('[AiUsagePage] Failed to load AI usage metrics:', err);
+      setUsageError(err);
+    } finally {
+      setLoadingUsage(false);
     }
   };
 
@@ -25,8 +35,13 @@ export function AiUsagePage() {
 
   const handleToggleOptIn = async () => {
     if (!usage) return;
-    await aiApi.updateSettings({ aiOptIn: !usage.aiOptIn });
-    loadUsage();
+    try {
+      await aiApi.updateSettings({ aiOptIn: !usage.aiOptIn });
+      toast.success(`AI Copilot ${!usage.aiOptIn ? 'enabled' : 'disabled'}`);
+      loadUsage();
+    } catch (err) {
+      toast.error(err?.message || 'Failed to update AI settings', { requestId: err?.requestId });
+    }
   };
 
   const handleRunNlAnalytics = async (e) => {
@@ -97,7 +112,16 @@ export function AiUsagePage() {
       </div>
 
       {/* Usage & Budget Cards */}
-      {usage && (
+      {loadingUsage ? (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Skeleton className="h-28 w-full rounded-2xl" />
+          <Skeleton className="h-28 w-full rounded-2xl" />
+          <Skeleton className="h-28 w-full rounded-2xl" />
+        </div>
+      ) : usageError ? (
+        <ErrorState title="Failed to load AI usage metrics" error={usageError} onRetry={loadUsage} />
+      ) : (
+        usage && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
             <p className="text-xs text-slate-500">Monthly Tokens Used</p>
@@ -122,7 +146,7 @@ export function AiUsagePage() {
             <p className="text-[11px] text-slate-400">RBAC + Org Isolated</p>
           </div>
         </div>
-      )}
+      ))}
 
       {/* Recent Tool Audit Log */}
       {usage?.recentToolCalls?.length > 0 && (

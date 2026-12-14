@@ -19,10 +19,12 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { workflowsApi } from '../../services/workflows.api.js';
+import { useToast } from '../../context/ToastContext.jsx';
 
 export function WorkflowBuilderPage() {
   const navigate = useNavigate();
   const { workflowId } = useParams();
+  const toast = useToast();
 
   const [name, setName] = useState('New Checkout Flow');
   const [description, setDescription] = useState('E-commerce end-to-end checkout workflow');
@@ -177,7 +179,7 @@ export function WorkflowBuilderPage() {
     try {
       parsedVars = JSON.parse(workflowVariables || '{}');
     } catch {
-      alert('Invalid initial variables JSON format');
+      toast.error('Invalid initial variables JSON format');
       setIsTesting(false);
       return;
     }
@@ -218,7 +220,7 @@ export function WorkflowBuilderPage() {
     try {
       parsedVars = JSON.parse(workflowVariables || '{}');
     } catch {
-      alert('Invalid initial variables JSON format');
+      toast.error('Invalid initial variables JSON format');
       setIsSaving(false);
       return;
     }
@@ -246,12 +248,14 @@ export function WorkflowBuilderPage() {
 
       if (workflowId) {
         await workflowsApi.updateWorkflow(workflowId, payload);
+        toast.success('Workflow updated');
       } else {
         await workflowsApi.createWorkflow(payload);
+        toast.success('Workflow created');
       }
       navigate('/workflows');
     } catch (err) {
-      alert(`Save failed: ${err.message}`);
+      toast.error(`Save failed: ${err.message}`, { requestId: err?.requestId });
     } finally {
       setIsSaving(false);
     }

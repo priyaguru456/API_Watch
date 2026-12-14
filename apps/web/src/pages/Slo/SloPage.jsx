@@ -26,8 +26,11 @@ import sloApi from '../../services/slo.api.js';
 import servicesApi from '../../services/services.api.js';
 import { Button } from '../../components/ui/Button.jsx';
 import { Badge } from '../../components/ui/Badge.jsx';
+import { EmptyState } from '../../components/ui/EmptyState.jsx';
+import { ErrorState } from '../../components/ui/ErrorState.jsx';
 import { Input } from '../../components/ui/Input.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
+import { Skeleton } from '../../components/ui/Skeleton.jsx';
 
 export function SloPage() {
   const queryClient = useQueryClient();
@@ -47,7 +50,13 @@ export function SloPage() {
   const [formServiceId, setFormServiceId] = useState('');
 
   // Queries
-  const { data: slosData, isLoading: isSlosLoading } = useQuery({
+  const {
+    data: slosData,
+    isLoading: isSlosLoading,
+    isError: isSlosError,
+    error: slosErrObj,
+    refetch: refetchSlos,
+  } = useQuery({
     queryKey: ['slos'],
     queryFn: () => sloApi.listSlos(),
   });
@@ -183,19 +192,19 @@ export function SloPage() {
           {/* SLO List */}
           <div className="lg:col-span-2 space-y-4">
             {isSlosLoading ? (
-              <div className="p-8 text-center text-slate-500">Loading SLOs...</div>
-            ) : slos.length === 0 ? (
-              <div className="p-12 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900">
-                <Target className="w-10 h-10 mx-auto text-slate-400 mb-3" />
-                <h3 className="font-semibold text-slate-800 dark:text-slate-200">
-                  No SLOs Defined
-                </h3>
-                <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-4">
-                  Define your first Service Level Objective to manage error budgets, track burn
-                  rates, and prevent outages.
-                </p>
-                <Button onClick={() => setIsCreateModalOpen(true)}>Create SLO</Button>
+              <div className="space-y-3">
+                <Skeleton className="h-32 w-full rounded-2xl" />
+                <Skeleton className="h-32 w-full rounded-2xl" />
               </div>
+            ) : isSlosError ? (
+              <ErrorState title="Failed to load SLOs" error={slosErrObj} onRetry={refetchSlos} />
+            ) : slos.length === 0 ? (
+              <EmptyState
+                icon={Target}
+                title="No SLOs Defined"
+                description="Define your first Service Level Objective to manage error budgets, track burn rates, and prevent outages."
+                action={<Button onClick={() => setIsCreateModalOpen(true)}>Create SLO</Button>}
+              />
             ) : (
               slos.map((slo) => {
                 const metrics = slo.metrics || {};

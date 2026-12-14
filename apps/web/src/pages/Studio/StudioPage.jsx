@@ -19,8 +19,10 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { studioApi } from '../../services/studio.api.js';
+import { useToast } from '../../context/ToastContext.jsx';
 
 export function StudioPage() {
+  const toast = useToast();
   // Collections & Requests Tree State
   const [collections, setCollections] = useState([]);
   const [selectedRequestId, setSelectedRequestId] = useState(null);
@@ -139,9 +141,9 @@ export function StudioPage() {
       setShowImportModal(false);
       setImportPayload('');
       loadData();
-      alert('Collection imported successfully!');
+      toast.success('Collection imported successfully!');
     } catch (err) {
-      alert(`Import error: ${err.message}`);
+      toast.error(`Import error: ${err.message}`, { requestId: err?.requestId });
     }
   };
 
@@ -156,7 +158,7 @@ export function StudioPage() {
       a.download = `${exported.info?.name || 'collection'}.postman_collection.json`;
       a.click();
     } catch (err) {
-      alert(`Export error: ${err.message}`);
+      toast.error(`Export error: ${err.message}`, { requestId: err?.requestId });
     }
   };
 
@@ -185,7 +187,7 @@ export function StudioPage() {
         setPromoteSuccessMsg(null);
       }, 1800);
     } catch (err) {
-      alert(`Promote to monitor error: ${err.message}`);
+      toast.error(`Promote to monitor error: ${err.message}`, { requestId: err?.requestId });
     }
   };
 
