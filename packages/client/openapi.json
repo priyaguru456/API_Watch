@@ -84638,6 +84638,90 @@
           }
         }
       }
+    },
+    "/api/v1/push/vapid-public-key": {
+      "get": {
+        "summary": "Get VAPID public key",
+        "tags": ["Push"],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/v1/push/subscriptions": {
+      "get": {
+        "summary": "List push subscriptions",
+        "tags": ["Push"],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      },
+      "post": {
+        "summary": "Register push subscription",
+        "tags": ["Push"],
+        "responses": {
+          "201": {
+            "description": "Created"
+          }
+        }
+      }
+    },
+    "/api/v1/push/subscriptions/{id}": {
+      "delete": {
+        "summary": "Revoke push subscription",
+        "tags": ["Push"],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/v1/push/preferences": {
+      "get": {
+        "summary": "Get push preferences",
+        "tags": ["Push"],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      },
+      "put": {
+        "summary": "Update push preferences",
+        "tags": ["Push"],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/v1/push/test": {
+      "post": {
+        "summary": "Send test push notification",
+        "tags": ["Push"],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/v1/incidents/push-ack": {
+      "post": {
+        "summary": "Acknowledge incident from push notification",
+        "tags": ["Incidents"],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
     }
   },
   "webhooks": {}

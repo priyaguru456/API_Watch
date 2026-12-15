@@ -12,6 +12,9 @@ import {
   incidentReplayRequestSchema,
   NotFoundError,
   BadRequestError,
+  UnauthorizedError,
+  ForbiddenError,
+  verifyPushActionToken,
   correlateIncidentWithDeployments,
   correlateTelemetryWithIncident,
   computeCustomerImpact,
@@ -734,6 +737,108 @@ export function createIncidentRouter({
     }
   }
 
+  // Acknowledge-from-push handler (short-lived HMAC-signed token from Web Push notification)
+  async function pushAckHandler(req, res, next) {
+    try {
+      const token = req.body?.token || req.query?.token;
+      if (!token) {
+        throw new BadRequestError('Push acknowledgment token is required');
+      }
+
+      let payload;
+      try {
+        payload = verifyPushActionToken(token, { expectedAction: 'acknowledge' });
+      } catch (err) {
+        throw new UnauthorizedError(err.message || 'Invalid or expired push action token');
+      }
+
+      const incident = await db.incident.findUnique({
+        where: { id: payload.incidentId },
+        include: { service: true },
+      });
+
+      if (!incident || incident.organizationId !== payload.organizationId) {
+        throw new NotFoundError('Incident not found');
+      }
+
+      if (payload.userId) {
+        const membership = await db.membership.findUnique({
+          where: {
+            organizationId_userId: {
+              organizationId: payload.organizationId,
+              userId: payload.userId,
+            },
+          },
+          include: { customRole: true },
+        });
+
+        if (!membership) {
+          throw new ForbiddenError('User is not a member of this organization');
+        }
+
+        const role = membership.role;
+        const customPerms = Array.isArray(membership.customRole?.permissions)
+          ? membership.customRole.permissions
+          : [];
+        const canWrite =
+          role === 'OWNER' ||
+          role === 'ADMIN' ||
+          role === 'ENGINEER' ||
+          customPerms.includes('incidents:update') ||
+          customPerms.includes('incidents:write') ||
+          customPerms.includes('*');
+
+        if (!canWrite) {
+          throw new ForbiddenError('Insufficient permissions to acknowledge incident');
+        }
+      }
+
+      if (incident.status === 'RESOLVED') {
+        return res.json({
+          success: true,
+          message: 'Incident is already resolved',
+          incident,
+        });
+      }
+
+      if (incident.status === 'ACKNOWLEDGED') {
+        return res.json({
+          success: true,
+          message: 'Incident has already been acknowledged',
+          incident,
+        });
+      }
+
+      const updated = await db.incident.update({
+        where: { id: incident.id },
+        data: {
+          status: 'ACKNOWLEDGED',
+          acknowledgedAt: new Date(),
+        },
+      });
+
+      await db.incidentEvent.create({
+        data: {
+          organizationId: incident.organizationId,
+          incidentId: incident.id,
+          type: 'STATUS_CHANGE',
+          fromStatus: incident.status,
+          toStatus: 'ACKNOWLEDGED',
+          description: 'Incident acknowledged via push notification',
+          metadata: payload.userId ? { userId: payload.userId } : undefined,
+        },
+      });
+
+      res.json({
+        success: true,
+        message: 'Incident successfully acknowledged',
+        incident: updated,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async function getIncidentTelemetryHandler(req, res, next) {
     try {
       const { organizationId } = req;
@@ -999,6 +1104,7 @@ export function createIncidentRouter({
   }
 
   // Route definitions
+  router.post('/push-ack', pushAckHandler);
   router.get('/ack/:token', acknowledgeFromLinkHandler);
   router.post('/ack/:token', acknowledgeFromLinkHandler);
   router.get('/metrics', requireAuth, resolveOrg, getMetricsHandler);

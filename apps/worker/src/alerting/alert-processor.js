@@ -24,7 +24,8 @@ export async function checkMaintenanceWindowSuppression({
     where: {
       organizationId,
       suppressAlerts: true,
-      activeAt: atTime,
+      startTime: { lte: atTime },
+      endTime: { gte: atTime },
     },
   });
 
@@ -100,13 +101,14 @@ export function checkQuietHoursSuppression(quietHours, severity, atTime = new Da
  */
 export async function processAlertNotification(
   job,
-  { db, vault = createVaultService({ db }) } = {}
+  { db, vault = createVaultService({ db }), pushSender = null, vapidConfig = null } = {}
 ) {
   const {
     organizationId,
     incidentId,
     serviceId: jobServiceId,
     channelId,
+    channelType: requestedChannelType = null,
     eventType = 'incident.detected',
     dedupeKey,
     customMessage,
@@ -229,12 +231,22 @@ export async function processAlertNotification(
   } else if (targetUserId) {
     // Alerting directly to a user (e.g. from escalation step or on-call)
     const targetUser = await db.user.findUnique({ where: { id: targetUserId } });
-    channel = {
-      id: null,
-      type: 'EMAIL',
-      name: `User: ${targetUser?.email || targetUserId}`,
-      config: { email: targetUser?.email || 'oncall@example.com' },
-    };
+    if (requestedChannelType === 'PUSH') {
+      channel = {
+        id: null,
+        organizationId,
+        type: 'PUSH',
+        name: `Push: ${targetUser?.email || targetUserId}`,
+        config: { userId: targetUserId },
+      };
+    } else {
+      channel = {
+        id: null,
+        type: 'EMAIL',
+        name: `User: ${targetUser?.email || targetUserId}`,
+        config: { email: targetUser?.email || 'oncall@example.com' },
+      };
+    }
   }
 
   if (!channel) {
@@ -253,10 +265,18 @@ export async function processAlertNotification(
     service,
     customMessage,
     ackUrl,
+    db,
+    targetUserId,
+    pushSender,
+    vapidConfig,
   });
 
   // 7. Track NotificationDelivery
-  const deliveryStatus = outcome.success ? 'DELIVERED' : 'FAILED';
+  const deliveryStatus = outcome.suppressed
+    ? 'SUPPRESSED'
+    : outcome.success
+      ? 'DELIVERED'
+      : 'FAILED';
   const deliveryRecord = await db.notificationDelivery.create({
     data: {
       organizationId,
@@ -265,10 +285,11 @@ export async function processAlertNotification(
       channelType: channel.type,
       recipient: outcome.recipient || 'unknown',
       status: deliveryStatus,
+      reason: outcome.reason || null,
       dedupeKey: dedupeKey || `${incidentId}:${channel.type}:${Date.now()}`,
-      attemptCount: (job.attemptsMade || 0) + 1,
+      attemptCount: outcome.attempts || (job.attemptsMade || 0) + 1,
       errorDetails: outcome.error || null,
-      deliveredAt: outcome.success ? new Date() : null,
+      deliveredAt: outcome.success && !outcome.suppressed ? new Date() : null,
       sentAt: new Date(),
     },
   });

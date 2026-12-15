@@ -13,9 +13,11 @@ export class EscalationEngine {
    * @param {any} options.db PrismaClient or MockPrisma
    * @param {any} [options.alertQueue] BullMQ queue instance for alert notifications
    */
-  constructor({ db, alertQueue = null }) {
+  constructor({ db, alertQueue = null, pushSender = null, vapidConfig = null }) {
     this.db = db;
     this.alertQueue = alertQueue;
+    this.pushSender = pushSender;
+    this.vapidConfig = vapidConfig;
   }
 
   /**
@@ -216,13 +218,25 @@ export class EscalationEngine {
         dedupeKey,
       });
     } else if (targetType === 'USER') {
-      await this.enqueueNotification({
-        organizationId: incident.organizationId,
-        incidentId: incident.id,
-        targetUserId: targetId,
-        eventType: 'incident.escalated',
-        dedupeKey,
-      });
+      const hasPush = await this.hasActivePushSubscription(incident.organizationId, targetId);
+      if (hasPush) {
+        await this.enqueueNotification({
+          organizationId: incident.organizationId,
+          incidentId: incident.id,
+          targetUserId: targetId,
+          channelType: 'PUSH',
+          eventType: 'incident.escalated',
+          dedupeKey: `${dedupeKey}:push`,
+        });
+      } else {
+        await this.enqueueNotification({
+          organizationId: incident.organizationId,
+          incidentId: incident.id,
+          targetUserId: targetId,
+          eventType: 'incident.escalated',
+          dedupeKey,
+        });
+      }
     } else if (targetType === 'SCHEDULE') {
       // Lookup on-call user from schedule
       const schedule = await this.db.onCallSchedule.findUnique({
@@ -233,12 +247,17 @@ export class EscalationEngine {
       if (schedule) {
         const onCall = resolveOnCallUser(schedule, schedule.overrides || [], new Date());
         if (onCall.userId) {
+          const hasPush = await this.hasActivePushSubscription(
+            incident.organizationId,
+            onCall.userId
+          );
           await this.enqueueNotification({
             organizationId: incident.organizationId,
             incidentId: incident.id,
             targetUserId: onCall.userId,
+            ...(hasPush ? { channelType: 'PUSH' } : {}),
             eventType: 'incident.escalated',
-            dedupeKey: `${dedupeKey}:${onCall.userId}`,
+            dedupeKey: `${dedupeKey}:${onCall.userId}${hasPush ? ':push' : ''}`,
             customMessage: `Escalated to On-Call (${schedule.name}${onCall.isOverride ? ' Override' : ''}): User ${onCall.userId}`,
           });
         }
@@ -318,10 +337,107 @@ export class EscalationEngine {
       }
     }
 
+    // Safety Valve 2: Escalate if upstream incident is ACKNOWLEDGED but suppressed downstream services keep failing
+    const ackedIncidents = await this.db.incident.findMany({
+      where: {
+        status: 'ACKNOWLEDGED',
+      },
+      include: {
+        escalationPolicy: {
+          include: { steps: true },
+        },
+      },
+    });
+
+    const orgCache = new Map();
+    for (const incident of ackedIncidents) {
+      const suppressed = Array.isArray(incident.suppressedServices)
+        ? incident.suppressedServices
+        : [];
+      if (suppressed.length === 0) continue;
+
+      let org = orgCache.get(incident.organizationId);
+      if (!org && this.db.organization?.findUnique) {
+        org = await this.db.organization.findUnique({ where: { id: incident.organizationId } });
+        orgCache.set(incident.organizationId, org);
+      }
+      const escMinutes = Number(org?.downstreamEscalationMinutes ?? 15);
+      const ackMs = incident.acknowledgedAt ? new Date(incident.acknowledgedAt).getTime() : 0;
+
+      let updatedSuppressed = null;
+      for (let i = 0; i < suppressed.length; i++) {
+        const entry = suppressed[i];
+        if (entry.escalatedAt) continue;
+
+        // Check if downstream service is still failing (not OPERATIONAL)
+        const svc = this.db.service?.findUnique
+          ? await this.db.service.findUnique({ where: { id: entry.serviceId } })
+          : null;
+        if (svc && svc.status === 'OPERATIONAL') continue;
+
+        const firstSupMs = new Date(entry.firstSuppressedAt).getTime();
+        const refMs = Math.max(ackMs, firstSupMs);
+        const elapsedMinutes = (nowMs - refMs) / 60000;
+        if (elapsedMinutes >= escMinutes) {
+          if (!updatedSuppressed) updatedSuppressed = [...suppressed];
+          updatedSuppressed[i] = { ...entry, escalatedAt: atTime.toISOString() };
+
+          const reason = `escalated because ${entry.serviceName || entry.serviceId} kept failing for ${Math.round(elapsedMinutes)}m after upstream incident was acknowledged`;
+          await this.db.incidentEvent.create({
+            data: {
+              organizationId: incident.organizationId,
+              incidentId: incident.id,
+              type: 'CORRELATION_ESCALATED',
+              description: reason,
+              metadata: {
+                serviceId: entry.serviceId,
+                serviceName: entry.serviceName,
+                safetyValve: 'UPSTREAM_ACK_TIMEOUT',
+              },
+            },
+          });
+
+          const steps = (incident.escalationPolicy?.steps || []).sort(
+            (a, b) => a.stepOrder - b.stepOrder
+          );
+          if (steps.length > 0) {
+            await this.executeEscalationStep(incident, steps[0]);
+          } else {
+            await this.enqueueNotification({
+              organizationId: incident.organizationId,
+              incidentId: incident.id,
+              eventType: 'incident.escalated',
+              dedupeKey: `incident:${incident.id}:downstream-esc:${entry.serviceId}`,
+              customMessage: reason,
+            });
+          }
+          escalatedCount++;
+        }
+      }
+
+      if (updatedSuppressed) {
+        await this.db.incident.update({
+          where: { id: incident.id },
+          data: { suppressedServices: updatedSuppressed },
+        });
+      }
+    }
+
     return {
-      incidentsChecked: unacknowledgedIncidents.length,
+      incidentsChecked: unacknowledgedIncidents.length + ackedIncidents.length,
       escalatedCount,
     };
+  }
+
+  /**
+   * Checks whether a user has at least one active Web Push subscription in this org.
+   */
+  async hasActivePushSubscription(organizationId, userId) {
+    if (!this.db?.pushSubscription?.findMany) return false;
+    const subs = await this.db.pushSubscription.findMany({
+      where: { organizationId, userId, isActive: true },
+    });
+    return subs.length > 0;
   }
 
   /**
@@ -330,7 +446,7 @@ export class EscalationEngine {
   async enqueueNotification(payload) {
     if (this.alertQueue) {
       await this.alertQueue.add('send-notification', payload, {
-        jobId: payload.dedupeKey,
+        jobId: payload.dedupeKey ? payload.dedupeKey.replace(/:/g, '_') : undefined,
         attempts: 3,
         backoff: {
           type: 'exponential',
@@ -340,7 +456,10 @@ export class EscalationEngine {
     } else {
       // Process directly with alert processor when queue is not injected (e.g. unit tests)
       const { processAlertNotification } = await import('./alert-processor.js');
-      await processAlertNotification({ data: payload }, { db: this.db });
+      await processAlertNotification(
+        { data: payload },
+        { db: this.db, pushSender: this.pushSender, vapidConfig: this.vapidConfig }
+      );
     }
   }
 }

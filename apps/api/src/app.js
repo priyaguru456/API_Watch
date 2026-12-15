@@ -49,6 +49,7 @@ import {
 } from './routes/deployment.routes.js';
 import { createDeployGateRouter } from './routes/deploy-gate.routes.js';
 import { createTelemetryRouter } from './routes/telemetry.routes.js';
+import { createInfrastructureRouter } from './routes/infrastructure.routes.js';
 import { createAiRouter } from './routes/ai.routes.js';
 import { createV1Router } from './v1/router.js';
 import { createAutomationRouter } from './routes/automation.routes.js';
@@ -63,6 +64,7 @@ import { createBillingUsageRouter } from './routes/billing-usage.routes.js';
 import { createFeatureFlagsRouter } from './routes/feature-flags.routes.js';
 import { createPlatformAdminRouter } from './routes/platform-admin.routes.js';
 import { createRunbookRouter } from './routes/runbook.routes.js';
+import { createPushRouter } from './routes/push.routes.js';
 
 /**
  * Creates and configures the Express application instance.
@@ -249,6 +251,7 @@ export function createApp(options = {}) {
   const deployGateRouter = createDeployGateRouter(options);
   const aiRouter = createAiRouter(options);
   const telemetryRouter = createTelemetryRouter(options);
+  const infrastructureRouter = createInfrastructureRouter(options);
   const automationRouter = createAutomationRouter(options);
   const dashboardRouter = createDashboardRouter(options);
   const publicDashboardRouter = createPublicDashboardRouter(options);
@@ -262,6 +265,7 @@ export function createApp(options = {}) {
   const featureFlagsRouter = createFeatureFlagsRouter(options);
   const platformAdminRouter = createPlatformAdminRouter(options);
   const runbookRouter = createRunbookRouter(options);
+  const pushRouter = createPushRouter(options);
 
   const prefix = env.API_PREFIX || '/api/v1';
 
@@ -274,6 +278,8 @@ export function createApp(options = {}) {
   app.use(`${prefix}/orgs/:organizationId/automations`, automationRouter);
   app.use(`${prefix}/telemetry`, telemetryRouter);
   app.use(`${prefix}/orgs/:organizationId/telemetry`, telemetryRouter);
+  app.use(`${prefix}/infrastructure`, infrastructureRouter);
+  app.use(`${prefix}/orgs/:organizationId/infrastructure`, infrastructureRouter);
   app.use(`${prefix}/events`, eventsRouter);
   app.use(`${prefix}/orgs/:organizationId/events`, eventsRouter);
   app.use(`${prefix}/orgs/events`, eventsRouter);
@@ -355,6 +361,8 @@ export function createApp(options = {}) {
   app.use(`${prefix}/notifications`, notificationRouter);
   app.use(`${prefix}/orgs/:organizationId/notifications`, notificationRouter);
   app.use(`${prefix}/preferences`, preferencesRouter);
+  app.use(`${prefix}/push`, pushRouter);
+  app.use(`${prefix}/orgs/:organizationId/push`, pushRouter);
   app.use(`${prefix}/postmortems`, postmortemRouter);
   app.use(`${prefix}/orgs/:organizationId/postmortems`, postmortemRouter);
   app.use(`${prefix}/runbooks`, runbookRouter);

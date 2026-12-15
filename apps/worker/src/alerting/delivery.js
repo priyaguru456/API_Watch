@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { safeFetch } from '@apiwatch/ssrf-guard';
 import { env, getActiveMetrics } from '@apiwatch/shared';
 import { logger } from '../logger.js';
+import { deliverPushNotifications } from './push-delivery.js';
 
 /**
  * Builds standard acknowledgment link for an incident.
@@ -62,6 +63,10 @@ async function deliverChannelNotificationInternal({
   ackUrl = null,
   runbookUrl = null,
   runbookTitle = null,
+  db = null,
+  targetUserId = null,
+  pushSender = null,
+  vapidConfig = null,
 }) {
   const config = channel.config || {};
   const recipient =
@@ -135,7 +140,9 @@ async function deliverChannelNotificationInternal({
                   ? [
                       {
                         type: 'button',
-                        text: runbookTitle ? `Runbook: ${runbookTitle.slice(0, 40)}` : 'Open Runbook',
+                        text: runbookTitle
+                          ? `Runbook: ${runbookTitle.slice(0, 40)}`
+                          : 'Open Runbook',
                         url: runbookUrl,
                       },
                     ]
@@ -408,6 +415,23 @@ async function deliverChannelNotificationInternal({
           statusCode: res.statusCode,
           recipient: webhookUrl,
         };
+      }
+
+      case 'PUSH': {
+        const userId = targetUserId || config.userId;
+        if (!userId) {
+          throw new Error('targetUserId or channel.config.userId is required for PUSH channel');
+        }
+        return await deliverPushNotifications({
+          db,
+          organizationId: incident?.organizationId || channel.organizationId,
+          userId,
+          incident,
+          service,
+          eventType,
+          pushSender,
+          vapidConfig,
+        });
       }
 
       default:
