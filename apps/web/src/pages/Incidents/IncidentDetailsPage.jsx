@@ -33,6 +33,7 @@ import { ROUTES } from '../../constants/routes.js';
 import { IncidentCopilotPanel } from '../../components/incidents/IncidentCopilotPanel.jsx';
 import { IncidentReplayPanel } from '../../components/backtest/IncidentReplayPanel.jsx';
 import { IncidentRunbooksPanel } from './components/IncidentRunbooksPanel.jsx';
+import { MobileIncidentView } from '../../components/incidents/MobileIncidentView.jsx';
 
 export function IncidentDetailsPage() {
   const { incidentId } = useParams();
@@ -258,6 +259,28 @@ export function IncidentDetailsPage() {
           </div>
         </div>
       </div>
+
+      {/* One-Handed Mobile Incident View */}
+      <MobileIncidentView
+        incident={incident}
+        user={user}
+        actionLoading={actionLoading}
+        onUpdateStatus={handleUpdateStatus}
+        onAssignToMe={async (assigneeId) => {
+          setIsAssigning(true);
+          try {
+            await incidentsApi.assign(incidentId, assigneeId);
+            refetch();
+          } finally {
+            setIsAssigning(false);
+          }
+        }}
+        onAddNote={async (text) => {
+          await incidentsApi.addComment(incidentId, text);
+          refetch();
+        }}
+        onRefresh={refetch}
+      />
 
       {/* Metric Cards Row */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">

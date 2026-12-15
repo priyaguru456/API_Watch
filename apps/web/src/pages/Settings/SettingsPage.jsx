@@ -29,9 +29,12 @@ import { FormError } from '../../components/ui/FormError.jsx';
 import { Input } from '../../components/ui/Input.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import { apiClient } from '../../services/api.js';
+import { incidentsApi } from '../../services/incidents.api.js';
+import { customersApi } from '../../services/customers.api.js';
 import { useOrg } from '../../context/OrgContext.jsx';
 import { usePreferences } from '../../context/PreferencesContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
+import { PushSettingsPanel } from '../../components/settings/PushSettingsPanel.jsx';
 
 const inviteSchema = z.object({
   email: z.string().trim().email('Please enter a valid email address'),
@@ -56,6 +59,68 @@ export function SettingsPage() {
   const [inviteSuccessMsg, setInviteSuccessMsg] = useState(null);
   const [memberToRemove, setMemberToRemove] = useState(null);
   const [isRemoving, setIsRemoving] = useState(false);
+
+  // Correlation & Customer Impact Settings
+  const [corrSettings, setCorrSettings] = useState({
+    correlationMode: 'SUPPRESS',
+    correlationWindowMinutes: 30,
+    allowSuppressCriticalSev1: false,
+    downstreamEscalationMinutes: 15,
+    raiseSeverityForTopTierCustomers: false,
+    topTierCustomerTiers: ['ENTERPRISE', 'VIP'],
+  });
+  const [savingCorr, setSavingCorr] = useState(false);
+  const [csvText, setCsvText] = useState('');
+  const [importingCsv, setImportingCsv] = useState(false);
+
+  const { data: corrData } = useQuery({
+    queryKey: ['correlation-settings', currentOrg?.id],
+    queryFn: async () => (await incidentsApi.getCorrelationSettings()).data?.settings,
+    enabled: activeTab === 'correlation' && Boolean(currentOrg?.id),
+  });
+
+  useEffect(() => {
+    if (corrData) setCorrSettings((prev) => ({ ...prev, ...corrData }));
+  }, [corrData]);
+
+  const { data: customersData, refetch: refetchCustomers } = useQuery({
+    queryKey: ['customers', currentOrg?.id],
+    queryFn: async () => (await customersApi.list({ limit: 50 })).data?.customers || [],
+    enabled: activeTab === 'correlation' && Boolean(currentOrg?.id),
+  });
+
+  const handleSaveCorrelation = async (e) => {
+    e.preventDefault();
+    setSavingCorr(true);
+    try {
+      await incidentsApi.updateCorrelationSettings({
+        ...corrSettings,
+        correlationWindowMinutes: Number(corrSettings.correlationWindowMinutes),
+        downstreamEscalationMinutes: Number(corrSettings.downstreamEscalationMinutes),
+      });
+      toast.success('Correlation rules saved');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to save correlation rules');
+    } finally {
+      setSavingCorr(false);
+    }
+  };
+
+  const handleImportCsv = async (e) => {
+    e.preventDefault();
+    if (!csvText.trim()) return;
+    setImportingCsv(true);
+    try {
+      const res = await customersApi.importCsv(csvText);
+      toast.success(`Imported ${res.data?.importedCount ?? 0} customers`);
+      setCsvText('');
+      refetchCustomers();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'CSV import failed');
+    } finally {
+      setImportingCsv(false);
+    }
+  };
 
   // Members query
   const {
@@ -180,7 +245,181 @@ export function SettingsPage() {
           <Sliders className="w-3.5 h-3.5" />
           <span>Preferences</span>
         </button>
+        <button
+          onClick={() => setActiveTab('correlation')}
+          className={`px-4 py-2 font-medium border-b-2 transition-all flex items-center space-x-1.5 ${
+            activeTab === 'correlation'
+              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+              : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
+          }`}
+        >
+          <Shield className="w-3.5 h-3.5" />
+          <span>Correlation &amp; Customers</span>
+        </button>
       </div>
+
+      {/* CORRELATION & CUSTOMERS TAB */}
+      {activeTab === 'correlation' && (
+        <div className="space-y-6 max-w-3xl">
+          <form
+            onSubmit={handleSaveCorrelation}
+            className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4"
+          >
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                Alert Correlation &amp; Safety Valves
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Configure how downstream failures are handled when a HARD dependency is already
+                DOWN.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <label className="space-y-1 block">
+                <span className="font-semibold text-slate-700 dark:text-slate-300">
+                  Correlation Mode
+                </span>
+                <select
+                  value={corrSettings.correlationMode}
+                  onChange={(e) =>
+                    setCorrSettings((s) => ({ ...s, correlationMode: e.target.value }))
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                >
+                  <option value="SUPPRESS">Suppress downstream pages</option>
+                  <option value="GROUP">Group into upstream incident</option>
+                  <option value="PAGE_ANYWAY">Page anyway (no suppression)</option>
+                </select>
+              </label>
+
+              <label className="space-y-1 block">
+                <span className="font-semibold text-slate-700 dark:text-slate-300">
+                  Correlation Window (minutes)
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={1440}
+                  value={corrSettings.correlationWindowMinutes}
+                  onChange={(e) =>
+                    setCorrSettings((s) => ({ ...s, correlationWindowMinutes: e.target.value }))
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                />
+              </label>
+
+              <label className="space-y-1 block">
+                <span className="font-semibold text-slate-700 dark:text-slate-300">
+                  Downstream Escalation After Upstream Ack (minutes)
+                </span>
+                <input
+                  type="number"
+                  min={1}
+                  max={1440}
+                  value={corrSettings.downstreamEscalationMinutes}
+                  onChange={(e) =>
+                    setCorrSettings((s) => ({
+                      ...s,
+                      downstreamEscalationMinutes: e.target.value,
+                    }))
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                />
+              </label>
+            </div>
+
+            <div className="space-y-2 text-xs">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={corrSettings.allowSuppressCriticalSev1}
+                  onChange={(e) =>
+                    setCorrSettings((s) => ({
+                      ...s,
+                      allowSuppressCriticalSev1: e.target.checked,
+                    }))
+                  }
+                />
+                <span className="text-slate-700 dark:text-slate-300">
+                  Allow suppressing SEV1 incidents on CRITICAL services (off by default as a safety
+                  valve)
+                </span>
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={corrSettings.raiseSeverityForTopTierCustomers}
+                  onChange={(e) =>
+                    setCorrSettings((s) => ({
+                      ...s,
+                      raiseSeverityForTopTierCustomers: e.target.checked,
+                    }))
+                  }
+                />
+                <span className="text-slate-700 dark:text-slate-300">
+                  Raise incident severity when top-tier customers (ENTERPRISE / VIP) are affected
+                </span>
+              </label>
+            </div>
+
+            <Button type="submit" disabled={savingCorr}>
+              {savingCorr ? 'Saving...' : 'Save Correlation Rules'}
+            </Button>
+          </form>
+
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                Customer Directory &amp; CSV Import
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Import customers and service dependencies (columns: name, tier, external_id, notes,
+                services).
+              </p>
+            </div>
+            <form onSubmit={handleImportCsv} className="space-y-2">
+              <textarea
+                rows={4}
+                value={csvText}
+                onChange={(e) => setCsvText(e.target.value)}
+                placeholder={
+                  'name,tier,external_id,notes,services\nAcme Corp,ENTERPRISE,cust-1,VIP account,payments-api:2;checkout-api:1'
+                }
+                className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+              />
+              <Button type="submit" disabled={importingCsv || !csvText.trim()}>
+                {importingCsv ? 'Importing...' : 'Import Customers CSV'}
+              </Button>
+            </form>
+
+            {Array.isArray(customersData) && customersData.length > 0 && (
+              <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500">
+                    <tr>
+                      <th className="px-3 py-2">Name</th>
+                      <th className="px-3 py-2">Tier</th>
+                      <th className="px-3 py-2">External ID</th>
+                      <th className="px-3 py-2">Services</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                    {customersData.map((c) => (
+                      <tr key={c.id}>
+                        <td className="px-3 py-2 font-semibold">{c.name}</td>
+                        <td className="px-3 py-2">{c.tier}</td>
+                        <td className="px-3 py-2 text-slate-500">{c.externalId || '—'}</td>
+                        <td className="px-3 py-2 text-slate-500">{c.services?.length ?? 0}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* PREFERENCES TAB */}
       {activeTab === 'preferences' && (
@@ -281,6 +520,7 @@ export function SettingsPage() {
               </select>
             </div>
           </div>
+          <PushSettingsPanel />
         </div>
       )}
 
