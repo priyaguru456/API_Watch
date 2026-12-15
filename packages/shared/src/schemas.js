@@ -410,7 +410,54 @@ export const PLAN_LIMITS = {
 };
 
 // Alert Channel Schemas
-export const alertChannelTypeSchema = z.enum(['EMAIL', 'SLACK', 'DISCORD', 'TEAMS', 'WEBHOOK']);
+export const alertChannelTypeSchema = z.enum([
+  'EMAIL',
+  'SLACK',
+  'DISCORD',
+  'TEAMS',
+  'WEBHOOK',
+  'PUSH',
+]);
+
+export const pushSubscriptionSchema = z.object({
+  endpoint: z
+    .string()
+    .url('Push endpoint must be a valid URL')
+    .refine(
+      (url) =>
+        url.startsWith('https://') ||
+        url.startsWith('http://localhost') ||
+        url.startsWith('http://127.0.0.1'),
+      { message: 'Push endpoint must use HTTPS (or localhost in dev/test)' }
+    ),
+  keys: z.object({
+    p256dh: z.string().min(16, 'Invalid p256dh key'),
+    auth: z.string().min(8, 'Invalid auth key'),
+  }),
+  deviceLabel: z.string().max(100).optional().nullable(),
+});
+
+export const pushPreferenceSchema = z.object({
+  enabled: z.boolean().optional(),
+  severities: z.array(incidentSeveritySchema).optional(),
+  quietHours: z
+    .object({
+      enabled: z.boolean().default(false),
+      timezone: z.string().min(1).max(64).default('UTC'),
+      start: z
+        .string()
+        .regex(/^\d{2}:\d{2}$/, 'Start time must be HH:mm')
+        .default('22:00'),
+      end: z
+        .string()
+        .regex(/^\d{2}:\d{2}$/, 'End time must be HH:mm')
+        .default('08:00'),
+      days: z.array(z.number().int().min(0).max(6)).default([0, 1, 2, 3, 4, 5, 6]),
+      bypassSev1: z.boolean().default(true),
+    })
+    .optional()
+    .nullable(),
+});
 
 export const createAlertChannelSchema = z.object({
   name: z.string().min(1).max(100),
@@ -445,6 +492,18 @@ export const createAlertRuleSchema = z.object({
     .optional()
     .nullable(),
   warRoomEnabled: z.boolean().optional().default(false),
+  ruleType: z
+    .enum(['INCIDENT_ROUTING', 'METRIC_THRESHOLD', 'METRIC_ANOMALY'])
+    .optional()
+    .default('INCIDENT_ROUTING'),
+  metricName: z.string().max(150).optional().nullable(),
+  metricHost: z.string().max(255).optional().nullable(),
+  conditionOp: z.enum(['gt', 'gte', 'lt', 'lte', 'eq']).optional().nullable(),
+  threshold: z.coerce.number().optional().nullable(),
+  evaluationWindowMinutes: z.coerce.number().int().min(1).max(1440).optional().default(5),
+  sustainedMinutes: z.coerce.number().int().min(1).max(1440).optional().default(1),
+  anomalySensitivity: z.enum(['low', 'medium', 'high']).optional().default('medium'),
+  metricSeverity: incidentSeveritySchema.optional().nullable(),
 });
 
 export const updateAlertRuleSchema = createAlertRuleSchema.partial();

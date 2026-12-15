@@ -50,6 +50,7 @@ enum AlertChannelType {
   DISCORD
   TEAMS
   WEBHOOK
+  PUSH
 }
 
 enum EscalationTargetType {
@@ -248,6 +249,10 @@ model Organization {
   telemetryQuotaUsage            TelemetryQuotaUsage[]
   logs                           LogEntry[]
   spans                          TraceSpan[]
+  metricPoints                   MetricPoint[]
+  metricRollups                  MetricRollup[]
+  hosts                          Host[]
+  hostServiceMappings            HostServiceMapping[]
   savedTelemetrySearches         SavedTelemetrySearch[]
   scrubbingRules                 ScrubbingRule[]
   aiActionApprovals              AiActionApproval[]
@@ -269,6 +274,8 @@ model Organization {
   dashboardShareTokens           DashboardShareToken[]
   notifications                  Notification[]
   notificationMuteRules          NotificationMuteRule[]
+  pushSubscriptions              PushSubscription[]
+  pushPreferences                PushPreference[]
   postmortems                    Postmortem[]
   postmortemIncidents            PostmortemIncident[]
   postmortemActionItems          PostmortemActionItem[]
@@ -332,6 +339,8 @@ model User {
   dashboards         Dashboard[]
   notifications      Notification[]
   notificationMuteRules NotificationMuteRule[]
+  pushSubscriptions  PushSubscription[]
+  pushPreferences    PushPreference[]
   preference         UserPreference?
 
   @@map("users")
@@ -548,6 +557,7 @@ model Service {
   statusPageComponents StatusPageComponent[]
   dependenciesFrom    ServiceDependency[] @relation("ServiceDependenciesFrom")
   dependenciesTo      ServiceDependency[] @relation("ServiceDependenciesTo")
+  hostMappings        HostServiceMapping[]
   statusHistory       ServiceStatusHistory[]
   deployments         Deployment[]
   deploymentMappings  DeploymentMapping[]
@@ -800,6 +810,15 @@ model AlertRule {
   escalationPolicyId String?
   quietHours         Json?              // JSONB: { enabled, timezone, start, end, days, bypassSeverities }
   warRoomEnabled     Boolean            @default(false)
+  ruleType           String             @default("INCIDENT_ROUTING") // INCIDENT_ROUTING | METRIC_THRESHOLD | METRIC_ANOMALY
+  metricName         String?
+  metricHost         String?
+  conditionOp        String?            // gt | gte | lt | lte | eq
+  threshold          Float?
+  evaluationWindowMinutes Int           @default(5)
+  sustainedMinutes   Int                @default(1)
+  anomalySensitivity String             @default("medium") // low | medium | high
+  metricSeverity     IncidentSeverity?
   managedBy          ManagedBy          @default(UI)
   syncKey            String?
   sourceRepo         String?
@@ -1791,6 +1810,121 @@ model TraceSpan {
   @@map("spans")
 }
 
+// OpenTelemetry Metrics (partitioned by ts in Postgres migration)
+model MetricPoint {
+  id             String   @default(uuid())
+  organizationId String
+  ts             DateTime @default(now())
+  metricName     String
+  metricType     String   @default("GAUGE") // GAUGE | SUM | HISTOGRAM
+  unit           String?
+  host           String?
+  serviceName    String   @default("unknown")
+  environment    String   @default("prod")
+  value          Float?
+  isMonotonic    Boolean?
+  temporality    String?  // DELTA | CUMULATIVE | UNSPECIFIED
+  histogramData  Json?    // { count, sum, min, max, bucketCounts, explicitBounds }
+  exemplars      Json?    // [{ traceId, spanId, value, ts, filteredAttributes }]
+  attributes     Json     @default("{}")
+  seriesHash     String
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([id, ts])
+  @@index([organizationId, metricName, ts(sort: Desc)])
+  @@index([organizationId, host, ts(sort: Desc)])
+  @@index([organizationId, serviceName, ts(sort: Desc)])
+  @@index([organizationId, seriesHash, ts(sort: Desc)])
+  @@index([organizationId, ts(sort: Desc)])
+  @@map("metrics")
+}
+
+// Downsampled Metric Rollups (1m, 1h, 1d)
+model MetricRollup {
+  id               String   @id @default(uuid())
+  organizationId   String
+  metricName       String
+  metricType       String   @default("GAUGE")
+  unit             String?
+  host             String?
+  serviceName      String   @default("unknown")
+  environment      String   @default("prod")
+  seriesHash       String
+  attributes       Json     @default("{}")
+  bucketResolution String   // 1m | 1h | 1d
+  bucketStart      DateTime
+  bucketEnd        DateTime
+  sampleCount      Int      @default(0)
+  sum              Float    @default(0)
+  min              Float?
+  max              Float?
+  avg              Float?
+  lastValue        Float?
+  p50              Float?
+  p95              Float?
+  p99              Float?
+  histogramBuckets Json?    // { count, sum, min, max, bucketCounts, explicitBounds }
+  exemplars        Json?    // [{ traceId, spanId, value, ts, filteredAttributes }]
+  updatedAt        DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, seriesHash, bucketResolution, bucketStart])
+  @@index([organizationId, metricName, bucketResolution, bucketStart(sort: Desc)])
+  @@index([organizationId, host, bucketResolution, bucketStart(sort: Desc)])
+  @@index([organizationId, serviceName, bucketResolution, bucketStart(sort: Desc)])
+  @@map("metric_rollups")
+}
+
+// Discovered / Monitored Infrastructure Host
+model Host {
+  id           String   @id @default(uuid())
+  organizationId String
+  hostname     String
+  environment  String   @default("prod")
+  os           String?
+  arch         String?
+  cpuCores     Int?
+  memoryBytes  BigInt?
+  agentVersion String?
+  metadata     Json?
+  lastSeenAt   DateTime @default(now())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  organization    Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  serviceMappings HostServiceMapping[]
+
+  @@unique([organizationId, hostname])
+  @@index([organizationId, lastSeenAt(sort: Desc)])
+  @@map("hosts")
+}
+
+// Host-to-Service Dependency Mapping
+model HostServiceMapping {
+  id             String   @id @default(uuid())
+  organizationId String
+  hostId         String
+  hostname       String
+  serviceId      String
+  source         String   @default("AUTO_TELEMETRY") // AUTO_TELEMETRY | MANUAL
+  confidence     Float    @default(1.0)
+  lastSeenAt     DateTime @default(now())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  host         Host         @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  service      Service      @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, hostname, serviceId])
+  @@index([organizationId, hostname])
+  @@index([organizationId, serviceId])
+  @@map("host_service_mappings")
+}
+
 // Saved Telemetry Searches (Logs & Traces)
 model SavedTelemetrySearch {
   id             String   @id @default(uuid())
@@ -2372,6 +2506,50 @@ model UserPreference {
   @@map("user_preferences")
 }
 
+// Web Push Device Subscriptions (VAPID)
+model PushSubscription {
+  id             String    @id @default(uuid())
+  organizationId String
+  userId         String
+  endpoint       String
+  p256dh         String
+  auth           String
+  deviceLabel    String?
+  userAgent      String?
+  isActive       Boolean   @default(true)
+  revokedAt      DateTime?
+  lastUsedAt     DateTime?
+  failureCount   Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId, endpoint])
+  @@index([organizationId, userId, isActive])
+  @@map("push_subscriptions")
+}
+
+// Per-User Web Push Preferences (Severity filtering & Quiet Hours with SEV1 override)
+model PushPreference {
+  id             String             @id @default(uuid())
+  organizationId String
+  userId         String
+  enabled        Boolean            @default(true)
+  severities     IncidentSeverity[] @default([SEV1, SEV2])
+  quietHours     Json?              // { enabled, timezone, start, end, days, bypassSev1 }
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([organizationId])
+  @@map("push_preferences")
+}
+
 // Slack User <-> APIWatch User Verified Email Mapping
 model SlackUserMapping {
   id             String   @id @default(uuid())
@@ -2777,6 +2955,7 @@ model RetentionPolicy {
   checkResultsDays  Int      @default(7)
   logsDays          Int      @default(7)
   spansDays         Int      @default(3)
+  metricsDays       Int      @default(7)
   notificationsDays Int      @default(14)
   auditDays         Int      @default(30)
   createdAt         DateTime @default(now())

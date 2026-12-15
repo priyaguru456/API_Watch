@@ -121,6 +121,9 @@ export function tokenizeQuery(input) {
     while (i < len && !/[\s():=<>!~'"]/.test(input[i])) {
       i++;
     }
+    if (i === start) {
+      throw new QuerySyntaxError(`Unexpected character '${ch}' at position ${i}`, i);
+    }
     const word = input.slice(start, i);
     const upper = word.toUpperCase();
     if (upper === 'AND' || upper === 'OR' || upper === 'NOT') {

@@ -76,6 +76,10 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
   const automationSettings = new Map(); // key: key
   const logs = new Map(); // key: id
   const spans = new Map(); // key: id
+  const metrics = new Map(); // key: id
+  const metricRollups = new Map(); // key: id
+  const hosts = new Map(); // key: id
+  const hostServiceMappings = new Map(); // key: id
   const savedTelemetrySearches = new Map(); // key: id
   const scrubbingRules = new Map(); // key: id
   const aiUsageLogs = new Map(); // key: id
@@ -94,6 +98,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
   const notifications = new Map(); // key: id
   const notificationMuteRules = new Map(); // key: id
   const userPreferences = new Map(); // key: userId
+  const pushSubscriptions = new Map(); // key: id
+  const pushPreferences = new Map(); // key: `${orgId}:${userId}`
   const slackUserMappings = new Map(); // key: id
   const incidentSlackThreads = new Map(); // key: id
   const orgSecrets = new Map(); // key: id
@@ -1791,6 +1797,15 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
           escalationPolicyId: data.escalationPolicyId || null,
           quietHours: data.quietHours || null,
           warRoomEnabled: Boolean(data.warRoomEnabled),
+          ruleType: data.ruleType || 'INCIDENT_ROUTING',
+          metricName: data.metricName ?? null,
+          metricHost: data.metricHost ?? null,
+          conditionOp: data.conditionOp ?? null,
+          threshold: data.threshold ?? null,
+          evaluationWindowMinutes: data.evaluationWindowMinutes ?? 5,
+          sustainedMinutes: data.sustainedMinutes ?? 1,
+          anomalySensitivity: data.anomalySensitivity || 'medium',
+          metricSeverity: data.metricSeverity ?? null,
           managedBy: data.managedBy || 'UI',
           syncKey: data.syncKey ?? null,
           sourceRepo: data.sourceRepo ?? null,
@@ -6937,6 +6952,132 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
       },
     },
 
+    pushSubscription: {
+      async findUnique({ where }) {
+        if (where.id) {
+          const row = pushSubscriptions.get(where.id);
+          if (!row) return null;
+          const rlsOrg = getRlsOrgId();
+          if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return null;
+          return { ...row };
+        }
+        if (where.organizationId_userId_endpoint) {
+          const { organizationId, userId, endpoint } = where.organizationId_userId_endpoint;
+          for (const row of pushSubscriptions.values()) {
+            if (
+              row.organizationId === organizationId &&
+              row.userId === userId &&
+              row.endpoint === endpoint
+            ) {
+              return { ...row };
+            }
+          }
+        }
+        return null;
+      },
+      async findMany({ where = {} } = {}) {
+        const rlsOrg = getRlsOrgId();
+        return Array.from(pushSubscriptions.values())
+          .filter((row) => {
+            if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return false;
+            if (where.organizationId && row.organizationId !== where.organizationId) return false;
+            if (where.userId && row.userId !== where.userId) return false;
+            if (where.isActive !== undefined && row.isActive !== where.isActive) return false;
+            return true;
+          })
+          .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+          .map((r) => ({ ...r }));
+      },
+      async upsert({ where, create, update }) {
+        const existing = await this.findUnique({ where });
+        if (existing) {
+          checkRlsWrite(existing.organizationId);
+          const updated = { ...existing, ...update, updatedAt: new Date() };
+          pushSubscriptions.set(existing.id, updated);
+          return { ...updated };
+        }
+        checkRlsWrite(create.organizationId);
+        const id = create.id || crypto.randomUUID();
+        const now = new Date();
+        const row = {
+          id,
+          organizationId: create.organizationId,
+          userId: create.userId,
+          endpoint: create.endpoint,
+          p256dh: create.p256dh,
+          auth: create.auth,
+          deviceLabel: create.deviceLabel ?? null,
+          userAgent: create.userAgent ?? null,
+          isActive: create.isActive ?? true,
+          revokedAt: create.revokedAt ?? null,
+          lastUsedAt: create.lastUsedAt ?? null,
+          failureCount: create.failureCount ?? 0,
+          createdAt: now,
+          updatedAt: now,
+        };
+        pushSubscriptions.set(id, row);
+        return { ...row };
+      },
+      async update({ where, data }) {
+        const existing = pushSubscriptions.get(where.id);
+        if (!existing) throw new Error('PushSubscription not found');
+        checkRlsWrite(existing.organizationId);
+        const updated = { ...existing, ...data, updatedAt: new Date() };
+        pushSubscriptions.set(where.id, updated);
+        return { ...updated };
+      },
+      async delete({ where }) {
+        const existing = pushSubscriptions.get(where.id);
+        if (!existing) throw new Error('PushSubscription not found');
+        checkRlsWrite(existing.organizationId);
+        pushSubscriptions.delete(where.id);
+        return { ...existing };
+      },
+    },
+
+    pushPreference: {
+      async findUnique({ where }) {
+        if (where.id) {
+          const row = Array.from(pushPreferences.values()).find((r) => r.id === where.id);
+          return row ? { ...row } : null;
+        }
+        if (where.organizationId_userId) {
+          const key = `${where.organizationId_userId.organizationId}:${where.organizationId_userId.userId}`;
+          const row = pushPreferences.get(key);
+          if (!row) return null;
+          const rlsOrg = getRlsOrgId();
+          if (enforceRls && rlsOrg && row.organizationId !== rlsOrg) return null;
+          return { ...row };
+        }
+        return null;
+      },
+      async upsert({ where, create, update }) {
+        const { organizationId, userId } = where.organizationId_userId;
+        const key = `${organizationId}:${userId}`;
+        const existing = pushPreferences.get(key);
+        if (existing) {
+          checkRlsWrite(existing.organizationId);
+          const updated = { ...existing, ...update, updatedAt: new Date() };
+          pushPreferences.set(key, updated);
+          return { ...updated };
+        }
+        checkRlsWrite(create.organizationId);
+        const now = new Date();
+        const row = {
+          id: create.id || crypto.randomUUID(),
+          organizationId: create.organizationId,
+          userId: create.userId,
+          enabled: create.enabled ?? true,
+          severities: create.severities || ['SEV1', 'SEV2'],
+          quietHours: create.quietHours ?? null,
+          createdAt: now,
+          updatedAt: now,
+        };
+        pushPreferences.set(key, row);
+        return { ...row };
+      },
+    },
+
     slackUserMapping: {
       async findUnique({ where }) {
         if (where.id) {
@@ -9138,6 +9279,269 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
         return { count };
       },
     },
+    metricPoint: {
+      async findMany({ where = {}, orderBy, skip = 0, take } = {}) {
+        let results = [];
+        for (const row of metrics.values()) {
+          if (!checkRlsRead(row.organizationId)) continue;
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (where.metricName && row.metricName !== where.metricName) continue;
+          if (where.metricType && row.metricType !== where.metricType) continue;
+          if (where.host !== undefined && row.host !== where.host) continue;
+          if (where.serviceName && row.serviceName !== where.serviceName) continue;
+          if (where.seriesHash && row.seriesHash !== where.seriesHash) continue;
+          if (where.ts?.gte && new Date(row.ts) < new Date(where.ts.gte)) continue;
+          if (where.ts?.lt && new Date(row.ts) >= new Date(where.ts.lt)) continue;
+          if (where.ts?.lte && new Date(row.ts) > new Date(where.ts.lte)) continue;
+          results.push({ ...row });
+        }
+        if (orderBy) {
+          const [field, direction] = Object.entries(orderBy)[0] || ['ts', 'desc'];
+          results.sort((a, b) => {
+            const va = field === 'ts' ? new Date(a.ts).getTime() : a[field];
+            const vb = field === 'ts' ? new Date(b.ts).getTime() : b[field];
+            return direction === 'asc' ? (va > vb ? 1 : -1) : va < vb ? 1 : -1;
+          });
+        }
+        return take ? results.slice(skip, skip + take) : results.slice(skip);
+      },
+      async create({ data }) {
+        checkRlsWrite(data.organizationId);
+        const id = data.id || crypto.randomUUID();
+        const row = { id, createdAt: new Date(), ts: new Date(), attributes: {}, ...data };
+        metrics.set(id, row);
+        return { ...row };
+      },
+      async createMany({ data = [] } = {}) {
+        let count = 0;
+        for (const item of data) {
+          checkRlsWrite(item.organizationId);
+          const id = item.id || crypto.randomUUID();
+          metrics.set(id, { id, createdAt: new Date(), ts: new Date(), attributes: {}, ...item });
+          count++;
+        }
+        return { count };
+      },
+      async deleteMany({ where = {} } = {}) {
+        let count = 0;
+        for (const [id, row] of metrics.entries()) {
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (where.ts?.lt && new Date(row.ts) >= new Date(where.ts.lt)) continue;
+          metrics.delete(id);
+          count++;
+        }
+        return { count };
+      },
+    },
+    metricRollup: {
+      async findMany({ where = {}, orderBy, skip = 0, take } = {}) {
+        let results = [];
+        for (const row of metricRollups.values()) {
+          if (!checkRlsRead(row.organizationId)) continue;
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (where.metricName && row.metricName !== where.metricName) continue;
+          if (where.metricType && row.metricType !== where.metricType) continue;
+          if (where.host !== undefined && row.host !== where.host) continue;
+          if (where.serviceName && row.serviceName !== where.serviceName) continue;
+          if (where.bucketResolution && row.bucketResolution !== where.bucketResolution) continue;
+          if (where.bucketStart?.gte && new Date(row.bucketStart) < new Date(where.bucketStart.gte))
+            continue;
+          if (where.bucketStart?.lt && new Date(row.bucketStart) >= new Date(where.bucketStart.lt))
+            continue;
+          if (where.bucketStart?.lte && new Date(row.bucketStart) > new Date(where.bucketStart.lte))
+            continue;
+          results.push({ ...row });
+        }
+        if (orderBy) {
+          const [field, direction] = Object.entries(orderBy)[0] || ['bucketStart', 'asc'];
+          results.sort((a, b) => {
+            const va = field === 'bucketStart' ? new Date(a.bucketStart).getTime() : a[field];
+            const vb = field === 'bucketStart' ? new Date(b.bucketStart).getTime() : b[field];
+            return direction === 'asc' ? (va > vb ? 1 : -1) : va < vb ? 1 : -1;
+          });
+        }
+        return take ? results.slice(skip, skip + take) : results.slice(skip);
+      },
+      async upsert({ where, create, update }) {
+        const keyObj = where.organizationId_seriesHash_bucketResolution_bucketStart;
+        const startMs = new Date(keyObj.bucketStart).getTime();
+        let existing = null;
+        for (const row of metricRollups.values()) {
+          if (
+            row.organizationId === keyObj.organizationId &&
+            row.seriesHash === keyObj.seriesHash &&
+            row.bucketResolution === keyObj.bucketResolution &&
+            new Date(row.bucketStart).getTime() === startMs
+          ) {
+            existing = row;
+            break;
+          }
+        }
+        if (existing) {
+          checkRlsWrite(existing.organizationId);
+          Object.assign(existing, update, { updatedAt: new Date() });
+          return { ...existing };
+        }
+        checkRlsWrite(create.organizationId);
+        const id = create.id || crypto.randomUUID();
+        const row = { id, updatedAt: new Date(), ...create };
+        metricRollups.set(id, row);
+        return { ...row };
+      },
+      async deleteMany({ where = {} } = {}) {
+        let count = 0;
+        for (const [id, row] of metricRollups.entries()) {
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (where.bucketResolution && row.bucketResolution !== where.bucketResolution) continue;
+          if (where.bucketStart?.lt && new Date(row.bucketStart) >= new Date(where.bucketStart.lt))
+            continue;
+          metricRollups.delete(id);
+          count++;
+        }
+        return { count };
+      },
+    },
+    host: {
+      async findMany({ where = {}, orderBy, include } = {}) {
+        let results = [];
+        for (const row of hosts.values()) {
+          if (!checkRlsRead(row.organizationId)) continue;
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (where.hostname && row.hostname !== where.hostname) continue;
+          if (where.environment && row.environment !== where.environment) continue;
+          const copy = { ...row };
+          if (include?.serviceMappings) {
+            copy.serviceMappings = [...hostServiceMappings.values()]
+              .filter((m) => m.hostId === row.id)
+              .map((m) => ({
+                ...m,
+                service: services.get(m.serviceId) ? { ...services.get(m.serviceId) } : null,
+              }));
+          }
+          results.push(copy);
+        }
+        if (orderBy) {
+          const [field, direction] = Object.entries(orderBy)[0] || ['lastSeenAt', 'desc'];
+          results.sort((a, b) => {
+            const va = field === 'lastSeenAt' ? new Date(a.lastSeenAt).getTime() : a[field];
+            const vb = field === 'lastSeenAt' ? new Date(b.lastSeenAt).getTime() : b[field];
+            return direction === 'asc' ? (va > vb ? 1 : -1) : va < vb ? 1 : -1;
+          });
+        }
+        return results;
+      },
+      async findUnique({ where, include } = {}) {
+        let found = null;
+        if (where.id) found = hosts.get(where.id) || null;
+        else if (where.organizationId_hostname) {
+          const { organizationId, hostname } = where.organizationId_hostname;
+          for (const row of hosts.values()) {
+            if (row.organizationId === organizationId && row.hostname === hostname) {
+              found = row;
+              break;
+            }
+          }
+        }
+        if (!found || !checkRlsRead(found.organizationId)) return null;
+        const copy = { ...found };
+        if (include?.serviceMappings) {
+          copy.serviceMappings = [...hostServiceMappings.values()]
+            .filter((m) => m.hostId === found.id)
+            .map((m) => ({
+              ...m,
+              service: services.get(m.serviceId) ? { ...services.get(m.serviceId) } : null,
+            }));
+        }
+        return copy;
+      },
+      async upsert({ where, create, update }) {
+        const { organizationId, hostname } = where.organizationId_hostname;
+        let existing = null;
+        for (const row of hosts.values()) {
+          if (row.organizationId === organizationId && row.hostname === hostname) {
+            existing = row;
+            break;
+          }
+        }
+        if (existing) {
+          checkRlsWrite(existing.organizationId);
+          Object.assign(existing, update, { updatedAt: new Date() });
+          return { ...existing };
+        }
+        checkRlsWrite(create.organizationId);
+        const id = create.id || crypto.randomUUID();
+        const row = {
+          id,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          lastSeenAt: new Date(),
+          ...create,
+        };
+        hosts.set(id, row);
+        return { ...row };
+      },
+    },
+    hostServiceMapping: {
+      async findMany({ where = {}, include } = {}) {
+        const results = [];
+        for (const row of hostServiceMappings.values()) {
+          if (!checkRlsRead(row.organizationId)) continue;
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (where.hostname && row.hostname !== where.hostname) continue;
+          if (where.serviceId && row.serviceId !== where.serviceId) continue;
+          const copy = { ...row };
+          if (include?.service) {
+            copy.service = services.get(row.serviceId) ? { ...services.get(row.serviceId) } : null;
+          }
+          if (include?.host) {
+            copy.host = hosts.get(row.hostId) ? { ...hosts.get(row.hostId) } : null;
+          }
+          results.push(copy);
+        }
+        return results;
+      },
+      async upsert({ where, create, update }) {
+        const { organizationId, hostname, serviceId } = where.organizationId_hostname_serviceId;
+        let existing = null;
+        for (const row of hostServiceMappings.values()) {
+          if (
+            row.organizationId === organizationId &&
+            row.hostname === hostname &&
+            row.serviceId === serviceId
+          ) {
+            existing = row;
+            break;
+          }
+        }
+        if (existing) {
+          checkRlsWrite(existing.organizationId);
+          Object.assign(existing, update, { updatedAt: new Date() });
+          return { ...existing };
+        }
+        checkRlsWrite(create.organizationId);
+        const id = create.id || crypto.randomUUID();
+        const row = {
+          id,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          lastSeenAt: new Date(),
+          ...create,
+        };
+        hostServiceMappings.set(id, row);
+        return { ...row };
+      },
+      async deleteMany({ where = {} } = {}) {
+        let count = 0;
+        for (const [id, row] of hostServiceMappings.entries()) {
+          if (where.organizationId && row.organizationId !== where.organizationId) continue;
+          if (where.hostname && row.hostname !== where.hostname) continue;
+          if (where.serviceId && row.serviceId !== where.serviceId) continue;
+          hostServiceMappings.delete(id);
+          count++;
+        }
+        return { count };
+      },
+    },
   };
 
   // Generic tenant store registry for complete org purge & zero-row verification in mockDb
@@ -9207,6 +9611,10 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
     automationSettings,
     logs,
     spans,
+    metrics,
+    metricRollups,
+    hosts,
+    hostServiceMappings,
     savedTelemetrySearches,
     scrubbingRules,
     aiUsageLogs,
@@ -9224,6 +9632,8 @@ export function createMockPrisma({ enforceRls = true, initialTenantOrgId = null 
     dashboardShareTokens,
     notifications,
     notificationMuteRules,
+    pushSubscriptions,
+    pushPreferences,
     incidentSlackThreads,
     orgSecrets,
     postmortems,
