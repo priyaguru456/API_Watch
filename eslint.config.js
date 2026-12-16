@@ -37,6 +37,7 @@ export default [
             '^playwright',
             '^@playwright/',
             '^vitest',
+            '^k6',
             '^@tailwindcss/vite',
             '^@apiwatch/shared/',
           ],
@@ -194,11 +195,22 @@ export default [
     },
   },
   {
+    files: ['tests/load/k6-*.js'],
+    languageOptions: {
+      globals: {
+        __ENV: 'readonly',
+        __VU: 'readonly',
+        __ITER: 'readonly',
+      },
+    },
+  },
+  {
     ignores: [
       '**/node_modules/**',
       '**/dist/**',
       '**/coverage/**',
       '**/.next/**',
+      '**/.stryker-tmp/**',
       'packages/db/generated/**',
       'apps/web/dist/**',
     ],
