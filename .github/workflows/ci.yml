@@ -51,6 +51,8 @@ jobs:
       - run: npm run db:generate
       - name: Run unit tests with critical-package coverage thresholds
         run: npm run test:coverage
+      - name: Run property-based tests
+        run: npx vitest run --config vitest.unit.config.js packages/ssrf-guard/src/__tests__/ssrf-guard.property.test.js packages/shared/src/__tests__/properties.test.js apps/worker/src/__tests__/properties.test.js
 
   build-and-perf-budget:
     runs-on: ubuntu-latest
