@@ -46,3 +46,5 @@ packages/db/generated/
 .env.prod
 artifacts/security/
 backups/
+docs/.vitepress/dist/
+docs/.vitepress/cache/
