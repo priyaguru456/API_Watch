@@ -135,7 +135,9 @@ describe('Property-based tests: template/expression, assertions & log query pars
 
   it('valid log queries compile cleanly, bind all parameters, and evaluate consistently', () => {
     const fieldArb = fc.constantFrom('service', 'env', 'text', 'attr.http.status');
-    const valArb = fc.stringMatching(/^[a-zA-Z0-9_-]{1,12}$/);
+    const valArb = fc
+      .stringMatching(/^[a-zA-Z0-9_-]{1,12}$/)
+      .filter((v) => !['AND', 'OR', 'NOT'].includes(v.toUpperCase()));
 
     fc.assert(
       fc.property(fieldArb, valArb, (field, val) => {

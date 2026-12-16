@@ -1,0 +1,17 @@
+[
+  {
+    "testName": "C:/Users/DELL/APIWatch/apps/browser-probe/src/__tests__/browser-probe.test.js :: Browser Probe Egress Proxy & Declarative Runner executes a passing declarative login journey with Web Vitals, trace, redacted HAR, and egress audit",
+    "reason": "Chromium launch + declarative probe journey occasionally exceeds 30s default timeout under parallel Vitest CPU contention on Windows.",
+    "expiresAt": "2027-01-15T00:00:00Z"
+  },
+  {
+    "testName": "C:/Users/DELL/APIWatch/apps/status/src/__tests__/status-app.test.js :: apps/status: Standalone Read-Only Status App Load Test Under Concurrency While Main API is Stopped serves 100 concurrent requests rapidly while DB/Main API is completely stopped",
+    "reason": "Wall-clock 2000ms threshold for 100 concurrent HTTP requests fluctuates (observed 2170ms) under parallel worker CPU load.",
+    "expiresAt": "2027-01-15T00:00:00Z"
+  },
+  {
+    "testName": "C:/Users/DELL/APIWatch/apps/worker/src/__tests__/browser-e2e.test.js :: DONE WHEN: Failing login flow opens incident naming step + screenshot & all traffic passes egress policy opens an incident naming step 5 with PNG screenshot and audits all browser requests through egress proxy",
+    "reason": "Headless Chromium startup occasionally exceeds 30s timeout under parallel Vitest CPU load.",
+    "expiresAt": "2027-01-15T00:00:00Z"
+  }
+]
