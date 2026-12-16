@@ -10,6 +10,7 @@ import { executeWorkflow } from './workflows/workflow-engine.js';
 import { executeBrowserMonitorRun } from './browser/browser-processor.js';
 import { DeadLetterQueueManager, DLQ_QUEUE_NAME } from './dlq.js';
 import { WorkerHeartbeat } from './heartbeat.js';
+import { EscalationEngine } from './alerting/escalation-engine.js';
 
 export const SERVICE_CHECKS_QUEUE = 'service-checks';
 
@@ -59,6 +60,10 @@ export function createCheckWorker(options = {}) {
     intervalMs: options.heartbeatIntervalMs || 10000,
     ttlSeconds: options.heartbeatTtlSeconds || 30,
   });
+
+  const escalationEngine =
+    options.escalationEngine ||
+    (options.alertQueue ? new EscalationEngine({ db, alertQueue: options.alertQueue }) : null);
 
   // BullMQ Worker per region queue
   const worker = new Worker(
@@ -110,6 +115,7 @@ export function createCheckWorker(options = {}) {
             db,
             vault,
             dlq,
+            escalationEngine,
             alertQueue: options.alertQueue,
             region: job.data?.region || region,
           });
@@ -185,6 +191,7 @@ export function createCheckWorker(options = {}) {
       connection,
       prefix: bullmqPrefix,
       concurrency,
+      ...(options.workerOptions || {}),
     }
   );
 

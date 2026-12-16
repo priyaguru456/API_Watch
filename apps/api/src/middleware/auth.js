@@ -27,6 +27,7 @@ const DEFAULT_ROLE_PERMISSIONS = {
     'settings:*',
     'deployments:*',
     'incidents:*',
+    'gate:*',
   ],
   ENGINEER: [
     'monitors:read',
@@ -43,6 +44,7 @@ const DEFAULT_ROLE_PERMISSIONS = {
     'service_groups:delete',
     'deployments:read',
     'deployments:write',
+    'gate:read',
     'incidents:read',
     'incidents:create',
     'incidents:update',
@@ -54,6 +56,7 @@ const DEFAULT_ROLE_PERMISSIONS = {
     'services:read',
     'service_groups:read',
     'deployments:read',
+    'gate:read',
     'incidents:read',
     'members:read',
     'audit:read',
@@ -212,18 +215,29 @@ export function createResolveOrgMiddleware(options = {}) {
     const organizationId = orgId.trim();
 
     try {
-      const membership = await db.membership.findUnique({
-        where: {
-          organizationId_userId: {
-            organizationId,
-            userId: req.user.id,
+      const lookupMembership = async (client) =>
+        client.membership.findUnique({
+          where: {
+            organizationId_userId: {
+              organizationId,
+              userId: req.user.id,
+            },
           },
-        },
-        include: {
-          organization: true,
-          customRole: true,
-        },
-      });
+          include: {
+            organization: true,
+            customRole: true,
+          },
+        });
+
+      const membership =
+        typeof db.$transaction === 'function'
+          ? await db.$transaction(async (tx) => {
+              if (typeof tx.$executeRaw === 'function') {
+                await tx.$executeRaw`SELECT set_config('app.org_id', ${organizationId}, true)`;
+              }
+              return lookupMembership(tx);
+            })
+          : await lookupMembership(db);
 
       if (!membership) {
         return next(new ForbiddenError('Access denied: You are not a member of this organization'));

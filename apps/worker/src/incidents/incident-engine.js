@@ -668,6 +668,22 @@ export class IncidentEngine {
         );
 
     const createIncidentTx = async (tx) => {
+      // Serialize concurrent incident creation per serviceId to prevent duplicate open incidents under burst load
+      if (typeof tx.$executeRaw === 'function') {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${service.id}))`;
+      }
+      const existingOpen = await tx.incident.findFirst({
+        where: {
+          organizationId: service.organizationId,
+          serviceId: service.id,
+          status: { not: 'RESOLVED' },
+        },
+        orderBy: { startedAt: 'desc' },
+      });
+      if (existingOpen) {
+        return { incident: existingOpen, deduplicated: true };
+      }
+
       const created = await tx.incident.create({
         data: {
           organizationId: service.organizationId,
@@ -721,13 +737,21 @@ export class IncidentEngine {
           },
         },
       });
-      return created;
+      return { incident: created, deduplicated: false };
     };
 
-    const newIncident =
+    const txOutcome =
       typeof this.db.$transaction === 'function'
         ? await this.db.$transaction(createIncidentTx)
         : await createIncidentTx(this.db);
+
+    const newIncident = txOutcome.incident;
+    if (txOutcome.deduplicated) {
+      return {
+        incident: newIncident,
+        action: 'deduplicated',
+      };
+    }
 
     // Record initial detection event
     await this.db.incidentEvent.create({

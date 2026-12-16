@@ -154,6 +154,11 @@ export function createAuthRouter({
           },
         });
 
+        // Set tenant context for RLS-protected membership creation inside the registration transaction
+        if (typeof tx.$executeRaw === 'function') {
+          await tx.$executeRaw`SELECT set_config('app.org_id', ${org.id}, true)`;
+        }
+
         const membership = await tx.membership.create({
           data: {
             organizationId: org.id,
