@@ -39,6 +39,8 @@ import { EscalationEngine } from './alerting/escalation-engine.js';
 import { resolveOnCallUser } from './alerting/on-call.js';
 import { PartitionManager } from './rollups/partition-manager.js';
 import { RollupEngine, calculatePercentile } from './rollups/rollup-engine.js';
+import { MetricRollupEngine } from './rollups/metric-rollup-engine.js';
+import { MetricAlertEvaluator } from './alerting/metric-alert-evaluator.js';
 import { DriftDetector } from './sync/drift-detector.js';
 import { runOverdueActionItemRemindersJob } from './postmortems/postmortem-jobs.js';
 
@@ -67,6 +69,8 @@ export {
   resolveOnCallUser,
   PartitionManager,
   RollupEngine,
+  MetricRollupEngine,
+  MetricAlertEvaluator,
   calculatePercentile,
   DriftDetector,
   runOverdueActionItemRemindersJob,
@@ -78,10 +82,12 @@ let leaderElector = null;
 let redisConnection = null;
 let outboxRelay = null;
 let automationsWorker = null;
+let alertWorker = null;
 let driftDetector = null;
 let activeQueue = null;
 let activeDlqQueue = null;
 let workerMetricsInstance = null;
+let metricLoopTimer = null;
 
 export function getWorkerMetrics() {
   if (!workerMetricsInstance) {
@@ -170,10 +176,18 @@ export async function startWorkerService(options = {}) {
   }
 
   if (runWorkers) {
+    const alertQueue =
+      options.alertQueue ||
+      new Queue(ALERT_NOTIFICATIONS_QUEUE, {
+        connection: redisConnection,
+        prefix: bullmqPrefix,
+      });
+
     // 3. Check Worker (executes jobs with configurable concurrency)
     workerInstance = createCheckWorker({
       ...options,
       connection: redisConnection,
+      alertQueue,
     });
 
     const automationEngine = new AutomationEngine({ db });
@@ -187,6 +201,27 @@ export async function startWorkerService(options = {}) {
       },
       { connection: redisConnection, prefix: bullmqPrefix, concurrency: 5 }
     );
+
+    alertWorker = new Worker(
+      ALERT_NOTIFICATIONS_QUEUE,
+      async (job) => processAlertNotification(job, { db }),
+      { connection: redisConnection, prefix: bullmqPrefix, concurrency: 5 }
+    );
+
+    const metricRollupEngine = new MetricRollupEngine({ db, redis: redisConnection });
+    const metricAlertEvaluator = new MetricAlertEvaluator({ db, alertQueue });
+    const metricsPartitionMgr = new PartitionManager({ db, tableName: 'metrics' });
+    metricsPartitionMgr.ensurePartitionsExist().catch(() => {});
+
+    metricLoopTimer = setInterval(async () => {
+      try {
+        await metricRollupEngine.runAll();
+        await metricAlertEvaluator.evaluateAll();
+      } catch (err) {
+        logger.warn({ err }, 'Periodic metric rollup/alert loop error');
+      }
+    }, options.metricLoopIntervalMs || 30_000);
+    if (metricLoopTimer.unref) metricLoopTimer.unref();
   }
 
   return {
@@ -207,6 +242,10 @@ export async function handleShutdown(
 ) {
   logger.info(`Received ${signal}. Shutting down worker and scheduler gracefully...`);
   try {
+    if (metricLoopTimer) {
+      clearInterval(metricLoopTimer);
+      metricLoopTimer = null;
+    }
     if (outboxRelay) {
       outboxRelay.stop();
       outboxRelay = null;
@@ -218,6 +257,10 @@ export async function handleShutdown(
     if (automationsWorker) {
       await automationsWorker.close();
       automationsWorker = null;
+    }
+    if (alertWorker) {
+      await alertWorker.close();
+      alertWorker = null;
     }
     if (schedulerInstance) {
       schedulerInstance.stop();

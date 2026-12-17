@@ -264,6 +264,13 @@ export function createServiceMetrics(serviceName, options = {}) {
     registers: [register],
   });
 
+  const ingestCardinalityDroppedTotal = new client.Counter({
+    name: 'apiwatch_ingest_cardinality_dropped_total',
+    help: 'Total metric data points dropped due to per-organization cardinality limits',
+    labelNames: ['organization_id'],
+    registers: [register],
+  });
+
   const partitionJobRunsTotal = new client.Counter({
     name: 'apiwatch_partition_job_runs_total',
     help: 'Total monthly partition maintenance runs by table and status',
@@ -313,6 +320,7 @@ export function createServiceMetrics(serviceName, options = {}) {
     ingestEventsTotal,
     ingestRejectionsTotal,
     ingestQueueDepth,
+    ingestCardinalityDroppedTotal,
     partitionJobRunsTotal,
     partitionJobLastSuccessTimestampSeconds,
     tlsCertificateExpirySeconds,

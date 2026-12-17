@@ -16,6 +16,9 @@ export const WIDGET_TYPES = [
   'top_n',
   'markdown_note',
   'open_action_items',
+  'infra_metric',
+  'host_list',
+  'latency_heatmap',
 ];
 
 // Typed widget configs
@@ -120,6 +123,24 @@ export const openActionItemsConfigSchema = z.object({
   limit: z.number().int().min(1).max(100).default(15),
 });
 
+export const infraMetricConfigSchema = z.object({
+  metricName: z.string().min(1).max(150).default('system.cpu.utilization'),
+  host: z.string().optional(),
+  chartStyle: z.enum(['area', 'line']).default('area'),
+  resolution: z.enum(['auto', '1m', '1h', '1d']).default('auto'),
+});
+
+export const hostListConfigSchema = z.object({
+  statusFilter: z.enum(['ALL', 'ONLINE', 'STALE', 'OFFLINE']).default('ALL'),
+  limit: z.number().int().min(1).max(100).default(20),
+});
+
+export const latencyHeatmapConfigSchema = z.object({
+  metricName: z.string().min(1).max(150).default('http.server.request.duration'),
+  host: z.string().optional(),
+  serviceName: z.string().optional(),
+});
+
 export const WIDGET_CONFIG_SCHEMAS = {
   kpi: kpiConfigSchema,
   time_series: timeSeriesConfigSchema,
@@ -133,6 +154,9 @@ export const WIDGET_CONFIG_SCHEMAS = {
   top_n: topNConfigSchema,
   markdown_note: markdownNoteConfigSchema,
   open_action_items: openActionItemsConfigSchema,
+  infra_metric: infraMetricConfigSchema,
+  host_list: hostListConfigSchema,
+  latency_heatmap: latencyHeatmapConfigSchema,
 };
 
 export const widgetLayoutItemSchema = z
@@ -157,6 +181,9 @@ export const widgetLayoutItemSchema = z
       'top_n',
       'markdown_note',
       'open_action_items',
+      'infra_metric',
+      'host_list',
+      'latency_heatmap',
     ]),
     title: z.string().min(1).max(120),
     config: z.record(z.any()).default({}),

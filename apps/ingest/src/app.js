@@ -4,6 +4,7 @@ import { z } from 'zod';
 import {
   createServiceMetrics,
   decodeOtlpLogs,
+  decodeOtlpMetrics,
   decodeOtlpTraces,
   handleMetricsRequest,
   hashToken,
@@ -198,7 +199,8 @@ export function createIngestApp({
 
   async function handleOtlpIngest(req, res, type) {
     try {
-      const requiredScope = type === 'traces' ? 'traces:write' : 'logs:write';
+      const requiredScope =
+        type === 'traces' ? 'traces:write' : type === 'metrics' ? 'metrics:write' : 'logs:write';
       const keyRecord = await authenticateIngestKey(req, res, requiredScope);
       if (!keyRecord) return;
 
@@ -213,7 +215,9 @@ export function createIngestApp({
         items =
           type === 'traces'
             ? decodeOtlpTraces(buf, { isProtobuf, defaultEnv: keyRecord.environment })
-            : decodeOtlpLogs(buf, { isProtobuf, defaultEnv: keyRecord.environment });
+            : type === 'metrics'
+              ? decodeOtlpMetrics(buf, { isProtobuf, defaultEnv: keyRecord.environment })
+              : decodeOtlpLogs(buf, { isProtobuf, defaultEnv: keyRecord.environment });
       } catch (decodeErr) {
         ingestMetrics.ingestRejectionsTotal.inc({ reason: 'validation' });
         return res.status(400).json({
@@ -245,9 +249,14 @@ export function createIngestApp({
         });
       }
 
+      const droppedCardinalityCount = result.droppedCardinalityCount || 0;
+      const partialSuccess =
+        droppedCardinalityCount > 0 ? { rejectedDataPoints: droppedCardinalityCount } : {};
+
       return res.status(200).json({
-        partialSuccess: {},
+        partialSuccess,
         acceptedCount: result.acceptedCount,
+        ...(droppedCardinalityCount > 0 ? { droppedCardinalityCount } : {}),
       });
     } catch (err) {
       if (err.status === 413) {
@@ -267,8 +276,10 @@ export function createIngestApp({
   const rawOtlp = createRawOtlpParser();
   app.post('/v1/traces', rawOtlp, (req, res) => handleOtlpIngest(req, res, 'traces'));
   app.post('/v1/logs', rawOtlp, (req, res) => handleOtlpIngest(req, res, 'logs'));
+  app.post('/v1/metrics', rawOtlp, (req, res) => handleOtlpIngest(req, res, 'metrics'));
   app.post('/otlp/v1/traces', rawOtlp, (req, res) => handleOtlpIngest(req, res, 'traces'));
   app.post('/otlp/v1/logs', rawOtlp, (req, res) => handleOtlpIngest(req, res, 'logs'));
+  app.post('/otlp/v1/metrics', rawOtlp, (req, res) => handleOtlpIngest(req, res, 'metrics'));
 
   // Handle body-parser 413 errors cleanly
   app.use((err, _req, res, next) => {

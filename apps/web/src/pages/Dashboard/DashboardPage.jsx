@@ -28,6 +28,7 @@ import { WidgetErrorBoundary } from './widgets/WidgetErrorBoundary.jsx';
 import { WidgetSettingsDrawer } from './components/WidgetSettingsDrawer.jsx';
 import { ShareDashboardModal } from './components/ShareDashboardModal.jsx';
 import { VersionHistoryDrawer } from './components/VersionHistoryDrawer.jsx';
+import { SafeToDeployWidget } from '../../components/deploy-gate/SafeToDeployWidget.jsx';
 
 const TIME_RANGES = ['1h', '6h', '24h', '7d', '30d', '90d'];
 const REFRESH_OPTIONS = [
@@ -70,16 +71,31 @@ export function DashboardPage() {
 
   const [widgetResults, setWidgetResults] = useState({});
   const [queryLoading, setQueryLoading] = useState(false);
+  const [incidentSummary, setIncidentSummary] = useState({
+    alertsAvoided: 0,
+    openCount: 0,
+    openIncidents: [],
+  });
   const importInputRef = useRef(null);
 
   const { width, containerRef, mounted } = useContainerWidth({ initialWidth: 1200 });
 
   const loadDashboardList = useCallback(async () => {
     try {
-      const [listRes, tplRes] = await Promise.all([
+      const [listRes, tplRes, metricsRes, openRes] = await Promise.all([
         dashboardsApi.list(),
         dashboardsApi.getTemplates(),
+        incidentsApi.getMetrics().catch(() => null),
+        incidentsApi.getAll({ limit: 5 }).catch(() => null),
       ]);
+      if (metricsRes?.data?.metrics || openRes?.data?.incidents) {
+        const active = (openRes?.data?.incidents || []).filter((i) => i.status !== 'RESOLVED');
+        setIncidentSummary({
+          alertsAvoided: metricsRes?.data?.metrics?.alertsAvoided ?? 0,
+          openCount: metricsRes?.data?.metrics?.openCount ?? active.length,
+          openIncidents: active,
+        });
+      }
       const list = listRes.data?.dashboards || [];
       const tpls = tplRes.data?.templates || [];
       setDashboards(list);
@@ -588,6 +604,57 @@ export function DashboardPage() {
               <Maximize2 className="w-3.5 h-3.5" />
             )}
           </button>
+        </div>
+      </div>
+
+      {/* Safe to Deploy? Command Center Widget */}
+      {!isKiosk && <SafeToDeployWidget services={services} />}
+
+      {/* Correlation & Customer Impact Summary Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="p-3 rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/50 dark:bg-emerald-950/20 flex items-center justify-between">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+              Alerts Avoided
+            </p>
+            <p className="text-xl font-bold text-emerald-900 dark:text-emerald-200">
+              {incidentSummary.alertsAvoided}
+            </p>
+          </div>
+          <span className="text-xs text-emerald-700 dark:text-emerald-400">
+            via dependency correlation
+          </span>
+        </div>
+        <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 flex items-center justify-between">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Open Incidents
+            </p>
+            <p className="text-xl font-bold text-slate-900 dark:text-slate-100">
+              {incidentSummary.openCount}
+            </p>
+          </div>
+          <span className="text-xs text-slate-500">active outages</span>
+        </div>
+        <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 flex items-center justify-between">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Impacted Customers (Active)
+            </p>
+            <p className="text-xl font-bold text-rose-600 dark:text-rose-400">
+              {incidentSummary.openIncidents.reduce(
+                (sum, inc) => sum + (inc.affectedCustomerCount ?? 0),
+                0
+              )}
+            </p>
+          </div>
+          <span className="text-xs text-slate-500">
+            max score{' '}
+            {incidentSummary.openIncidents.reduce(
+              (max, inc) => Math.max(max, inc.impactScore ?? 0),
+              0
+            )}
+          </span>
         </div>
       </div>
 

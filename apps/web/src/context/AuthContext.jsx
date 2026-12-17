@@ -76,11 +76,12 @@ export function AuthProvider({ children }) {
       setUser(res.user);
       localStorage.setItem('apiwatch_user', JSON.stringify(res.user));
     }
-    if (res.organizations) {
-      setOrganizations(res.organizations);
-      if (res.organizations[0]) {
-        localStorage.setItem('apiwatch_active_org_id', res.organizations[0].id);
-      }
+    const orgs =
+      res.organizations ||
+      (res.organization ? [{ ...res.organization, role: res.organization.role || 'OWNER' }] : []);
+    if (orgs.length > 0) {
+      setOrganizations(orgs);
+      localStorage.setItem('apiwatch_active_org_id', orgs[0].id);
     }
     return res;
   };

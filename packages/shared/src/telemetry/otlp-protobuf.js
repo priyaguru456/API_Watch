@@ -51,7 +51,7 @@ function severityNumberToLevel(num, text) {
   return 'INFO';
 }
 
-function bytesToHex(val) {
+export function bytesToHex(val) {
   if (!val) return null;
   if (typeof val === 'string') {
     // Could be hex or base64 in OTLP/JSON
@@ -71,7 +71,7 @@ function bytesToHex(val) {
   return null;
 }
 
-function nanoToDate(nano) {
+export function nanoToDate(nano) {
   if (nano === undefined || nano === null || nano === 0 || nano === '0') {
     return new Date();
   }
@@ -101,7 +101,7 @@ function unwrapAnyValue(anyVal) {
   return anyVal;
 }
 
-function kvListToObject(kvList) {
+export function kvListToObject(kvList) {
   const out = {};
   if (!Array.isArray(kvList)) return out;
   for (const kv of kvList) {
@@ -116,7 +116,7 @@ function kvListToObject(kvList) {
 // Low-level Protobuf Wire Reader & Writer (Wire Types 0, 1, 2, 5)
 // ============================================================================
 
-class ProtoReader {
+export class ProtoReader {
   constructor(buf, start = 0, end = buf.length) {
     this.buf = buf;
     this.pos = start;
@@ -143,6 +143,12 @@ class ProtoReader {
   readFixed64Big() {
     if (this.pos + 8 > this.end) throw new Error('Truncated protobuf fixed64');
     const val = this.buf.readBigUInt64LE(this.pos);
+    this.pos += 8;
+    return val;
+  }
+  readSfixed64Big() {
+    if (this.pos + 8 > this.end) throw new Error('Truncated protobuf sfixed64');
+    const val = this.buf.readBigInt64LE(this.pos);
     this.pos += 8;
     return val;
   }
@@ -182,7 +188,7 @@ class ProtoReader {
   }
 }
 
-class ProtoWriter {
+export class ProtoWriter {
   constructor() {
     this.chunks = [];
   }
@@ -279,7 +285,7 @@ function decodeKvList(buf) {
   return obj;
 }
 
-function decodeKeyValue(buf) {
+export function decodeKeyValue(buf) {
   const r = new ProtoReader(buf);
   let key;
   let value = null;
@@ -294,7 +300,7 @@ function decodeKeyValue(buf) {
   return { key, value };
 }
 
-function decodeResource(buf) {
+export function decodeResource(buf) {
   const r = new ProtoReader(buf);
   const attributes = {};
   while (!r.eof()) {
@@ -649,7 +655,7 @@ export function decodeOtlpLogs(payload, { isProtobuf = false, defaultEnv = 'prod
 // Protobuf Encoders (for OTLP tests & synthetic protobuf generation)
 // ============================================================================
 
-function writeKeyValue(w, fieldNum, key, val) {
+export function writeKeyValue(w, fieldNum, key, val) {
   w.writeSubmessage(fieldNum, (kv) => {
     kv.writeString(1, key);
     kv.writeSubmessage(2, (av) => {

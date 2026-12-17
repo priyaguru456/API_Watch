@@ -1,0 +1,23 @@
+services:
+  apiwatch-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: apiwatch-agent
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 96m
+    cpus: '0.15'
+    environment:
+      APIWATCH_ENDPOINT: ${APIWATCH_ENDPOINT:-http://host.docker.internal:5001}
+      APIWATCH_INGEST_KEY: ${APIWATCH_INGEST_KEY:?Set APIWATCH_INGEST_KEY with metrics:write scope}
+      APIWATCH_HOST: ${APIWATCH_HOST:-docker-host}
+      APIWATCH_ENV: ${APIWATCH_ENV:-prod}
+      APIWATCH_INTERVAL_MS: ${APIWATCH_INTERVAL_MS:-10000}
+      HOST_PROC_PREFIX: /host/proc
+      DOCKER_SOCKET_PATH: /var/run/docker.sock
+    volumes:
+      - /proc:/host/proc:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro

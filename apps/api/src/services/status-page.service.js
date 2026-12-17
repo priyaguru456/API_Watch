@@ -424,6 +424,7 @@ export async function getPublicStatusPagePayload({
   const resolvedAnnouncements = [];
 
   for (const ann of rawAnnouncements) {
+    if (ann.status === 'DRAFT') continue;
     const isResolved = ann.status === 'RESOLVED' || ann.status === 'COMPLETED';
 
     const formattedUpdates = (ann.updates || [])

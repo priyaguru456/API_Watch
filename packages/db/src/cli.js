@@ -60,6 +60,12 @@ function runPrisma(args, { useMigratorUrl = false } = {}) {
   if (useMigratorUrl && process.env.MIGRATOR_DATABASE_URL) {
     env.DATABASE_URL = process.env.MIGRATOR_DATABASE_URL;
   }
+  if (!env.DIRECT_URL) {
+    env.DIRECT_URL =
+      (useMigratorUrl && process.env.MIGRATOR_DATABASE_URL) ||
+      env.DATABASE_URL ||
+      'postgresql://localhost:5432/apiwatch';
+  }
   execFileSync(process.execPath, [prismaEntry, ...args], {
     stdio: 'inherit',
     cwd: monorepoRoot,

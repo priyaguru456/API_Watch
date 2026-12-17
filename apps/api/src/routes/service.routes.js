@@ -336,6 +336,10 @@ export function createServiceRouter({
           criticality: data.criticality,
           environment: data.environment,
           regions: data.regions,
+          failureThreshold: data.failureThreshold,
+          successThreshold: data.successThreshold,
+          quorumCount: data.quorumCount,
+          assertions: data.assertions,
           status: 'ACTIVE',
         },
       });

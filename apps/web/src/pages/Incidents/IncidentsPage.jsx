@@ -26,12 +26,14 @@ import { EmptyState } from '../../components/ui/EmptyState.jsx';
 import { ErrorState } from '../../components/ui/ErrorState.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
+import { useOrg } from '../../context/OrgContext.jsx';
 import { useIncidents, useIncidentMetrics } from '../../hooks/useIncidents.js';
 import { incidentsApi } from '../../services/incidents.api.js';
 import { ROUTES } from '../../constants/routes.js';
 
 export function IncidentsPage() {
   const toast = useToast();
+  const { canMutate } = useOrg();
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [severityFilter, setSeverityFilter] = useState('ALL');
   const [search, setSearch] = useState('');
@@ -312,7 +314,7 @@ export function IncidentsPage() {
 
                       <td className="p-3 text-right">
                         <div className="inline-flex items-center space-x-1.5">
-                          {!isResolved && !isAcknowledged && (
+                          {canMutate && !isResolved && !isAcknowledged && (
                             <Button
                               variant="outline"
                               size="sm"
@@ -324,7 +326,7 @@ export function IncidentsPage() {
                             </Button>
                           )}
 
-                          {!isResolved && (
+                          {canMutate && !isResolved && (
                             <Button
                               variant="outline"
                               size="sm"

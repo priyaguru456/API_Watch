@@ -1,6 +1,6 @@
 -- APIWatch - PostgreSQL Row-Level Security (RLS) & Database Roles
 -- GENERATED FILE: Do not edit manually. Run `npm run db:rls:generate` to regenerate.
--- Covers all 108 tenant-scoped models with an organizationId column.
+-- Covers all 114 tenant-scoped models with an organizationId column.
 
 -- ============================================================================
 -- 1. Database Roles (apiwatch_migrator, apiwatch_app, apiwatch_readonly)
@@ -89,7 +89,7 @@ GRANT EXECUTE ON FUNCTION current_tenant_org_id() TO apiwatch_app;
 GRANT EXECUTE ON FUNCTION current_tenant_org_id() TO apiwatch_readonly;
 
 -- ============================================================================
--- 3. Enable & Force RLS on All 108 Tenant Tables
+-- 3. Enable & Force RLS on All 114 Tenant Tables
 -- ============================================================================
 
 -- CustomRole (custom_roles)
@@ -560,6 +560,42 @@ CREATE POLICY tenant_isolation_policy ON "spans"
   USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())
   WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());
 
+-- MetricPoint (metrics)
+ALTER TABLE "metrics" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "metrics" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "metrics";
+CREATE POLICY tenant_isolation_policy ON "metrics"
+  FOR ALL
+  USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());
+
+-- MetricRollup (metric_rollups)
+ALTER TABLE "metric_rollups" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "metric_rollups" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "metric_rollups";
+CREATE POLICY tenant_isolation_policy ON "metric_rollups"
+  FOR ALL
+  USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());
+
+-- Host (hosts)
+ALTER TABLE "hosts" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "hosts" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "hosts";
+CREATE POLICY tenant_isolation_policy ON "hosts"
+  FOR ALL
+  USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());
+
+-- HostServiceMapping (host_service_mappings)
+ALTER TABLE "host_service_mappings" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "host_service_mappings" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "host_service_mappings";
+CREATE POLICY tenant_isolation_policy ON "host_service_mappings"
+  FOR ALL
+  USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());
+
 -- SavedTelemetrySearch (saved_telemetry_searches)
 ALTER TABLE "saved_telemetry_searches" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "saved_telemetry_searches" FORCE ROW LEVEL SECURITY;
@@ -772,6 +808,24 @@ ALTER TABLE "notification_mute_rules" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "notification_mute_rules" FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS tenant_isolation_policy ON "notification_mute_rules";
 CREATE POLICY tenant_isolation_policy ON "notification_mute_rules"
+  FOR ALL
+  USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());
+
+-- PushSubscription (push_subscriptions)
+ALTER TABLE "push_subscriptions" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "push_subscriptions" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "push_subscriptions";
+CREATE POLICY tenant_isolation_policy ON "push_subscriptions"
+  FOR ALL
+  USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())
+  WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());
+
+-- PushPreference (push_preferences)
+ALTER TABLE "push_preferences" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "push_preferences" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation_policy ON "push_preferences";
+CREATE POLICY tenant_isolation_policy ON "push_preferences"
   FOR ALL
   USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())
   WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());

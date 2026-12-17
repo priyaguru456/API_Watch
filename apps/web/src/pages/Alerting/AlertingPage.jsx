@@ -71,7 +71,12 @@ export function AlertingPage() {
 
   // Form states for creating Rule
   const [ruleName, setRuleName] = useState('');
-  const [selectedSeverities, setSelectedSeverities] = useState(['SEV1', 'SEV2']);
+  const [selectedSeverities, setSelectedSeverities] = useState([
+    'CRITICAL',
+    'HIGH',
+    'SEV1',
+    'SEV2',
+  ]);
 
   const handleCreateChannel = async (e) => {
     e.preventDefault();
@@ -101,6 +106,7 @@ export function AlertingPage() {
         name: ruleName.trim(),
         severities: selectedSeverities,
         environments: ['prod'],
+        channelIds: channels.map((c) => c.id),
         isEnabled: true,
       });
       setIsRuleModalOpen(false);

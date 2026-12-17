@@ -1,0 +1,14 @@
+{
+  "name": "@apiwatch/agent",
+  "version": "1.0.0",
+  "description": "Lightweight OTLP infrastructure and Docker container metrics agent for APIWatch",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "apiwatch-agent": "./src/index.js"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "vitest run"
+  }
+}

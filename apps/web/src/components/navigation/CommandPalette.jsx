@@ -45,6 +45,12 @@ const NAV_PAGES = [
   { id: 'nav-logs', title: 'Go to Logs Explorer', path: ROUTES.LOGS, icon: Activity },
   { id: 'nav-traces', title: 'Go to Traces', path: ROUTES.TRACES, icon: Activity },
   {
+    id: 'nav-infrastructure',
+    title: 'Go to Infrastructure',
+    path: ROUTES.INFRASTRUCTURE,
+    icon: Server,
+  },
+  {
     id: 'nav-settings',
     title: 'Go to Settings & Preferences',
     path: ROUTES.SETTINGS,

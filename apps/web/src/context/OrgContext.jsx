@@ -20,8 +20,8 @@ export function OrgProvider({ children, initialOrgs = [] }) {
     }
   }, [initialOrgs]);
 
-  const switchOrg = (orgId) => {
-    const target = organizations.find((o) => o.id === orgId);
+  const switchOrg = (orgId, orgOverride = null) => {
+    const target = orgOverride || organizations.find((o) => o.id === orgId);
     if (target) {
       setCurrentOrg(target);
       localStorage.setItem('apiwatch_active_org_id', target.id);
@@ -35,10 +35,13 @@ export function OrgProvider({ children, initialOrgs = [] }) {
     if (res.success && res.organization) {
       const newOrg = { ...res.organization, role: 'OWNER' };
       setOrganizations((prev) => [...prev, newOrg]);
-      switchOrg(newOrg.id);
+      switchOrg(newOrg.id, newOrg);
       return newOrg;
     }
   };
+
+  const isViewer = currentOrg?.role === 'VIEWER';
+  const canMutate = Boolean(currentOrg && currentOrg.role !== 'VIEWER');
 
   return (
     <OrgContext.Provider
@@ -46,6 +49,8 @@ export function OrgProvider({ children, initialOrgs = [] }) {
         organizations,
         currentOrg,
         activeOrgId: currentOrg?.id || null,
+        isViewer,
+        canMutate,
         switchOrg,
         createOrg,
         setOrganizations,

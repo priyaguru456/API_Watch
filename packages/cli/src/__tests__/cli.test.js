@@ -225,4 +225,55 @@ describe('packages/cli (apiwatch)', () => {
     expect(depCode).toBe(0);
     expect(JSON.parse(ioDep.getOut()).version).toBe('v1.2.3');
   });
+
+  it('gate exits 0 for ALLOW, 10 for WARN, 20 for BLOCK, and supports --json', async () => {
+    const mockGate = (decision, reasons = []) =>
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        headers: { get: () => 'application/json' },
+        json: async () => ({
+          data: {
+            service: { id: 'svc-1', name: 'payments-api' },
+            environment: 'prod',
+            decision,
+            reasons,
+            proof: { signature: 'abc123', expiresAt: '2026-12-15T00:00:00.000Z' },
+          },
+        }),
+      }));
+
+    const baseEnv = { APIWATCH_API_KEY: 'aw_test', APIWATCH_URL: 'http://localhost:3001/v1' };
+
+    const ioAllow = createMemoryStreams();
+    const allowCode = await runCli(['gate', 'payments-api', '--env', 'prod', '--no-color'], {
+      ...ioAllow,
+      env: baseEnv,
+      fetchFn: mockGate('ALLOW'),
+    });
+    expect(allowCode).toBe(0);
+    expect(ioAllow.getOut()).toContain('ALLOW');
+
+    const ioWarn = createMemoryStreams();
+    const warnCode = await runCli(['gate', 'payments-api', '--env', 'prod', '--no-color'], {
+      ...ioWarn,
+      env: baseEnv,
+      fetchFn: mockGate('WARN', [
+        { code: 'MAINTENANCE_WINDOW', action: 'WARN', message: 'Planned maintenance' },
+      ]),
+    });
+    expect(warnCode).toBe(10);
+    expect(ioWarn.getOut()).toContain('MAINTENANCE_WINDOW');
+
+    const ioBlock = createMemoryStreams();
+    const blockCode = await runCli(['gate', 'payments-api', '--env', 'prod', '--json'], {
+      ...ioBlock,
+      env: baseEnv,
+      fetchFn: mockGate('BLOCK', [
+        { code: 'LOW_ERROR_BUDGET', action: 'BLOCK', message: 'Budget exhausted' },
+      ]),
+    });
+    expect(blockCode).toBe(20);
+    expect(JSON.parse(ioBlock.getOut()).decision).toBe('BLOCK');
+  });
 });

@@ -1,7 +1,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildOpenApiSpec } from '../apps/api/src/v1/openapi.js';
+import { createApp } from '../apps/api/src/app.js';
+import { buildFullOpenApiSpec } from '../apps/api/src/openapi/spec.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -43,7 +44,8 @@ function schemaToTsType(schema) {
 }
 
 async function main() {
-  const spec = buildOpenApiSpec('/v1');
+  const app = createApp();
+  const spec = buildFullOpenApiSpec(app);
   await fs.mkdir(srcDir, { recursive: true });
 
   // 1. Write openapi.json snapshot inside packages/client

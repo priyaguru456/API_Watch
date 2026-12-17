@@ -234,10 +234,35 @@ export async function getDependencyGraph({
     };
   });
 
+  let hostMappings = [];
+  let hosts = [];
+  if (db.hostServiceMapping?.findMany) {
+    hostMappings = await db.hostServiceMapping.findMany({ where: { organizationId } });
+  }
+  if (db.host?.findMany) {
+    hosts = await db.host.findMany({ where: { organizationId } });
+  }
+
   return {
     at: at ? new Date(at).toISOString() : null,
     nodes,
     edges: dependencies,
+    hostNodes: hosts.map((h) => ({
+      id: h.id,
+      hostname: h.hostname,
+      environment: h.environment,
+      os: h.os,
+      arch: h.arch,
+      lastSeenAt: h.lastSeenAt,
+    })),
+    hostEdges: hostMappings.map((m) => ({
+      id: m.id,
+      hostId: m.hostId,
+      hostname: m.hostname,
+      serviceId: m.serviceId,
+      source: m.source,
+      confidence: m.confidence,
+    })),
     groups,
     analysis: {
       hasCycles: analysis.hasCycles,

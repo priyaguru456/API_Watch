@@ -274,6 +274,20 @@ export async function assembleIncidentEvidence({
     { maxTokens }
   );
 
+  // Attach correlation explainability & customer impact summary
+  evidencePack.correlationDecisions = Array.isArray(incident.correlationDecisions)
+    ? incident.correlationDecisions
+    : [];
+  evidencePack.suppressedAlertCount = incident.suppressedAlertCount ?? 0;
+  evidencePack.impactScore = incident.impactScore ?? 0;
+  evidencePack.affectedCustomerCount = incident.affectedCustomerCount ?? 0;
+  evidencePack.affectedCustomers = Array.isArray(incident.affectedCustomers)
+    ? incident.affectedCustomers
+    : [];
+  evidencePack.impactedServices = Array.isArray(incident.impactedServices)
+    ? incident.impactedServices
+    : [];
+
   return {
     incident,
     evidencePack,

@@ -42,6 +42,7 @@ import {
 } from '../services/report.service.js';
 import { getStartDateForRange } from '../routes/analytics.routes.js';
 import { createSyncSchemaRouter, createSyncRouter } from './sync.routes.js';
+import { evaluateDeployGate, verifyGateProof } from '../services/deploy-gate.service.js';
 
 const createServiceBodySchema = z.object({
   name: z.string().min(1).max(120),
@@ -388,6 +389,23 @@ export function createV1Router(options = {}) {
   router.post('/deployments', requireScope('deployments:write'), async (req, res, next) => {
     try {
       const parsed = createDeploymentBodySchema.parse(req.body);
+      let verifiedGateProof = null;
+      const rawGateProof = req.body?.gateProof || null;
+      const gateDecisionId = req.body?.gateDecisionId || rawGateProof?.payload?.decisionId || null;
+
+      if (rawGateProof) {
+        const verification = verifyGateProof(rawGateProof);
+        if (!verification.valid && !verification.expired) {
+          throw new BadRequestError(`Invalid deploy gate proof: ${verification.reason}`);
+        }
+        verifiedGateProof = {
+          ...rawGateProof,
+          verified: verification.valid,
+          expiredAtAttachment: verification.expired,
+          attachedAt: new Date().toISOString(),
+        };
+      }
+
       const deployment = await db.deployment.create({
         data: {
           organizationId: req.organizationId,
@@ -397,9 +415,23 @@ export function createV1Router(options = {}) {
           commitSha: parsed.commitSha || null,
           actor: parsed.actor || req.user?.email || 'api-key',
           status: parsed.status,
+          gateProof: verifiedGateProof,
           deployedAt: new Date(),
         },
       });
+
+      if (gateDecisionId && db.deployGateDecision) {
+        const linkedDecision = await db.deployGateDecision.findUnique({
+          where: { id: String(gateDecisionId) },
+        });
+        if (linkedDecision && linkedDecision.organizationId === req.organizationId) {
+          await db.deployGateDecision.update({
+            where: { id: linkedDecision.id },
+            data: { deploymentId: deployment.id },
+          });
+        }
+      }
+
       dispatchWebhookEvent({
         db,
         organizationId: req.organizationId,
@@ -408,6 +440,40 @@ export function createV1Router(options = {}) {
         fetchFn,
       }).catch(() => {});
       res.status(201).json({ data: deployment });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // ==========================================
+  // DEPLOY GATE
+  // ==========================================
+  router.get('/deploy-gate', requireScope('gate:read'), async (req, res, next) => {
+    try {
+      const serviceIdentifier = String(req.query.service || req.query.serviceId || '').trim();
+      if (!serviceIdentifier) {
+        throw new BadRequestError('Query parameter `service` is required');
+      }
+      const environment = String(req.query.environment || req.query.env || 'prod')
+        .trim()
+        .toLowerCase();
+      if (!['prod', 'staging', 'dev', 'test', 'preview'].includes(environment)) {
+        throw new BadRequestError(
+          'Invalid `environment` parameter. Expected one of: prod, staging, dev, test, preview'
+        );
+      }
+
+      const result = await evaluateDeployGate(db, {
+        organizationId: req.organizationId,
+        serviceIdentifier,
+        environment,
+        actorType: req.apiKey ? 'API' : 'USER',
+        actorId: req.user?.id || null,
+        ipAddress: req.ip,
+        userAgent: req.get('user-agent') || null,
+      });
+
+      res.json({ data: result });
     } catch (err) {
       next(err);
     }

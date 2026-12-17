@@ -24,6 +24,8 @@ export const V1_SCOPES = [
   'sync:write',
   'secrets:read',
   'secrets:write',
+  'gate:read',
+  'gate:write',
 ];
 
 /**

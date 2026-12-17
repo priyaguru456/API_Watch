@@ -641,15 +641,17 @@ export function createStatusPageRouter({ db = prisma, resolveTxt = null } = {}) 
 
         invalidateStatusPageCache(page.slug, page.customDomain);
 
-        // Asynchronously dispatch notifications to subscribers
-        dispatchSubscriberNotifications({
-          db,
-          statusPageId: page.id,
-          announcement,
-          update: initialUpdate,
-        }).catch((err) => {
-          logger.error({ err }, 'Failed to dispatch subscriber notifications');
-        });
+        // Asynchronously dispatch notifications to subscribers (never for DRAFTs)
+        if (announcement.status !== 'DRAFT') {
+          dispatchSubscriberNotifications({
+            db,
+            statusPageId: page.id,
+            announcement,
+            update: initialUpdate,
+          }).catch((err) => {
+            logger.error({ err }, 'Failed to dispatch subscriber notifications');
+          });
+        }
 
         res.status(201).json({
           success: true,

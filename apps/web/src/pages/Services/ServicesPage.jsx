@@ -28,12 +28,14 @@ import { EmptyState } from '../../components/ui/EmptyState.jsx';
 import { ErrorState } from '../../components/ui/ErrorState.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
+import { useOrg } from '../../context/OrgContext.jsx';
 import { useServices } from '../../hooks/useServices.js';
 import { servicesApi } from '../../services/services.api.js';
 import { ServiceFormModal } from './components/ServiceFormModal.jsx';
 
 export function ServicesPage() {
   const toast = useToast();
+  const { canMutate } = useOrg();
   const { data: servicesData, isLoading, error, refetch } = useServices();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -151,16 +153,18 @@ export function ServicesPage() {
           <Button variant="outline" size="sm" onClick={() => refetch()}>
             <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Refresh
           </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => {
-              setEditingService(null);
-              setIsFormOpen(true);
-            }}
-          >
-            <Plus className="w-3.5 h-3.5 mr-1.5" /> Add Service
-          </Button>
+          {canMutate && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                setEditingService(null);
+                setIsFormOpen(true);
+              }}
+            >
+              <Plus className="w-3.5 h-3.5 mr-1.5" /> Add Service
+            </Button>
+          )}
         </div>
       </div>
 
@@ -413,21 +417,23 @@ export function ServicesPage() {
                       <td className="p-3 text-right">
                         <div className="inline-flex items-center space-x-1">
                           {/* Live Outage Flip Simulator */}
-                          <button
-                            onClick={() => handleSimulateFlip(service.id, service.status)}
-                            className={`p-1 rounded text-xs transition-colors ${
-                              isDown
-                                ? 'text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
-                                : 'text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40'
-                            }`}
-                            title={
-                              isDown
-                                ? 'Simulate recovery to OPERATIONAL'
-                                : 'Simulate flipping service to DOWN'
-                            }
-                          >
-                            <Zap className="w-3.5 h-3.5" />
-                          </button>
+                          {canMutate && (
+                            <button
+                              onClick={() => handleSimulateFlip(service.id, service.status)}
+                              className={`p-1 rounded text-xs transition-colors ${
+                                isDown
+                                  ? 'text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
+                                  : 'text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40'
+                              }`}
+                              title={
+                                isDown
+                                  ? 'Simulate recovery to OPERATIONAL'
+                                  : 'Simulate flipping service to DOWN'
+                              }
+                            >
+                              <Zap className="w-3.5 h-3.5" />
+                            </button>
+                          )}
 
                           <Link
                             to={`/services/${service.id}`}
@@ -437,18 +443,20 @@ export function ServicesPage() {
                             <Activity className="w-3.5 h-3.5" />
                           </Link>
 
-                          <button
-                            onClick={() => handleDelete(service.id)}
-                            disabled={service.managedBy === 'CODE'}
-                            className="p-1 rounded text-slate-400 hover:text-red-600 disabled:opacity-40 disabled:cursor-not-allowed"
-                            title={
-                              service.managedBy === 'CODE'
-                                ? 'Managed by Code (read-only in UI)'
-                                : 'Delete service'
-                            }
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          {canMutate && (
+                            <button
+                              onClick={() => handleDelete(service.id)}
+                              disabled={service.managedBy === 'CODE'}
+                              className="p-1 rounded text-slate-400 hover:text-red-600 disabled:opacity-40 disabled:cursor-not-allowed"
+                              title={
+                                service.managedBy === 'CODE'
+                                  ? 'Managed by Code (read-only in UI)'
+                                  : 'Delete service'
+                              }
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

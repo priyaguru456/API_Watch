@@ -8,6 +8,9 @@ import {
   AlertTriangle,
   Info,
   Clock,
+  Shield,
+  CheckCircle2,
+  XCircle,
 } from 'lucide-react';
 import { Badge } from '../../components/ui/Badge.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
@@ -46,6 +49,8 @@ export function DeploymentDetailsPage() {
   const deployment = data?.deployment;
   const comparison = data?.comparison;
   const linkedIncidents = data?.linkedIncidents || [];
+  const gateDecisions = data?.gateDecisions || deployment?.gateDecisions || [];
+  const gateOverrides = data?.gateOverrides || [];
 
   if (!deployment) {
     return (
@@ -224,6 +229,94 @@ export function DeploymentDetailsPage() {
             </div>
           ))}
         </div>
+      </div>
+
+      {/* Deploy Gate Audit & Signed Proof */}
+      <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+          <Shield className="w-4 h-4 text-violet-500" />
+          Deploy Gate Audit & Signed Proof
+        </h2>
+
+        {deployment.gateProof ? (
+          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 text-xs space-y-1">
+            <div className="flex items-center gap-2">
+              <Badge variant={deployment.gateProof.verified ? 'success' : 'warning'}>
+                {deployment.gateProof.verified ? 'HMAC VERIFIED' : 'PROOF EXPIRED AT ATTACH'}
+              </Badge>
+              <span className="font-mono text-slate-500">
+                sig: {String(deployment.gateProof.signature || '').slice(0, 18)}...
+              </span>
+            </div>
+            {deployment.gateProof.payload && (
+              <div className="text-slate-500">
+                Verdict: <strong>{deployment.gateProof.payload.decision}</strong> • Issued:{' '}
+                {new Date(deployment.gateProof.payload.issuedAt).toLocaleString()}
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="text-xs text-slate-500">
+            No signed deploy gate proof attached to this deployment.
+          </p>
+        )}
+
+        {gateDecisions.length > 0 && (
+          <div className="space-y-2">
+            <div className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              Audited Decisions ({gateDecisions.length})
+            </div>
+            {gateDecisions.map((gd) => (
+              <div
+                key={gd.id}
+                className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 text-xs flex items-center justify-between gap-2"
+              >
+                <div className="flex items-center gap-2">
+                  <Badge
+                    variant={
+                      gd.decision === 'ALLOW'
+                        ? 'success'
+                        : gd.decision === 'WARN'
+                          ? 'warning'
+                          : 'danger'
+                    }
+                  >
+                    {gd.decision}
+                  </Badge>
+                  {gd.overridden && <Badge variant="info">OVERRIDDEN</Badge>}
+                  {gd.dryRun && <Badge variant="warning">DRY-RUN</Badge>}
+                  <span className="text-slate-600 dark:text-slate-300">
+                    {Array.isArray(gd.reasons) && gd.reasons.length > 0
+                      ? gd.reasons.map((r) => r.code).join(', ')
+                      : 'All checks passed'}
+                  </span>
+                </div>
+                <span className="text-slate-400">{new Date(gd.createdAt).toLocaleString()}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {gateOverrides.length > 0 && (
+          <div className="space-y-2">
+            <div className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              Service Overrides ({gateOverrides.length})
+            </div>
+            {gateOverrides.map((ovr) => (
+              <div
+                key={ovr.id}
+                className="p-2.5 rounded-lg bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-xs flex items-center justify-between gap-2"
+              >
+                <span>
+                  <strong>{ovr.reason}</strong> — by {ovr.createdByEmail || ovr.createdByRole}
+                </span>
+                <span className="text-slate-500">
+                  exp {new Date(ovr.expiresAt).toLocaleString()}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Linked Incidents */}

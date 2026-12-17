@@ -7,6 +7,7 @@ export const PLAN_RETENTION_LIMITS = {
     checkResultsDays: 7,
     logsDays: 7,
     spansDays: 3,
+    metricsDays: 7,
     notificationsDays: 14,
     auditDays: 30,
   },
@@ -14,6 +15,7 @@ export const PLAN_RETENTION_LIMITS = {
     checkResultsDays: 30,
     logsDays: 30,
     spansDays: 14,
+    metricsDays: 30,
     notificationsDays: 90,
     auditDays: 365,
   },
@@ -21,6 +23,7 @@ export const PLAN_RETENTION_LIMITS = {
     checkResultsDays: 365,
     logsDays: 365,
     spansDays: 90,
+    metricsDays: 90,
     notificationsDays: 365,
     auditDays: 2555,
   },
@@ -68,7 +71,14 @@ export class RetentionService {
     const limits = getPlanRetentionLimits(org.planCode || org.plan);
     const existing = await this.db.retentionPolicy.findUnique({ where: { organizationId } });
 
-    const fields = ['checkResultsDays', 'logsDays', 'spansDays', 'notificationsDays', 'auditDays'];
+    const fields = [
+      'checkResultsDays',
+      'logsDays',
+      'spansDays',
+      'metricsDays',
+      'notificationsDays',
+      'auditDays',
+    ];
 
     const nextPolicy = {};
     for (const field of fields) {

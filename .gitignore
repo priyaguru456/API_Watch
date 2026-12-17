@@ -48,3 +48,6 @@ artifacts/security/
 backups/
 docs/.vitepress/dist/
 docs/.vitepress/cache/
+.stryker-tmp/
+test-results/
+playwright-report/

@@ -24,6 +24,7 @@ import {
   computeBeforeAfterComparison,
   computeDoraMetrics,
 } from '../services/deployment-analytics.service.js';
+import { verifyGateProof } from '../services/deploy-gate.service.js';
 import {
   createRequireAuthMiddleware,
   createResolveOrgMiddleware,
@@ -775,6 +776,23 @@ export function createDeploymentRouter({
         serviceId: resolvedServiceId,
       });
 
+      let verifiedGateProof = null;
+      const rawGateProof = req.body?.gateProof || null;
+      const gateDecisionId = req.body?.gateDecisionId || rawGateProof?.payload?.decisionId || null;
+
+      if (rawGateProof) {
+        const verification = verifyGateProof(rawGateProof);
+        if (!verification.valid && !verification.expired) {
+          throw new BadRequestError(`Invalid deploy gate proof: ${verification.reason}`);
+        }
+        verifiedGateProof = {
+          ...rawGateProof,
+          verified: verification.valid,
+          expiredAtAttachment: verification.expired,
+          attachedAt: new Date().toISOString(),
+        };
+      }
+
       const deployment = await db.deployment.create({
         data: {
           organizationId: req.organizationId,
@@ -798,6 +816,7 @@ export function createDeploymentRouter({
           deliveryId: data.deliveryId || null,
           isRollback: rollbackInfo.isRollback,
           rollbackReason: data.rollbackReason || rollbackInfo.rollbackReason,
+          gateProof: verifiedGateProof,
           metadata: {
             ...(data.metadata || {}),
             mappedServices: mapped,
@@ -806,6 +825,18 @@ export function createDeploymentRouter({
         },
         include: { service: true },
       });
+
+      if (gateDecisionId && db.deployGateDecision) {
+        const linkedDecision = await db.deployGateDecision.findUnique({
+          where: { id: String(gateDecisionId) },
+        });
+        if (linkedDecision && linkedDecision.organizationId === req.organizationId) {
+          await db.deployGateDecision.update({
+            where: { id: linkedDecision.id },
+            data: { deploymentId: deployment.id },
+          });
+        }
+      }
 
       await auditService.log({
         organizationId: req.organizationId,
@@ -844,14 +875,14 @@ export function createDeploymentRouter({
       try {
         const deployment = await db.deployment.findUnique({
           where: { id: req.params.id },
-          include: { service: true },
+          include: { service: true, gateDecisions: true },
         });
 
         if (!deployment || deployment.organizationId !== req.organizationId) {
           throw new NotFoundError('Deployment not found');
         }
 
-        const [links, comparison] = await Promise.all([
+        const [links, comparison, gateDecisions, gateOverrides] = await Promise.all([
           db.incidentLink.findMany({
             where: {
               organizationId: req.organizationId,
@@ -863,6 +894,27 @@ export function createDeploymentRouter({
             windowMinutes: Number(req.query.windowMinutes) || 60,
             warmupMinutes: Number(req.query.warmupMinutes) || 5,
           }),
+          db.deployGateDecision
+            ? db.deployGateDecision.findMany({
+                where: {
+                  organizationId: req.organizationId,
+                  ...(deployment.serviceId ? { serviceId: deployment.serviceId } : {}),
+                  deploymentId: deployment.id,
+                },
+                orderBy: { createdAt: 'desc' },
+              })
+            : Promise.resolve([]),
+          db.deployGateOverride && deployment.serviceId
+            ? db.deployGateOverride.findMany({
+                where: {
+                  organizationId: req.organizationId,
+                  serviceId: deployment.serviceId,
+                  environment: deployment.environment,
+                },
+                orderBy: { createdAt: 'desc' },
+                take: 10,
+              })
+            : Promise.resolve([]),
         ]);
 
         const linkedIncidents = [];
@@ -882,6 +934,8 @@ export function createDeploymentRouter({
           deployment,
           linkedIncidents,
           comparison,
+          gateDecisions,
+          gateOverrides,
         });
       } catch (err) {
         next(err);

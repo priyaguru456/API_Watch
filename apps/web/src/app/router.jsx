@@ -25,7 +25,9 @@ const DependencyMapPage = lazy(() => import('../pages/Dependencies/DependencyMap
 const WorkflowsPage = lazy(() => import('../pages/Workflows/WorkflowsPage.jsx'));
 const WorkflowBuilderPage = lazy(() => import('../pages/Workflows/WorkflowBuilderPage.jsx'));
 const BrowserMonitorsPage = lazy(() => import('../pages/BrowserMonitors/BrowserMonitorsPage.jsx'));
-const BrowserRunViewerPage = lazy(() => import('../pages/BrowserMonitors/BrowserRunViewerPage.jsx'));
+const BrowserRunViewerPage = lazy(
+  () => import('../pages/BrowserMonitors/BrowserRunViewerPage.jsx')
+);
 const AutomationsPage = lazy(() => import('../pages/Automations/AutomationsPage.jsx'));
 const AutomationBuilderPage = lazy(() => import('../pages/Automations/AutomationBuilderPage.jsx'));
 const StudioPage = lazy(() => import('../pages/Studio/StudioPage.jsx'));
@@ -48,6 +50,7 @@ const DeploymentDetailsPage = lazy(() => import('../pages/Deployments/Deployment
 const LogsExplorerPage = lazy(() => import('../pages/Logs/LogsExplorerPage.jsx'));
 const TracesPage = lazy(() => import('../pages/Traces/TracesPage.jsx'));
 const TraceWaterfallPage = lazy(() => import('../pages/Traces/TraceWaterfallPage.jsx'));
+const InfrastructurePage = lazy(() => import('../pages/Infrastructure/InfrastructurePage.jsx'));
 const UsagePage = lazy(() => import('../pages/Usage/UsagePage.jsx'));
 const PlatformAdminPage = lazy(() => import('../pages/Admin/PlatformAdminPage.jsx'));
 
@@ -116,6 +119,8 @@ export const routeConfig = [
       { path: ROUTES.LOGS, element: withSuspense(<LogsExplorerPage />) },
       { path: ROUTES.TRACES, element: withSuspense(<TracesPage />) },
       { path: ROUTES.TRACE_DETAILS, element: withSuspense(<TraceWaterfallPage />) },
+      { path: ROUTES.INFRASTRUCTURE, element: withSuspense(<InfrastructurePage />) },
+      { path: ROUTES.INFRASTRUCTURE_HOST, element: withSuspense(<InfrastructurePage />) },
       { path: ROUTES.USAGE, element: withSuspense(<UsagePage />) },
       { path: ROUTES.PLATFORM_ADMIN, element: withSuspense(<PlatformAdminPage />) },
       { path: ROUTES.SETTINGS, element: <SettingsPage /> },

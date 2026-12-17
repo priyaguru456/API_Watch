@@ -124,6 +124,13 @@ export class RetentionJobRunner {
         cutoff(policy.spansDays),
         'startTime'
       );
+      const metrics = await this._deleteExpiredForClass(
+        'metricPoint',
+        'metrics',
+        organizationId,
+        cutoff(policy.metricsDays ?? defaults.metricsDays ?? 7),
+        'ts'
+      );
       const notifications =
         (await this._deleteExpiredForClass(
           'notification',
@@ -147,8 +154,8 @@ export class RetentionJobRunner {
         'createdAt'
       );
 
-      const deletedCounts = { checkResults, logs, spans, notifications, auditLogs };
-      const totalDeleted = checkResults + logs + spans + notifications + auditLogs;
+      const deletedCounts = { checkResults, logs, spans, metrics, notifications, auditLogs };
+      const totalDeleted = checkResults + logs + spans + metrics + notifications + auditLogs;
       const durationMs = Math.max(1, Date.now() - startedAt.getTime());
 
       const run = await this.db.retentionRun.create({

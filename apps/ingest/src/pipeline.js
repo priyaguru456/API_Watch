@@ -4,12 +4,18 @@ import {
   extractLogTemplate,
   computePatternHash,
   deriveDependencyEdgesFromSpans,
+  scrubAttributes,
+  computeSeriesHash,
 } from '@apiwatch/shared';
 
 export const PLAN_QUOTAS = {
-  free: { eventsPerDay: 100_000, bytesPerDay: 50 * 1024 * 1024 },
-  pro: { eventsPerDay: 5_000_000, bytesPerDay: 2 * 1024 * 1024 * 1024 },
-  enterprise: { eventsPerDay: 100_000_000, bytesPerDay: 50 * 1024 * 1024 * 1024 },
+  free: { eventsPerDay: 100_000, bytesPerDay: 50 * 1024 * 1024, cardinalityLimit: 5_000 },
+  pro: { eventsPerDay: 5_000_000, bytesPerDay: 2 * 1024 * 1024 * 1024, cardinalityLimit: 50_000 },
+  enterprise: {
+    eventsPerDay: 100_000_000,
+    bytesPerDay: 50 * 1024 * 1024 * 1024,
+    cardinalityLimit: 500_000,
+  },
 };
 
 function todayUtc() {
@@ -33,6 +39,7 @@ export class TelemetryPipeline {
     batchSize = 500,
     flushIntervalMs = 250,
     planQuotas = PLAN_QUOTAS,
+    maxCardinalityPerOrg = null,
     onLiveTelemetry = null,
     metrics = null,
   } = {}) {
@@ -43,12 +50,14 @@ export class TelemetryPipeline {
     this.batchSize = batchSize;
     this.flushIntervalMs = flushIntervalMs;
     this.planQuotas = planQuotas;
+    this.maxCardinalityPerOrg = maxCardinalityPerOrg;
     this.onLiveTelemetry = onLiveTelemetry;
     this.metrics = metrics;
 
     // In-memory fallback buffer when Redis is not attached (unit/load tests)
     this.memoryQueue = [];
     this.quotaCache = new Map(); // `${orgId}:${date}` -> { eventsCount, bytesCount }
+    this.cardinalitySets = new Map(); // `${orgId}:${date}` -> Set<seriesHash>
     this.flushing = false;
     this.timer = null;
     this.stats = {
@@ -56,6 +65,7 @@ export class TelemetryPipeline {
       flushedEvents: 0,
       rejectedBackpressure: 0,
       rejectedQuota: 0,
+      droppedCardinality: 0,
     };
   }
 
@@ -168,9 +178,95 @@ export class TelemetryPipeline {
     }
   }
 
+  async getCardinalityLimit(organizationId) {
+    if (typeof this.maxCardinalityPerOrg === 'number' && this.maxCardinalityPerOrg >= 0) {
+      return this.maxCardinalityPerOrg;
+    }
+    const plan = await this.getOrgPlan(organizationId);
+    const limits = this.planQuotas[plan] || this.planQuotas.free;
+    return limits.cardinalityLimit ?? 5_000;
+  }
+
+  /**
+   * Enforces per-org active label-set cardinality limit for metrics.
+   * Drops and counts data points with new seriesHashes once the limit is reached.
+   */
+  async filterMetricsCardinality(organizationId, items) {
+    const limit = await this.getCardinalityLimit(organizationId);
+    const date = todayUtc();
+    const key = `${organizationId}:${date}`;
+
+    if (
+      this.redis &&
+      typeof this.redis.sismember === 'function' &&
+      typeof this.redis.scard === 'function'
+    ) {
+      const redisKey = `cardinality:${key}`;
+      const accepted = [];
+      let dropped = 0;
+      let currentCount = await this.redis.scard(redisKey);
+
+      for (const item of items) {
+        const hash = item.seriesHash || computeSeriesHash(item.metricName, item.attributes);
+        const exists = await this.redis.sismember(redisKey, hash);
+        if (exists) {
+          accepted.push(item);
+        } else if (currentCount < limit) {
+          const added = await this.redis.sadd(redisKey, hash);
+          if (added) currentCount += 1;
+          accepted.push(item);
+        } else {
+          dropped += 1;
+        }
+      }
+
+      if (typeof this.redis.expire === 'function' && accepted.length > 0) {
+        await this.redis.expire(redisKey, 48 * 3600).catch(() => {});
+      }
+
+      if (dropped > 0) {
+        this.stats.droppedCardinality += dropped;
+        this.metrics?.ingestCardinalityDroppedTotal?.inc(
+          { organization_id: organizationId },
+          dropped
+        );
+      }
+      return { accepted, dropped };
+    }
+
+    let set = this.cardinalitySets.get(key);
+    if (!set) {
+      set = new Set();
+      this.cardinalitySets.set(key, set);
+    }
+
+    const accepted = [];
+    let dropped = 0;
+    for (const item of items) {
+      const hash = item.seriesHash || computeSeriesHash(item.metricName, item.attributes);
+      if (set.has(hash)) {
+        accepted.push(item);
+      } else if (set.size < limit) {
+        set.add(hash);
+        accepted.push(item);
+      } else {
+        dropped += 1;
+      }
+    }
+
+    if (dropped > 0) {
+      this.stats.droppedCardinality += dropped;
+      this.metrics?.ingestCardinalityDroppedTotal?.inc(
+        { organization_id: organizationId },
+        dropped
+      );
+    }
+    return { accepted, dropped };
+  }
+
   /**
    * Enqueues validated telemetry items into the Redis stream (or memory buffer).
-   * Enforces backpressure and per-org quotas.
+   * Enforces backpressure, per-org cardinality (metrics), and per-org quotas.
    */
   async ingest({ organizationId, environment, type, items, byteSize }) {
     const queueDepth = await this.getQueueDepth();
@@ -185,7 +281,26 @@ export class TelemetryPipeline {
       };
     }
 
-    const quotaCheck = await this.checkAndIncrementQuota(organizationId, items.length, byteSize);
+    let workingItems = items;
+    let droppedCardinalityCount = 0;
+    if (type === 'metrics') {
+      const cardRes = await this.filterMetricsCardinality(organizationId, items);
+      workingItems = cardRes.accepted;
+      droppedCardinalityCount = cardRes.dropped;
+      if (workingItems.length === 0) {
+        return {
+          status: 'accepted',
+          acceptedCount: 0,
+          droppedCardinalityCount,
+        };
+      }
+    }
+
+    const quotaCheck = await this.checkAndIncrementQuota(
+      organizationId,
+      workingItems.length,
+      byteSize
+    );
     if (!quotaCheck.allowed) {
       this.metrics?.ingestRejectionsTotal.inc({ reason: 'quota' });
       return {
@@ -196,7 +311,7 @@ export class TelemetryPipeline {
     }
 
     const customRules = await this.getCustomScrubbingRules(organizationId);
-    const scrubbed = items.map((item) => {
+    const scrubbed = workingItems.map((item) => {
       if (type === 'logs') {
         const clean = scrubLogRecord(
           { ...item, environment: environment || item.environment },
@@ -207,6 +322,16 @@ export class TelemetryPipeline {
           ...clean,
           organizationId,
           patternHash: computePatternHash(template),
+        };
+      }
+      if (type === 'metrics') {
+        const cleanAttrs = scrubAttributes(item.attributes || {}, { customRules });
+        return {
+          ...item,
+          environment: environment || item.environment || 'prod',
+          attributes: cleanAttrs,
+          organizationId,
+          ts: item.ts instanceof Date ? item.ts.toISOString() : item.ts,
         };
       }
       const clean = scrubSpanRecord(
@@ -255,7 +380,11 @@ export class TelemetryPipeline {
       }
     }
 
-    return { status: 'accepted', acceptedCount: scrubbed.length };
+    return {
+      status: 'accepted',
+      acceptedCount: scrubbed.length,
+      droppedCardinalityCount,
+    };
   }
 
   /**
@@ -267,6 +396,7 @@ export class TelemetryPipeline {
     try {
       const batchLogs = [];
       const batchSpans = [];
+      const batchMetrics = [];
 
       if (this.redis && typeof this.redis.xrange === 'function') {
         const entries = await this.redis.xrange(this.streamKey, '-', '+', 'COUNT', 50);
@@ -279,6 +409,7 @@ export class TelemetryPipeline {
               const parsed = JSON.parse(fields[payloadIdx + 1]);
               if (parsed.type === 'logs') batchLogs.push(...parsed.items);
               else if (parsed.type === 'traces') batchSpans.push(...parsed.items);
+              else if (parsed.type === 'metrics') batchMetrics.push(...parsed.items);
             }
           }
           if (ids.length > 0 && typeof this.redis.xdel === 'function') {
@@ -290,6 +421,7 @@ export class TelemetryPipeline {
         for (const entry of slice) {
           if (entry.type === 'logs') batchLogs.push(entry.item);
           else if (entry.type === 'traces') batchSpans.push(entry.item);
+          else if (entry.type === 'metrics') batchMetrics.push(entry.item);
         }
       }
 
@@ -333,7 +465,31 @@ export class TelemetryPipeline {
         await this.syncDependencyEdgesFromBatch(batchSpans);
       }
 
-      const flushed = batchLogs.length + batchSpans.length;
+      if (batchMetrics.length > 0 && this.db?.metricPoint?.createMany) {
+        await this.db.metricPoint.createMany({
+          data: batchMetrics.map((m) => ({
+            organizationId: m.organizationId,
+            ts: m.ts ? new Date(m.ts) : new Date(),
+            metricName: m.metricName,
+            metricType: m.metricType || 'GAUGE',
+            unit: m.unit || null,
+            host: m.host || null,
+            serviceName: m.serviceName || 'unknown',
+            environment: m.environment || 'prod',
+            value: m.value ?? null,
+            isMonotonic: m.isMonotonic ?? null,
+            temporality: m.temporality || null,
+            histogramData: m.histogramData || null,
+            exemplars: m.exemplars || null,
+            attributes: m.attributes || {},
+            seriesHash: m.seriesHash,
+          })),
+        });
+
+        await this.syncHostsFromBatch(batchMetrics);
+      }
+
+      const flushed = batchLogs.length + batchSpans.length + batchMetrics.length;
       this.stats.flushedEvents += flushed;
       if (batchLogs.length > 0) {
         this.metrics?.ingestEventsTotal.inc(
@@ -347,10 +503,137 @@ export class TelemetryPipeline {
           batchSpans.length
         );
       }
+      if (batchMetrics.length > 0) {
+        this.metrics?.ingestEventsTotal.inc(
+          { signal_type: 'metrics', status: 'flushed' },
+          batchMetrics.length
+        );
+      }
       this.metrics?.ingestQueueDepth.set(await this.getQueueDepth());
-      return { flushed, logs: batchLogs.length, spans: batchSpans.length };
+      return {
+        flushed,
+        logs: batchLogs.length,
+        spans: batchSpans.length,
+        metrics: batchMetrics.length,
+      };
     } finally {
       this.flushing = false;
+    }
+  }
+
+  /**
+   * Registers/updates Host records and HostServiceMapping edges from ingested metrics.
+   */
+  async syncHostsFromBatch(metricPoints) {
+    if (!this.db?.host?.upsert) return;
+    const hostsByKey = new Map();
+    const hostServicePairs = new Map();
+
+    for (const m of metricPoints) {
+      if (!m.host) continue;
+      const key = `${m.organizationId}:${m.host}`;
+      const attrs = m.attributes || {};
+      if (!hostsByKey.has(key)) {
+        hostsByKey.set(key, {
+          organizationId: m.organizationId,
+          hostname: m.host,
+          environment: m.environment || 'prod',
+          os: attrs['os.type'] ? String(attrs['os.type']) : null,
+          arch: attrs['host.arch'] ? String(attrs['host.arch']) : null,
+          cpuCores: attrs['host.cpu.cores'] ? Number(attrs['host.cpu.cores']) : null,
+          memoryBytes: attrs['host.memory.bytes'] ? BigInt(attrs['host.memory.bytes']) : null,
+          agentVersion: attrs['agent.version'] ? String(attrs['agent.version']) : null,
+          lastSeenAt: m.ts ? new Date(m.ts) : new Date(),
+        });
+      }
+      if (m.serviceName && m.serviceName !== 'unknown' && m.serviceName !== 'apiwatch-agent') {
+        hostServicePairs.set(`${key}:${m.serviceName}`, {
+          organizationId: m.organizationId,
+          hostname: m.host,
+          serviceName: m.serviceName,
+          lastSeenAt: m.ts ? new Date(m.ts) : new Date(),
+        });
+      }
+    }
+
+    const hostIdMap = new Map();
+    for (const [key, h] of hostsByKey.entries()) {
+      try {
+        const upserted = await this.db.host.upsert({
+          where: {
+            organizationId_hostname: {
+              organizationId: h.organizationId,
+              hostname: h.hostname,
+            },
+          },
+          create: {
+            organizationId: h.organizationId,
+            hostname: h.hostname,
+            environment: h.environment,
+            os: h.os,
+            arch: h.arch,
+            cpuCores: h.cpuCores,
+            memoryBytes: h.memoryBytes,
+            agentVersion: h.agentVersion,
+            lastSeenAt: h.lastSeenAt,
+          },
+          update: {
+            environment: h.environment,
+            ...(h.os ? { os: h.os } : {}),
+            ...(h.arch ? { arch: h.arch } : {}),
+            ...(h.cpuCores ? { cpuCores: h.cpuCores } : {}),
+            ...(h.memoryBytes ? { memoryBytes: h.memoryBytes } : {}),
+            ...(h.agentVersion ? { agentVersion: h.agentVersion } : {}),
+            lastSeenAt: h.lastSeenAt,
+          },
+        });
+        hostIdMap.set(key, upserted.id);
+      } catch {
+        // ignore mock/race
+      }
+    }
+
+    if (
+      hostServicePairs.size > 0 &&
+      this.db?.service?.findMany &&
+      this.db?.hostServiceMapping?.upsert
+    ) {
+      const orgIds = [...new Set([...hostServicePairs.values()].map((p) => p.organizationId))];
+      for (const orgId of orgIds) {
+        const services = await this.db.service.findMany({ where: { organizationId: orgId } });
+        const svcByName = new Map(services.map((s) => [s.name.toLowerCase(), s]));
+        for (const pair of hostServicePairs.values()) {
+          if (pair.organizationId !== orgId) continue;
+          const svc = svcByName.get(pair.serviceName.toLowerCase());
+          const hostId = hostIdMap.get(`${orgId}:${pair.hostname}`);
+          if (!svc || !hostId) continue;
+          try {
+            await this.db.hostServiceMapping.upsert({
+              where: {
+                organizationId_hostname_serviceId: {
+                  organizationId: orgId,
+                  hostname: pair.hostname,
+                  serviceId: svc.id,
+                },
+              },
+              create: {
+                organizationId: orgId,
+                hostId,
+                hostname: pair.hostname,
+                serviceId: svc.id,
+                source: 'AUTO_TELEMETRY',
+                confidence: 0.9,
+                lastSeenAt: pair.lastSeenAt,
+              },
+              update: {
+                lastSeenAt: pair.lastSeenAt,
+              },
+            });
+          } catch {
+            // ignore mock/race
+          }
+        }
+      }
     }
   }
 

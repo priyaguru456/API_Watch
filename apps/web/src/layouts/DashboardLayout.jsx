@@ -95,6 +95,7 @@ export function DashboardLayout() {
     { label: 'Dependency Map', path: ROUTES.DEPENDENCIES, icon: GitBranch },
     { label: 'Logs Explorer', path: ROUTES.LOGS, icon: Terminal },
     { label: 'Traces', path: ROUTES.TRACES, icon: Activity },
+    { label: 'Infrastructure', path: ROUTES.INFRASTRUCTURE, icon: Server },
     { label: 'Workflows', path: ROUTES.WORKFLOWS, icon: Layers },
     { label: 'Browser Monitors', path: ROUTES.BROWSER_MONITORS, icon: Globe },
     { label: 'Automations', path: ROUTES.AUTOMATIONS, icon: Zap },

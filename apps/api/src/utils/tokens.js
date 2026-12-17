@@ -98,10 +98,14 @@ export function generateCsrfToken() {
  * @param {import('express').Response} res
  * @param {string} refreshToken
  */
+function isProdEnv() {
+  return (process.env.NODE_ENV || env.NODE_ENV) === 'production';
+}
+
 export function setRefreshTokenCookie(res, refreshToken) {
   res.cookie(REFRESH_COOKIE_NAME, refreshToken, {
     httpOnly: true,
-    secure: env.NODE_ENV === 'production',
+    secure: isProdEnv(),
     sameSite: 'lax',
     path: '/',
     maxAge: REFRESH_TOKEN_TTL_MS,
@@ -115,7 +119,7 @@ export function setRefreshTokenCookie(res, refreshToken) {
 export function clearRefreshTokenCookie(res) {
   res.clearCookie(REFRESH_COOKIE_NAME, {
     httpOnly: true,
-    secure: env.NODE_ENV === 'production',
+    secure: isProdEnv(),
     sameSite: 'lax',
     path: '/',
   });
@@ -129,7 +133,7 @@ export function clearRefreshTokenCookie(res) {
 export function setCsrfCookie(res, csrfToken) {
   res.cookie(CSRF_COOKIE_NAME, csrfToken, {
     httpOnly: false,
-    secure: env.NODE_ENV === 'production',
+    secure: isProdEnv(),
     sameSite: 'lax',
     path: '/',
     maxAge: REFRESH_TOKEN_TTL_MS,

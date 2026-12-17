@@ -9,6 +9,7 @@ describe('Environment Loader (@apiwatch/shared/env)', () => {
     REDIS_URL: 'redis://localhost:6380',
     JWT_SECRET: 'super_secret_jwt_key_that_is_at_least_32_chars_long',
     ENCRYPTION_KEY: 'a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8',
+    CORS_ORIGIN: 'https://app.apiwatch.example',
   };
 
   it('successfully parses valid environment variables with defaults', () => {
@@ -90,5 +91,44 @@ describe('Environment Loader (@apiwatch/shared/env)', () => {
       REDIS_URL: baseValidEnv.REDIS_URL,
     });
     expect(devEnv.NODE_ENV).toBe('development');
+  });
+
+  it('refuses development CORS_ORIGIN and default DB credentials in production', () => {
+    expect(() =>
+      loadEnv({
+        ...baseValidEnv,
+        NODE_ENV: 'production',
+        CORS_ORIGIN: 'http://localhost:5173',
+      })
+    ).toThrow(/CORS_ORIGIN must not use the development default in production/);
+
+    expect(() =>
+      loadEnv({
+        ...baseValidEnv,
+        NODE_ENV: 'production',
+        DATABASE_URL: 'postgresql://postgres:postgrespassword@postgres:5432/apiwatch',
+      })
+    ).toThrow(/DATABASE_URL must not use development default credentials in production/);
+  });
+
+  it('supports *_FILE secret resolution for Docker secrets', async () => {
+    const fs = await import('node:fs');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'apiwatch-env-test-'));
+    const jwtPath = path.join(tmpDir, 'jwt_secret');
+    fs.writeFileSync(jwtPath, 'file_backed_super_secret_jwt_key_32chars_min\n');
+
+    try {
+      const parsed = loadEnv({
+        ...baseValidEnv,
+        NODE_ENV: 'production',
+        JWT_SECRET: '',
+        JWT_SECRET_FILE: jwtPath,
+      });
+      expect(parsed.JWT_SECRET).toBe('file_backed_super_secret_jwt_key_32chars_min');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

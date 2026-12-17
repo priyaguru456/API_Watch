@@ -35,6 +35,8 @@ export const ROUTES = {
   LOGS: '/logs',
   TRACES: '/traces',
   TRACE_DETAILS: '/traces/:traceId',
+  INFRASTRUCTURE: '/infrastructure',
+  INFRASTRUCTURE_HOST: '/infrastructure/:hostname',
   DEPLOYMENTS: '/deployments',
   DEPLOYMENT_DETAILS: '/deployments/:deploymentId',
   USAGE: '/usage',

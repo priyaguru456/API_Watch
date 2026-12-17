@@ -195,6 +195,7 @@ export async function runCli(argv, io = {}) {
           '  export [-o file]                        Export live config as YAML',
           '  run-once [file]                         Execute service checks locally',
           '  deploy-marker --service <k> --version <v>  Record a deployment event',
+          '  gate <service> [--env prod]             Check deploy gate (0=ALLOW, 10=WARN, 20=BLOCK)',
           '',
           'Global Options:',
           '  --json          Output structured JSON',
@@ -485,6 +486,58 @@ export async function runCli(argv, io = {}) {
         writeOut(c.green(`Deployment marker recorded: ${version} (${environment})`));
       }
       return 0;
+    }
+
+    if (command === 'gate') {
+      const service = args[0] || flags.service || flags.s;
+      const environment = flags.env || flags.e || flags.environment || 'prod';
+
+      if (!service || typeof service !== 'string') {
+        writeErr('Missing <service> argument (e.g. `apiwatch gate payments-api --env prod`)');
+        return 1;
+      }
+
+      const cliConfig = loadCliConfig(env);
+      const query = `service=${encodeURIComponent(service)}&environment=${encodeURIComponent(environment)}`;
+      const res = await apiRequest(fetchFn, cliConfig, `/deploy-gate?${query}`);
+      const verdict = res.data || res;
+      const decision = String(verdict.decision || 'BLOCK').toUpperCase();
+
+      if (jsonMode) {
+        writeOut(JSON.stringify(verdict, null, 2));
+      } else {
+        const badge =
+          decision === 'ALLOW'
+            ? c.green('ALLOW')
+            : decision === 'WARN'
+              ? c.yellow('WARN')
+              : c.red('BLOCK');
+        const flagsNote = [
+          verdict.dryRun ? 'dry-run' : null,
+          verdict.overridden ? 'overridden' : null,
+        ]
+          .filter(Boolean)
+          .join(', ');
+        writeOut(
+          `Deploy Gate [${badge}] for ${verdict.service?.name || service} (${verdict.environment || environment})${flagsNote ? ` (${flagsNote})` : ''}`
+        );
+        if (Array.isArray(verdict.reasons) && verdict.reasons.length > 0) {
+          for (const r of verdict.reasons) {
+            writeOut(`  - [${r.action}] ${r.code}: ${r.message}`);
+          }
+        } else {
+          writeOut('  - All reliability checks passed.');
+        }
+        if (verdict.proof?.signature) {
+          writeOut(
+            `  Proof: ${verdict.proof.signature.slice(0, 16)}... (expires ${verdict.proof.expiresAt})`
+          );
+        }
+      }
+
+      if (decision === 'ALLOW') return 0;
+      if (decision === 'WARN') return 10;
+      return 20;
     }
 
     writeErr(`Unknown command: ${command}`);

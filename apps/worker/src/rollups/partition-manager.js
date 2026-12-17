@@ -60,7 +60,7 @@ export class PartitionManager {
     try {
       if (
         typeof this.db?.$queryRawUnsafe === 'function' &&
-        ['check_results', 'logs', 'spans'].includes(this.tableName)
+        ['check_results', 'logs', 'spans', 'metrics'].includes(this.tableName)
       ) {
         await this.db.$queryRawUnsafe(
           'SELECT create_monthly_partition($1::text, $2::timestamptz)',

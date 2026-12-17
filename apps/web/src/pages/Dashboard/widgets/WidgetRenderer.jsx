@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { infrastructureApi } from '../../../services/infrastructure.api.js';
+import LatencyHeatmap from '../../../components/charts/LatencyHeatmap.jsx';
 import { AlertTriangle, CheckCircle2, ExternalLink, GitCommit, Server } from 'lucide-react';
 import {
   Area,
@@ -67,6 +69,142 @@ function renderSimpleMarkdown(text = '') {
       </p>
     );
   });
+}
+
+function InfraMetricWidget({ config }) {
+  const [series, setSeries] = useState([]);
+  const [resolution, setResolution] = useState('auto');
+  useEffect(() => {
+    let active = true;
+    infrastructureApi
+      .queryMetrics({
+        metricName: config?.metricName || 'system.cpu.utilization',
+        ...(config?.host ? { host: config.host } : {}),
+        resolution: config?.resolution || 'auto',
+      })
+      .then((res) => {
+        if (!active) return;
+        setResolution(res.data?.resolution || '1m');
+        setSeries(
+          (res.data?.points || []).map((pt) => ({
+            ts: new Date(pt.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            value: pt.avg !== null && pt.avg !== undefined ? Number(pt.avg.toFixed(2)) : 0,
+          }))
+        );
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [config?.metricName, config?.host, config?.resolution]);
+
+  if (series.length === 0) {
+    return <p className="text-xs text-slate-400">No rollup data for {config?.metricName}.</p>;
+  }
+
+  const ChartComp = config?.chartStyle === 'line' ? LineChart : AreaChart;
+  return (
+    <div className="h-full flex flex-col">
+      <div className="text-[10px] font-mono text-slate-400 mb-1">
+        {config?.metricName} ({resolution})
+      </div>
+      <div className="flex-1 min-h-[140px]">
+        <ResponsiveContainer width="100%" height="100%">
+          <ChartComp data={series}>
+            <XAxis dataKey="ts" tick={{ fontSize: 10 }} />
+            <YAxis tick={{ fontSize: 10 }} width={36} />
+            <Tooltip />
+            {config?.chartStyle === 'line' ? (
+              <Line type="monotone" dataKey="value" stroke="#4f46e5" dot={false} strokeWidth={2} />
+            ) : (
+              <Area
+                type="monotone"
+                dataKey="value"
+                stroke="#4f46e5"
+                fill="#4f46e5"
+                fillOpacity={0.2}
+                strokeWidth={2}
+              />
+            )}
+          </ChartComp>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
+
+function HostListWidget({ config, navigate }) {
+  const [hosts, setHosts] = useState([]);
+  useEffect(() => {
+    let active = true;
+    infrastructureApi
+      .listHosts()
+      .then((res) => {
+        if (!active) return;
+        let list = res.data?.hosts || [];
+        if (config?.statusFilter && config.statusFilter !== 'ALL') {
+          list = list.filter((h) => h.status === config.statusFilter);
+        }
+        setHosts(list.slice(0, config?.limit || 20));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [config?.statusFilter, config?.limit]);
+
+  if (hosts.length === 0) {
+    return <p className="text-xs text-slate-400">No infrastructure hosts reporting.</p>;
+  }
+
+  return (
+    <div className="space-y-1.5 overflow-auto max-h-full text-xs">
+      {hosts.map((h) => (
+        <div
+          key={h.id}
+          onClick={() => navigate(`/infrastructure/${encodeURIComponent(h.hostname)}`)}
+          className="flex items-center justify-between px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+        >
+          <div className="flex items-center gap-2">
+            <StatusDot
+              status={
+                h.status === 'ONLINE' ? 'OPERATIONAL' : h.status === 'STALE' ? 'DEGRADED' : 'DOWN'
+              }
+            />
+            <span className="font-medium text-slate-800 dark:text-slate-200">{h.hostname}</span>
+          </div>
+          <div className="font-mono text-slate-500 flex gap-3">
+            <span>CPU {h.cpuUtilization !== null ? `${h.cpuUtilization.toFixed(1)}%` : '—'}</span>
+            <span>
+              MEM {h.memoryUtilization !== null ? `${h.memoryUtilization.toFixed(1)}%` : '—'}
+            </span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function LatencyHeatmapWidget({ config }) {
+  const [heatmap, setHeatmap] = useState(null);
+  useEffect(() => {
+    let active = true;
+    infrastructureApi
+      .getHeatmap({
+        metricName: config?.metricName || 'http.server.request.duration',
+        ...(config?.host ? { host: config.host } : {}),
+        ...(config?.serviceName ? { serviceName: config.serviceName } : {}),
+      })
+      .then((res) => {
+        if (active) setHeatmap(res.data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [config?.metricName, config?.host, config?.serviceName]);
+
+  return <LatencyHeatmap heatmap={heatmap} height={160} />;
 }
 
 export function WidgetRenderer({ widget, queryResult, isLoading, onAcknowledgeIncident }) {
@@ -563,6 +701,15 @@ export function WidgetRenderer({ widget, queryResult, isLoading, onAcknowledgeIn
         </div>
       );
     }
+
+    case 'infra_metric':
+      return <InfraMetricWidget config={widget.config} />;
+
+    case 'host_list':
+      return <HostListWidget config={widget.config} navigate={navigate} />;
+
+    case 'latency_heatmap':
+      return <LatencyHeatmapWidget config={widget.config} />;
 
     default:
       return <p className="text-xs text-slate-400">Unsupported widget type: {widget.widgetType}</p>;
