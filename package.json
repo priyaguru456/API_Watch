@@ -91,9 +91,9 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.20.0",
-    "@playwright/test": "^1.65.2",
-    "@stryker-mutator/core": "^10.1.1",
-    "@stryker-mutator/vitest-runner": "^10.1.1",
+    "@playwright/test": "^1.66.1",
+    "@stryker-mutator/core": "^10.2.0",
+    "@stryker-mutator/vitest-runner": "^10.2.0",
     "@vitest/coverage-v8": "^5.1.2",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
@@ -105,7 +105,7 @@
     "globals": "^15.15.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.0",
-    "prettier": "^3.5.1",
+    "prettier": "^3.10.3",
     "supertest": "^7.0.0",
     "vitepress": "^1.6.4",
     "vitest": "^5.1.2"
