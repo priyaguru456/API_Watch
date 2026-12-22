@@ -1,11 +1,13 @@
 # syntax=docker/dockerfile:1
 
-FROM node:22.14.0-alpine3.21 AS runner
+FROM node:26-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 
 COPY package.json package-lock.json ./
+COPY apps/agent/package.json ./apps/agent/
 COPY apps/api/package.json ./apps/api/
+COPY apps/browser-probe/package.json ./apps/browser-probe/
 COPY apps/ingest/package.json ./apps/ingest/
 COPY apps/otel-demo/package.json ./apps/otel-demo/
 COPY apps/status/package.json ./apps/status/

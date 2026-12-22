@@ -1,12 +1,14 @@
 # syntax=docker/dockerfile:1
 
-FROM node:22.14.0-alpine3.21 AS builder
+FROM node:26-alpine AS builder
 WORKDIR /app
 ARG VITE_API_BASE_URL=/api/v1
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 
 COPY package.json package-lock.json ./
+COPY apps/agent/package.json ./apps/agent/
 COPY apps/api/package.json ./apps/api/
+COPY apps/browser-probe/package.json ./apps/browser-probe/
 COPY apps/ingest/package.json ./apps/ingest/
 COPY apps/otel-demo/package.json ./apps/otel-demo/
 COPY apps/status/package.json ./apps/status/

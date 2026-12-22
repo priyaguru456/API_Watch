@@ -1,6 +1,6 @@
 # Continuous Integration & Delivery (CI/CD)
 
-APIWatch enforces code quality, formatting, security, test coverage, database migration safety, full-stack E2E, bundle performance budgets, and container image publishing in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). All Node.js jobs use `actions/setup-node@v4` with `cache: npm` and `npm ci`.
+APIWatch enforces code quality, formatting, security, test coverage, database migration safety, full-stack E2E, bundle performance budgets, and container image publishing in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). All Node.js jobs use `actions/setup-node@v4` (Node.js 26 / npm 12) with `cache: npm` and `npm ci`.
 
 ## Workflow Jobs
 

@@ -68,11 +68,14 @@ ALTER TABLE "host_service_mappings" ALTER COLUMN "updatedAt" DROP DEFAULT;
 
 -- Normalize metric_rollups index names to match Prisma 63-char identifiers
 DROP INDEX IF EXISTS "metric_rollups_organizationId_metricName_bucketResolution_bucke";
+DROP INDEX IF EXISTS "metric_rollups_organizationId_host_bucketResolution_bucketStart";
 DROP INDEX IF EXISTS "metric_rollups_organizationId_serviceName_bucketResolution_buck";
 DROP INDEX IF EXISTS "metric_rollups_organizationId_seriesHash_bucketResolution_bucke";
 
 CREATE INDEX IF NOT EXISTS "metric_rollups_organizationId_metricName_bucketResolution_b_idx"
   ON "metric_rollups"("organizationId", "metricName", "bucketResolution", "bucketStart" DESC);
+CREATE INDEX IF NOT EXISTS "metric_rollups_organizationId_host_bucketResolution_bucketS_idx"
+  ON "metric_rollups"("organizationId", "host", "bucketResolution", "bucketStart" DESC);
 CREATE INDEX IF NOT EXISTS "metric_rollups_organizationId_serviceName_bucketResolution__idx"
   ON "metric_rollups"("organizationId", "serviceName", "bucketResolution", "bucketStart" DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS "metric_rollups_organizationId_seriesHash_bucketResolution_b_key"
