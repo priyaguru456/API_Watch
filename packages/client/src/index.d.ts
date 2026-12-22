@@ -1,7 +1,7 @@
 // Auto-generated from OpenAPI 3.1.0 (APIWatch Platform & Internal REST API v1.0.0)
 // Do not edit manually; run `node scripts/generate-client.js`
 
-export interface IsoDateTime string
+export type IsoDateTime = string;
 
 export interface StandardError {
   success: boolean;
@@ -80,7 +80,15 @@ export interface Incident {
   serviceId?: string | null;
   title: string;
   description?: string | null;
-  status: 'OPEN' | 'DETECTED' | 'ACKNOWLEDGED' | 'INVESTIGATING' | 'IDENTIFIED' | 'MITIGATING' | 'MONITORING' | 'RESOLVED';
+  status:
+    | 'OPEN'
+    | 'DETECTED'
+    | 'ACKNOWLEDGED'
+    | 'INVESTIGATING'
+    | 'IDENTIFIED'
+    | 'MITIGATING'
+    | 'MONITORING'
+    | 'RESOLVED';
   severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' | 'SEV1' | 'SEV2' | 'SEV3' | 'SEV4';
   startedAt?: IsoDateTime;
   acknowledgedAt?: unknown;
@@ -215,17 +223,17 @@ export interface HealthResponse {
 export interface ReadyResponse {
   status: 'ready' | 'unhealthy';
   checks: {
-  database: {
-  status: 'healthy' | 'unhealthy';
-  latencyMs: number;
-  error?: string;
-};
-  redis: {
-  status: 'healthy' | 'unhealthy';
-  latencyMs: number;
-  error?: string;
-};
-};
+    database: {
+      status: 'healthy' | 'unhealthy';
+      latencyMs: number;
+      error?: string;
+    };
+    redis: {
+      status: 'healthy' | 'unhealthy';
+      latencyMs: number;
+      error?: string;
+    };
+  };
   timestamp: IsoDateTime;
 }
 
@@ -251,28 +259,70 @@ export class APIWatchProblemError extends Error {
 
 export class APIWatchClient {
   constructor(options: ClientOptions);
-  listServices(params?: { cursor?: string; limit?: number; environment?: string; status?: string }, opts?: RequestOptions): Promise<{ data: Service[]; pagination: Pagination }>;
+  listServices(
+    params?: { cursor?: string; limit?: number; environment?: string; status?: string },
+    opts?: RequestOptions
+  ): Promise<{ data: Service[]; pagination: Pagination }>;
   createService(body: ServiceCreate, opts?: RequestOptions): Promise<{ data: Service }>;
   getService(id: string, opts?: RequestOptions): Promise<{ data: Service }>;
   updateService(id: string, body: ServiceUpdate, opts?: RequestOptions): Promise<{ data: Service }>;
   deleteService(id: string, opts?: RequestOptions): Promise<{ deleted: boolean; id: string }>;
-  listIncidents(params?: { cursor?: string; limit?: number; status?: string; severity?: string }, opts?: RequestOptions): Promise<{ data: Incident[]; pagination: Pagination }>;
+  listIncidents(
+    params?: { cursor?: string; limit?: number; status?: string; severity?: string },
+    opts?: RequestOptions
+  ): Promise<{ data: Incident[]; pagination: Pagination }>;
   getIncident(id: string, opts?: RequestOptions): Promise<{ data: Incident }>;
   acknowledgeIncident(id: string, opts?: RequestOptions): Promise<{ data: Incident }>;
   resolveIncident(id: string, opts?: RequestOptions): Promise<{ data: Incident }>;
-  listDeployments(params?: { cursor?: string; limit?: number; serviceId?: string }, opts?: RequestOptions): Promise<{ data: Deployment[]; pagination: Pagination }>;
+  listDeployments(
+    params?: { cursor?: string; limit?: number; serviceId?: string },
+    opts?: RequestOptions
+  ): Promise<{ data: Deployment[]; pagination: Pagination }>;
   createDeployment(body: DeploymentCreate, opts?: RequestOptions): Promise<{ data: Deployment }>;
-  listSlos(params?: { cursor?: string; limit?: number }, opts?: RequestOptions): Promise<{ data: Slo[]; pagination: Pagination }>;
-  getAnalyticsAvailability(params?: { range?: string; serviceId?: string }, opts?: RequestOptions): Promise<{ data: Record<string, unknown> }>;
-  listWebhooks(params?: { cursor?: string; limit?: number }, opts?: RequestOptions): Promise<{ data: WebhookEndpoint[]; pagination: Pagination }>;
-  createWebhook(body: WebhookCreate, opts?: RequestOptions): Promise<{ data: WebhookEndpoint; signingSecret: string }>;
-  rotateWebhookSecret(id: string, body?: { retireSecondary?: boolean }, opts?: RequestOptions): Promise<{ data: Record<string, unknown> }>;
-  listWebhookDeliveries(id: string, params?: { cursor?: string; limit?: number }, opts?: RequestOptions): Promise<{ data: WebhookDelivery[]; pagination: Pagination }>;
-  replayWebhookDelivery(id: string, deliveryId: string, opts?: RequestOptions): Promise<{ data: WebhookDelivery }>;
+  listSlos(
+    params?: { cursor?: string; limit?: number },
+    opts?: RequestOptions
+  ): Promise<{ data: Slo[]; pagination: Pagination }>;
+  getAnalyticsAvailability(
+    params?: { range?: string; serviceId?: string },
+    opts?: RequestOptions
+  ): Promise<{ data: Record<string, unknown> }>;
+  listWebhooks(
+    params?: { cursor?: string; limit?: number },
+    opts?: RequestOptions
+  ): Promise<{ data: WebhookEndpoint[]; pagination: Pagination }>;
+  createWebhook(
+    body: WebhookCreate,
+    opts?: RequestOptions
+  ): Promise<{ data: WebhookEndpoint; signingSecret: string }>;
+  rotateWebhookSecret(
+    id: string,
+    body?: { retireSecondary?: boolean },
+    opts?: RequestOptions
+  ): Promise<{ data: Record<string, unknown> }>;
+  listWebhookDeliveries(
+    id: string,
+    params?: { cursor?: string; limit?: number },
+    opts?: RequestOptions
+  ): Promise<{ data: WebhookDelivery[]; pagination: Pagination }>;
+  replayWebhookDelivery(
+    id: string,
+    deliveryId: string,
+    opts?: RequestOptions
+  ): Promise<{ data: WebhookDelivery }>;
   listIntegrations(opts?: RequestOptions): Promise<{ data: Integration[] }>;
   generateReport(body: ReportGenerate, opts?: RequestOptions): Promise<{ data: ReportRun }>;
-  listReports(params?: { cursor?: string; limit?: number }, opts?: RequestOptions): Promise<{ data: ReportRun[]; pagination: Pagination }>;
-  createReportSchedule(body: ReportScheduleCreate, opts?: RequestOptions): Promise<{ data: ReportSchedule }>;
+  listReports(
+    params?: { cursor?: string; limit?: number },
+    opts?: RequestOptions
+  ): Promise<{ data: ReportRun[]; pagination: Pagination }>;
+  createReportSchedule(
+    body: ReportScheduleCreate,
+    opts?: RequestOptions
+  ): Promise<{ data: ReportSchedule }>;
   listReportSchedules(opts?: RequestOptions): Promise<{ data: ReportSchedule[] }>;
-  runReportSchedule(id: string, opts?: RequestOptions): Promise<{ data: ReportRun; emailDeliveredTo: string[] }>;
+  runReportSchedule(
+    id: string,
+    opts?: RequestOptions
+  ): Promise<{ data: ReportRun; emailDeliveredTo: string[] }>;
 }

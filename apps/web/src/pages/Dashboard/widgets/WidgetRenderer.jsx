@@ -84,9 +84,10 @@ function InfraMetricWidget({ config }) {
       })
       .then((res) => {
         if (!active) return;
-        setResolution(res.data?.resolution || '1m');
+        const payload = res?.data || res;
+        setResolution(payload?.resolution || '1m');
         setSeries(
-          (res.data?.points || []).map((pt) => ({
+          (payload?.points || []).map((pt) => ({
             ts: new Date(pt.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             value: pt.avg !== null && pt.avg !== undefined ? Number(pt.avg.toFixed(2)) : 0,
           }))
@@ -141,7 +142,7 @@ function HostListWidget({ config, navigate }) {
       .listHosts()
       .then((res) => {
         if (!active) return;
-        let list = res.data?.hosts || [];
+        let list = res?.hosts || res?.data?.hosts || [];
         if (config?.statusFilter && config.statusFilter !== 'ALL') {
           list = list.filter((h) => h.status === config.statusFilter);
         }
@@ -196,7 +197,7 @@ function LatencyHeatmapWidget({ config }) {
         ...(config?.serviceName ? { serviceName: config.serviceName } : {}),
       })
       .then((res) => {
-        if (active) setHeatmap(res.data);
+        if (active) setHeatmap(res?.data || res);
       })
       .catch(() => {});
     return () => {

@@ -196,18 +196,22 @@ export function createRunbookRouter({
     }
   );
 
-  router.get('/sessions/:sessionId', requirePermission('incidents:read'), async (req, res, next) => {
-    try {
-      const session = await getRunbookSession({
-        db,
-        organizationId: req.organizationId,
-        sessionId: req.params.sessionId,
-      });
-      res.json({ success: true, session });
-    } catch (err) {
-      next(err);
+  router.get(
+    '/sessions/:sessionId',
+    requirePermission('incidents:read'),
+    async (req, res, next) => {
+      try {
+        const session = await getRunbookSession({
+          db,
+          organizationId: req.organizationId,
+          sessionId: req.params.sessionId,
+        });
+        res.json({ success: true, session });
+      } catch (err) {
+        next(err);
+      }
     }
-  });
+  );
 
   router.patch(
     '/sessions/:sessionId/steps/:stepId',
@@ -323,8 +327,7 @@ export function createRunbookRouter({
         db,
         organizationId: req.organizationId,
         status: req.query.status ? String(req.query.status) : null,
-        isTemplate:
-          req.query.isTemplate !== undefined ? req.query.isTemplate === 'true' : null,
+        isTemplate: req.query.isTemplate !== undefined ? req.query.isTemplate === 'true' : null,
         serviceId: req.query.serviceId ? String(req.query.serviceId) : null,
         tag: req.query.tag ? String(req.query.tag) : null,
         search: req.query.search ? String(req.query.search) : null,
@@ -446,18 +449,22 @@ export function createRunbookRouter({
     }
   });
 
-  router.post('/:id/submit-review', requirePermission('incidents:update'), async (req, res, next) => {
-    try {
-      const runbook = await submitRunbookForReview({
-        db,
-        organizationId: req.organizationId,
-        runbookId: req.params.id,
-      });
-      res.json({ success: true, runbook });
-    } catch (err) {
-      next(err);
+  router.post(
+    '/:id/submit-review',
+    requirePermission('incidents:update'),
+    async (req, res, next) => {
+      try {
+        const runbook = await submitRunbookForReview({
+          db,
+          organizationId: req.organizationId,
+          runbookId: req.params.id,
+        });
+        res.json({ success: true, runbook });
+      } catch (err) {
+        next(err);
+      }
     }
-  });
+  );
 
   router.post('/:id/publish', requirePermission('incidents:update'), async (req, res, next) => {
     try {
@@ -489,18 +496,22 @@ export function createRunbookRouter({
     }
   });
 
-  router.get('/:id/export-markdown', requirePermission('incidents:read'), async (req, res, next) => {
-    try {
-      const exported = await exportRunbookMarkdown({
-        db,
-        organizationId: req.organizationId,
-        runbookId: req.params.id,
-      });
-      res.json({ success: true, ...exported });
-    } catch (err) {
-      next(err);
+  router.get(
+    '/:id/export-markdown',
+    requirePermission('incidents:read'),
+    async (req, res, next) => {
+      try {
+        const exported = await exportRunbookMarkdown({
+          db,
+          organizationId: req.organizationId,
+          runbookId: req.params.id,
+        });
+        res.json({ success: true, ...exported });
+      } catch (err) {
+        next(err);
+      }
     }
-  });
+  );
 
   return router;
 }

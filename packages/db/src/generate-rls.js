@@ -144,17 +144,23 @@ export function generateRlsMigrationSql(schemaSource) {
 
   for (const { model, table } of tenantTables) {
     lines.push(`-- ${model} (${table})`);
-    lines.push(`ALTER TABLE "${table}" ENABLE ROW LEVEL SECURITY;`);
-    lines.push(`ALTER TABLE "${table}" FORCE ROW LEVEL SECURITY;`);
-    lines.push(`DROP POLICY IF EXISTS tenant_isolation_policy ON "${table}";`);
-    lines.push(`CREATE POLICY tenant_isolation_policy ON "${table}"`);
-    lines.push('  FOR ALL');
+    lines.push('DO $$');
+    lines.push('BEGIN');
+    lines.push(`  IF to_regclass('public."${table}"') IS NOT NULL THEN`);
+    lines.push(`    ALTER TABLE "${table}" ENABLE ROW LEVEL SECURITY;`);
+    lines.push(`    ALTER TABLE "${table}" FORCE ROW LEVEL SECURITY;`);
+    lines.push(`    DROP POLICY IF EXISTS tenant_isolation_policy ON "${table}";`);
+    lines.push(`    CREATE POLICY tenant_isolation_policy ON "${table}"`);
+    lines.push('      FOR ALL');
     lines.push(
-      '  USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())'
+      '      USING ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id())'
     );
     lines.push(
-      '  WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());'
+      '      WITH CHECK ("organizationId" IS NOT NULL AND "organizationId"::text = current_tenant_org_id());'
     );
+    lines.push('  END IF;');
+    lines.push('END');
+    lines.push('$$;');
     lines.push('');
   }
 

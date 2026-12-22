@@ -8,6 +8,7 @@ If you discover a security vulnerability in APIWatch, please report it responsib
 - **Preferred Languages:** English
 
 Please include:
+
 1. A clear description of the vulnerability and its potential impact.
 2. Steps to reproduce or a minimal proof-of-concept.
 3. Affected endpoints, packages, or versions.
@@ -21,6 +22,7 @@ Please include:
 ## Safe Harbor
 
 We will not pursue legal action against researchers who:
+
 - Conduct testing only against their own local or authorized test instances (never against production or third-party data).
 - Avoid denial-of-service, data destruction, or accessing another tenant's data.
 - Report findings promptly and allow reasonable time for remediation before public disclosure.

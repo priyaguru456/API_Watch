@@ -1,10 +1,17 @@
-name: CI
+name: CI / CD
 
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   lint-and-format:
@@ -16,10 +23,12 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - run: npm run db:generate
       - run: npm run lint
       - run: npm run format:check
       - run: npm run check:imports
       - run: npm run check:ssrf
+      - run: npm run check:parity
 
   security-audit:
     runs-on: ubuntu-latest
@@ -53,30 +62,6 @@ jobs:
         run: npm run test:coverage
       - name: Run property-based tests
         run: npx vitest run --config vitest.unit.config.js packages/ssrf-guard/src/__tests__/ssrf-guard.property.test.js packages/shared/src/__tests__/properties.test.js apps/worker/src/__tests__/properties.test.js
-
-  build-and-perf-budget:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
-      - name: Build workspaces and check dashboard performance budget
-        run: |
-          npm run build
-          node scripts/check-perf-budget.js
-      - name: Run Playwright E2E & Axe Accessibility Checks
-        run: |
-          npm run e2e:install
-          npm run test:e2e
-      - name: Run AI Investigation Eval
-        if: |
-          github.event_name == 'push' ||
-          contains(join(github.event.pull_request.labels.*.name, ','), 'ai-eval') ||
-          true
-        run: npm run eval
 
   db-migrations-and-rls:
     runs-on: ubuntu-latest
@@ -117,3 +102,208 @@ jobs:
         run: npm run db:drift
       - name: Run real-Postgres RLS & partition coverage tests
         run: npx vitest run packages/db/src/__tests__/rls-postgres.test.js
+
+  integration-tests:
+    runs-on: ubuntu-latest
+    needs: [db-migrations-and-rls]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgrespassword
+          POSTGRES_DB: apiwatch_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6380:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5432/apiwatch_test?schema=public
+      MIGRATOR_DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5432/apiwatch_test?schema=public
+      TEST_DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5432/apiwatch_test?schema=public
+      REDIS_URL: redis://localhost:6380
+      TEST_REDIS_URL: redis://localhost:6380
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - name: Run real-Postgres & Redis integration suite
+        run: npm run test:integration
+
+  build-and-perf-budget:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - name: Build workspaces and check dashboard performance budget
+        run: |
+          npm run build
+          node scripts/check-perf-budget.js
+      - name: Build VitePress documentation site
+        run: npm run docs:build
+      - name: Run Playwright Web E2E, Axe Accessibility & Web Vitals Checks
+        run: |
+          npm run e2e:install:ci
+          npm run test:e2e:web
+      - name: Run AI Investigation Eval
+        run: npm run eval
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-web-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+      - name: Upload AI Investigation Eval report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-eval-report
+          path: |
+            eval/REPORT.md
+            eval/eval-report.json
+
+  e2e-lifecycle:
+    runs-on: ubuntu-latest
+    needs: [lint-and-format, db-migrations-and-rls]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgrespassword
+          POSTGRES_DB: apiwatch
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6380:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5432/apiwatch?schema=public
+      TEST_REDIS_URL: redis://localhost:6380
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - name: Install Playwright Chromium with OS dependencies
+        run: npm run e2e:install:ci
+      - name: Run Full-Stack Lifecycle & Smoke E2E Tests
+        run: npm run test:e2e:lifecycle -- tests/e2e/full-lifecycle.spec.js tests/e2e/smoke-all-routes.spec.js tests/e2e/authenticated-routes-smoke.spec.js
+      - name: Upload lifecycle E2E artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-lifecycle-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+
+  docker-build-and-publish:
+    runs-on: ubuntu-latest
+    needs:
+      - lint-and-format
+      - security-audit
+      - unit-tests
+      - db-migrations-and-rls
+      - integration-tests
+      - build-and-perf-budget
+      - e2e-lifecycle
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: api
+            dockerfile: apps/api/Dockerfile
+            context: .
+          - name: worker
+            dockerfile: apps/worker/Dockerfile
+            context: .
+          - name: ingest
+            dockerfile: apps/ingest/Dockerfile
+            context: .
+          - name: status
+            dockerfile: apps/status/Dockerfile
+            context: .
+          - name: web
+            dockerfile: apps/web/Dockerfile
+            context: .
+          - name: browser-probe
+            dockerfile: apps/browser-probe/Dockerfile
+            context: .
+          - name: migrator
+            dockerfile: docker/migrator.Dockerfile
+            context: .
+          - name: pgbouncer
+            dockerfile: docker/pgbouncer/Dockerfile
+            context: .
+          - name: agent
+            dockerfile: apps/agent/Dockerfile
+            context: apps/agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Resolve lowercase GHCR image name
+        id: meta
+        run: |
+          LOWER_REPO="$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
+          echo "image=ghcr.io/${LOWER_REPO}-${{ matrix.name }}" >> "$GITHUB_OUTPUT"
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build (and push on main) Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: |
+            ${{ steps.meta.outputs.image }}:${{ github.sha }}
+            ${{ steps.meta.outputs.image }}:latest
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}

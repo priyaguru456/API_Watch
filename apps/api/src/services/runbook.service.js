@@ -20,7 +20,14 @@ function normalizeSteps(steps = []) {
   }));
 }
 
-async function createVersionSnapshot({ db, organizationId, runbook, steps, changedBy, changeNote }) {
+async function createVersionSnapshot({
+  db,
+  organizationId,
+  runbook,
+  steps,
+  changedBy,
+  changeNote,
+}) {
   return db.runbookVersion.create({
     data: {
       organizationId,
@@ -82,8 +89,7 @@ export async function listRunbooks({
   if (tag) {
     const normalizedTag = String(tag).toLowerCase();
     runbooks = runbooks.filter(
-      (r) =>
-        Array.isArray(r.tags) && r.tags.some((t) => String(t).toLowerCase() === normalizedTag)
+      (r) => Array.isArray(r.tags) && r.tags.some((t) => String(t).toLowerCase() === normalizedTag)
     );
   }
   if (search) {
@@ -219,7 +225,10 @@ export async function updateRunbook({ db = prisma, organizationId, userId, runbo
     version: nextVersion,
   };
 
-  if (existing.status === 'PUBLISHED' && (fields.markdownBody !== undefined || steps !== undefined)) {
+  if (
+    existing.status === 'PUBLISHED' &&
+    (fields.markdownBody !== undefined || steps !== undefined)
+  ) {
     updateData.status = 'DRAFT';
   }
 
@@ -347,12 +356,7 @@ export async function exportRunbookMarkdown({ db = prisma, organizationId, runbo
  * (with deterministic structured fallback when offline or AI disabled).
  * Always marked aiDrafted=true, aiReviewed=false, status=DRAFT.
  */
-export async function draftRunbookFromPostmortems({
-  db = prisma,
-  organizationId,
-  userId,
-  input,
-}) {
+export async function draftRunbookFromPostmortems({ db = prisma, organizationId, userId, input }) {
   const postmortems = await db.postmortem.findMany({
     where: { organizationId },
   });

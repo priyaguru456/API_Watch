@@ -34,9 +34,7 @@ export function IncidentRunbooksPanel({
     if (!incidentId || typeof EventSource === 'undefined') return undefined;
     const token =
       typeof localStorage !== 'undefined' ? localStorage.getItem('apiwatch_access_token') : null;
-    const url = token
-      ? `/api/v1/events?token=${encodeURIComponent(token)}`
-      : '/api/v1/events';
+    const url = token ? `/api/v1/events?token=${encodeURIComponent(token)}` : '/api/v1/events';
 
     let es;
     try {
@@ -168,9 +166,7 @@ export function IncidentRunbooksPanel({
     <div className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/50 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-base font-semibold text-slate-100">
-            Runbooks & Guided Procedures
-          </h3>
+          <h3 className="text-base font-semibold text-slate-100">Runbooks & Guided Procedures</h3>
           <p className="text-xs text-slate-400">
             Matched by service, tags, alert rule, or error signature. Updates sync live to all
             responders and write to the incident timeline.
@@ -229,9 +225,7 @@ export function IncidentRunbooksPanel({
         <div className="space-y-4">
           {sessions.map((session) => {
             const steps = Array.isArray(session.stepStates) ? session.stepStates : [];
-            const approvalsById = new Map(
-              (session.actionApprovals || []).map((a) => [a.id, a])
-            );
+            const approvalsById = new Map((session.actionApprovals || []).map((a) => [a.id, a]));
             const completedCount = steps.filter((s) => s.status === 'COMPLETED').length;
 
             return (
@@ -270,9 +264,7 @@ export function IncidentRunbooksPanel({
                           <label className="flex items-center gap-2 font-medium text-slate-100">
                             <input
                               type="checkbox"
-                              disabled={
-                                session.status !== 'IN_PROGRESS' || step.type === 'ACTION'
-                              }
+                              disabled={session.status !== 'IN_PROGRESS' || step.type === 'ACTION'}
                               checked={step.status === 'COMPLETED'}
                               onChange={() => handleToggleStep(session.id, step)}
                             />

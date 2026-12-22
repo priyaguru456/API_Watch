@@ -175,13 +175,7 @@ export function AutomationsPage() {
         </div>
       )}
 
-      {error && (
-        <ErrorState
-          title="Failed to load automations"
-          error={error}
-          onRetry={loadAll}
-        />
-      )}
+      {error && <ErrorState title="Failed to load automations" error={error} onRetry={loadAll} />}
 
       {/* Tabs */}
       <div className="flex items-center space-x-1 border-b border-slate-200 dark:border-slate-800">

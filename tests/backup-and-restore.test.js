@@ -3,12 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { describe, it, expect } from 'vitest';
-import {
-  decryptBuffer,
-  deriveBackupKey,
-  runBackup,
-  sha256Hex,
-} from '../scripts/backup-db.mjs';
+import { decryptBuffer, deriveBackupKey, runBackup, sha256Hex } from '../scripts/backup-db.mjs';
 
 describe('Encrypted Database Backup Script', () => {
   it('encrypts pg_dump output with AES-256-GCM, records SHA-256 manifest, and enforces retention', () => {

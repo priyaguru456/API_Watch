@@ -1,9 +1,4 @@
-import {
-  safeRequest,
-  safeDnsResolve,
-  safeTcpConnect,
-  safeTlsInspect,
-} from '@apiwatch/ssrf-guard';
+import { safeRequest, safeDnsResolve, safeTcpConnect, safeTlsInspect } from '@apiwatch/ssrf-guard';
 import { extractDomain } from './ownership.js';
 import { logger } from '../logger.js';
 

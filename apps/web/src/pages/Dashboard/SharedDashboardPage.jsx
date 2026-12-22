@@ -20,7 +20,7 @@ export function SharedDashboardPage() {
     dashboardsApi
       .getShared(token)
       .then(async (res) => {
-        const d = res.data?.dashboard;
+        const d = res?.dashboard || res?.data?.dashboard;
         setDashboard(d);
         if (d?.layout?.length) {
           const qRes = await dashboardsApi.querySharedBatch(token, {
@@ -33,7 +33,7 @@ export function SharedDashboardPage() {
             timeRange: d.timeRange || '24h',
           });
           const map = {};
-          for (const r of qRes.data?.results || []) map[r.id] = r;
+          for (const r of qRes?.results || qRes?.data?.results || []) map[r.id] = r;
           setResults(map);
         }
       })

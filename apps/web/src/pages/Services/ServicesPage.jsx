@@ -220,6 +220,7 @@ export function ServicesPage() {
 
         <div className="flex items-center space-x-2 text-xs">
           <select
+            aria-label="Filter by service status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300"
@@ -232,6 +233,7 @@ export function ServicesPage() {
           </select>
 
           <select
+            aria-label="Filter by environment"
             value={envFilter}
             onChange={(e) => setEnvFilter(e.target.value)}
             className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300"

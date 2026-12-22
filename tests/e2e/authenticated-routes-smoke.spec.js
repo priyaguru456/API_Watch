@@ -84,7 +84,7 @@ test.describe('Authenticated Routes Real-Stack Smoke Test', () => {
     // Seed auth session in localStorage before navigating
     await page.addInitScript(
       ({ token, authUser, activeOrgId }) => {
-        localStorage.setItem('apiwatch_access_token', token);
+        localStorage.setItem('apiwatch_auth_token', token);
         localStorage.setItem('apiwatch_user', JSON.stringify(authUser));
         if (activeOrgId) {
           localStorage.setItem('apiwatch_active_org_id', activeOrgId);

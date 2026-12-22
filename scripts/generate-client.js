@@ -71,7 +71,12 @@ async function main() {
   // 3. Generate index.d.ts from OpenAPI components.schemas + paths
   const schemaLines = [];
   for (const [name, schema] of Object.entries(spec.components?.schemas || {})) {
-    schemaLines.push(`export interface ${name} ${schemaToTsType(schema)}\n`);
+    const tsType = schemaToTsType(schema);
+    if (tsType.startsWith('{')) {
+      schemaLines.push(`export interface ${name} ${tsType}\n`);
+    } else {
+      schemaLines.push(`export type ${name} = ${tsType};\n`);
+    }
   }
 
   const dts = `// Auto-generated from OpenAPI ${spec.openapi} (${spec.info.title} v${spec.info.version})
@@ -237,7 +242,8 @@ export class APIWatchClient {
 }
 `;
   await fs.writeFile(path.join(srcDir, 'index.js'), js, 'utf8');
-  console.log('Generated @apiwatch/client from OpenAPI 3.1 specification.');
+  console.info('Generated @apiwatch/client from OpenAPI 3.1 specification.');
+  process.exit(0);
 }
 
 main().catch((err) => {

@@ -110,7 +110,10 @@ function classifyHandlers(handlers, fullPath) {
   }
 
   let orgScoping = 'None';
-  if (/resolveOrg|createResolveOrgMiddleware|organizationId/.test(combined) || fullPath.includes(':organizationId')) {
+  if (
+    /resolveOrg|createResolveOrgMiddleware|organizationId/.test(combined) ||
+    fullPath.includes(':organizationId')
+  ) {
     orgScoping = 'Org-Scoped';
   }
 
@@ -138,9 +141,7 @@ export function collectRouteAuthzSweep(app) {
 
     for (const layer of stack) {
       if (layer.route) {
-        const routePaths = Array.isArray(layer.route.path)
-          ? layer.route.path
-          : [layer.route.path];
+        const routePaths = Array.isArray(layer.route.path) ? layer.route.path : [layer.route.path];
         const methods = Object.keys(layer.route.methods || {})
           .filter((m) => layer.route.methods[m])
           .map((m) => m.toUpperCase());
@@ -181,10 +182,7 @@ export function collectRouteAuthzSweep(app) {
 export function findUnprotectedRoutes(app) {
   return collectRouteAuthzSweep(app).filter(
     (r) =>
-      r.auth === 'None' &&
-      r.role === 'None' &&
-      r.orgScoping === 'None' &&
-      r.validation === 'None'
+      r.auth === 'None' && r.role === 'None' && r.orgScoping === 'None' && r.validation === 'None'
   );
 }
 

@@ -292,4 +292,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     '\nPASS: 100% of frontend API calls match Express routes' +
       (skipOpenApi ? '.' : ' and OpenAPI spec.')
   );
+  process.exit(0);
 }

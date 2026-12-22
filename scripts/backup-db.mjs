@@ -64,7 +64,10 @@ export function sha256Hex(buffer) {
   return crypto.createHash('sha256').update(buffer).digest('hex');
 }
 
-function runPgDump(databaseUrl, dockerContainer = process.env.POSTGRES_CONTAINER || 'apiwatch-postgres') {
+function runPgDump(
+  databaseUrl,
+  dockerContainer = process.env.POSTGRES_CONTAINER || 'apiwatch-postgres'
+) {
   const parsed = new URL(databaseUrl);
   const dbName = parsed.pathname.replace(/^\/+/, '');
   const user = decodeURIComponent(parsed.username || 'postgres');

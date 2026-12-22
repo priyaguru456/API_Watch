@@ -385,11 +385,36 @@ describe('SSRF Guard (@apiwatch/ssrf-guard)', () => {
 
     it('always blocks RFC1918, loopback, and link-local IPv4 ranges', () => {
       const privateArb = fc.oneof(
-        fc.tuple(fc.constant(10), fc.integer({ min: 0, max: 255 }), fc.integer({ min: 0, max: 255 }), fc.integer({ min: 0, max: 255 })),
-        fc.tuple(fc.constant(127), fc.integer({ min: 0, max: 255 }), fc.integer({ min: 0, max: 255 }), fc.integer({ min: 0, max: 255 })),
-        fc.tuple(fc.constant(169), fc.constant(254), fc.integer({ min: 0, max: 255 }), fc.integer({ min: 0, max: 255 })),
-        fc.tuple(fc.constant(172), fc.integer({ min: 16, max: 31 }), fc.integer({ min: 0, max: 255 }), fc.integer({ min: 0, max: 255 })),
-        fc.tuple(fc.constant(192), fc.constant(168), fc.integer({ min: 0, max: 255 }), fc.integer({ min: 0, max: 255 }))
+        fc.tuple(
+          fc.constant(10),
+          fc.integer({ min: 0, max: 255 }),
+          fc.integer({ min: 0, max: 255 }),
+          fc.integer({ min: 0, max: 255 })
+        ),
+        fc.tuple(
+          fc.constant(127),
+          fc.integer({ min: 0, max: 255 }),
+          fc.integer({ min: 0, max: 255 }),
+          fc.integer({ min: 0, max: 255 })
+        ),
+        fc.tuple(
+          fc.constant(169),
+          fc.constant(254),
+          fc.integer({ min: 0, max: 255 }),
+          fc.integer({ min: 0, max: 255 })
+        ),
+        fc.tuple(
+          fc.constant(172),
+          fc.integer({ min: 16, max: 31 }),
+          fc.integer({ min: 0, max: 255 }),
+          fc.integer({ min: 0, max: 255 })
+        ),
+        fc.tuple(
+          fc.constant(192),
+          fc.constant(168),
+          fc.integer({ min: 0, max: 255 }),
+          fc.integer({ min: 0, max: 255 })
+        )
       );
 
       fc.assert(

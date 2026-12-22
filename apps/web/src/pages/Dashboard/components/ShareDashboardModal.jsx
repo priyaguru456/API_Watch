@@ -15,7 +15,7 @@ export function ShareDashboardModal({ open, dashboard, onVisibilityChange, onClo
     setNewTokenUrl('');
     dashboardsApi
       .listShareTokens(dashboard.id)
-      .then((res) => setTokens(res.data?.tokens || []))
+      .then((res) => setTokens(res?.tokens || res?.data?.tokens || []))
       .catch(() => {});
   }, [open, dashboard?.id]);
 
@@ -29,12 +29,12 @@ export function ShareDashboardModal({ open, dashboard, onVisibilityChange, onClo
         expiresInHours: Number(expiresInHours) || 168,
         allowedScopes: ['monitors:read', 'services:read', 'incidents:read', 'deployments:read'],
       });
-      const raw = res.data?.token;
+      const raw = res?.token || res?.data?.token;
       if (raw) {
         setNewTokenUrl(`${window.location.origin}/share/dashboard/${raw}`);
       }
       const listRes = await dashboardsApi.listShareTokens(dashboard.id);
-      setTokens(listRes.data?.tokens || []);
+      setTokens(listRes?.tokens || listRes?.data?.tokens || []);
     } finally {
       setBusy(false);
     }
@@ -111,6 +111,7 @@ export function ShareDashboardModal({ open, dashboard, onVisibilityChange, onClo
                 className="flex-1 px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
               />
               <select
+                aria-label="Share link expiration"
                 value={expiresInHours}
                 onChange={(e) => setExpiresInHours(Number(e.target.value))}
                 className="px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"

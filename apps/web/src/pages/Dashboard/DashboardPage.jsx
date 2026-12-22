@@ -88,16 +88,18 @@ export function DashboardPage() {
         incidentsApi.getMetrics().catch(() => null),
         incidentsApi.getAll({ limit: 5 }).catch(() => null),
       ]);
-      if (metricsRes?.data?.metrics || openRes?.data?.incidents) {
-        const active = (openRes?.data?.incidents || []).filter((i) => i.status !== 'RESOLVED');
+      const mData = metricsRes?.metrics || metricsRes?.data?.metrics;
+      const openList = openRes?.incidents || openRes?.data?.incidents;
+      if (mData || openList) {
+        const active = (openList || []).filter((i) => i.status !== 'RESOLVED');
         setIncidentSummary({
-          alertsAvoided: metricsRes?.data?.metrics?.alertsAvoided ?? 0,
-          openCount: metricsRes?.data?.metrics?.openCount ?? active.length,
+          alertsAvoided: mData?.alertsAvoided ?? 0,
+          openCount: mData?.openCount ?? active.length,
           openIncidents: active,
         });
       }
-      const list = listRes.data?.dashboards || [];
-      const tpls = tplRes.data?.templates || [];
+      const list = listRes?.dashboards || listRes?.data?.dashboards || [];
+      const tpls = tplRes?.templates || tplRes?.data?.templates || [];
       setDashboards(list);
       setTemplates(tpls);
 
@@ -181,7 +183,7 @@ export function DashboardPage() {
         timeRange,
       });
       const map = {};
-      for (const r of res.data?.results || []) {
+      for (const r of res?.results || res?.data?.results || []) {
         map[r.id] = r;
       }
       setWidgetResults(map);
@@ -225,7 +227,7 @@ export function DashboardPage() {
           timeRange,
           refreshInterval,
         });
-        const updated = res.data?.dashboard;
+        const updated = res?.dashboard || res?.data?.dashboard;
         if (updated) {
           setActiveDashboard(updated);
           setDashboards((prev) => prev.map((d) => (d.id === updated.id ? updated : d)));
@@ -239,7 +241,7 @@ export function DashboardPage() {
           timeRange,
           refreshInterval,
         });
-        const created = res.data?.dashboard;
+        const created = res?.dashboard || res?.data?.dashboard;
         if (created) {
           setActiveDashboard(created);
           setDashboards((prev) => [created, ...prev]);
@@ -261,7 +263,7 @@ export function DashboardPage() {
       templateId: newTemplate || undefined,
       visibility: 'PRIVATE',
     });
-    const created = res.data?.dashboard;
+    const created = res?.dashboard || res?.data?.dashboard;
     if (created) {
       setDashboards((prev) => [created, ...prev]);
       selectDashboard(created);
@@ -274,7 +276,7 @@ export function DashboardPage() {
   const handleDuplicate = async () => {
     if (!activeDashboard?.id) return;
     const res = await dashboardsApi.duplicate(activeDashboard.id);
-    const copy = res.data?.dashboard;
+    const copy = res?.dashboard || res?.data?.dashboard;
     if (copy) {
       setDashboards((prev) => [copy, ...prev]);
       selectDashboard(copy);
@@ -307,7 +309,7 @@ export function DashboardPage() {
       const text = await file.text();
       const parsed = JSON.parse(text);
       const res = await dashboardsApi.importJson(parsed);
-      const imported = res.data?.dashboard;
+      const imported = res?.dashboard || res?.data?.dashboard;
       if (imported) {
         setDashboards((prev) => [imported, ...prev]);
         selectDashboard(imported);
@@ -359,7 +361,7 @@ export function DashboardPage() {
   const handleVisibilityChange = async (visibility) => {
     if (!activeDashboard?.id) return;
     const res = await dashboardsApi.update(activeDashboard.id, { visibility });
-    const updated = res.data?.dashboard;
+    const updated = res?.dashboard || res?.data?.dashboard;
     if (updated) {
       setActiveDashboard(updated);
       setDashboards((prev) => prev.map((d) => (d.id === updated.id ? updated : d)));
@@ -369,7 +371,7 @@ export function DashboardPage() {
   const handleRestoreVersion = async (versionId) => {
     if (!activeDashboard?.id) return;
     const res = await dashboardsApi.restoreVersion(activeDashboard.id, versionId);
-    const updated = res.data?.dashboard;
+    const updated = res?.dashboard || res?.data?.dashboard;
     if (updated) {
       selectDashboard(updated);
       setShowHistoryDrawer(false);
@@ -836,6 +838,7 @@ export function DashboardPage() {
                 Template
               </label>
               <select
+                aria-label="Dashboard template"
                 value={newTemplate}
                 onChange={(e) => setNewTemplate(e.target.value)}
                 className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"

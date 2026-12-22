@@ -119,34 +119,39 @@ export function AiUsagePage() {
           <Skeleton className="h-28 w-full rounded-2xl" />
         </div>
       ) : usageError ? (
-        <ErrorState title="Failed to load AI usage metrics" error={usageError} onRetry={loadUsage} />
+        <ErrorState
+          title="Failed to load AI usage metrics"
+          error={usageError}
+          onRetry={loadUsage}
+        />
       ) : (
         usage && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-            <p className="text-xs text-slate-500">Monthly Tokens Used</p>
-            <p className="text-2xl font-bold mt-1">{usage.monthlyTokensUsed.toLocaleString()}</p>
-            <p className="text-[11px] text-slate-400">
-              Budget: {usage.monthlyBudget.toLocaleString()}
-            </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <p className="text-xs text-slate-500">Monthly Tokens Used</p>
+              <p className="text-2xl font-bold mt-1">{usage.monthlyTokensUsed.toLocaleString()}</p>
+              <p className="text-[11px] text-slate-400">
+                Budget: {usage.monthlyBudget.toLocaleString()}
+              </p>
+            </div>
+            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <p className="text-xs text-slate-500">Cache Hit Rate</p>
+              <p className="text-2xl font-bold mt-1">{usage.cacheHitRate}%</p>
+              <p className="text-[11px] text-slate-400">{usage.cacheHits} cached responses</p>
+            </div>
+            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <p className="text-xs text-slate-500">Estimated Cost (MTD)</p>
+              <p className="text-2xl font-bold mt-1">${usage.totalCostUsd}</p>
+              <p className="text-[11px] text-slate-400">{usage.totalRequestsThisMonth} requests</p>
+            </div>
+            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <p className="text-xs text-slate-500">Tool Audit Entries</p>
+              <p className="text-2xl font-bold mt-1">{usage.recentToolCalls?.length || 0}</p>
+              <p className="text-[11px] text-slate-400">RBAC + Org Isolated</p>
+            </div>
           </div>
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-            <p className="text-xs text-slate-500">Cache Hit Rate</p>
-            <p className="text-2xl font-bold mt-1">{usage.cacheHitRate}%</p>
-            <p className="text-[11px] text-slate-400">{usage.cacheHits} cached responses</p>
-          </div>
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-            <p className="text-xs text-slate-500">Estimated Cost (MTD)</p>
-            <p className="text-2xl font-bold mt-1">${usage.totalCostUsd}</p>
-            <p className="text-[11px] text-slate-400">{usage.totalRequestsThisMonth} requests</p>
-          </div>
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-            <p className="text-xs text-slate-500">Tool Audit Entries</p>
-            <p className="text-2xl font-bold mt-1">{usage.recentToolCalls?.length || 0}</p>
-            <p className="text-[11px] text-slate-400">RBAC + Org Isolated</p>
-          </div>
-        </div>
-      ))}
+        )
+      )}
 
       {/* Recent Tool Audit Log */}
       {usage?.recentToolCalls?.length > 0 && (

@@ -32,9 +32,9 @@ async function setupMockApi(page) {
 
   await page.addInitScript(
     ({ org, user }) => {
-      localStorage.setItem('apiwatch_access_token', 'mock-jwt-token');
+      localStorage.setItem('apiwatch_auth_token', 'mock-jwt-token');
       localStorage.setItem('apiwatch_user', JSON.stringify(user));
-      localStorage.setItem('apiwatch_org', JSON.stringify(org));
+      localStorage.setItem('apiwatch_active_org_id', org.id);
     },
     { org: MOCK_ORG, user: MOCK_USER }
   );
@@ -269,7 +269,7 @@ test.describe('Custom Dashboards & Keyboard Navigation', () => {
 
     // Open Command Palette with Ctrl+K
     await page.keyboard.press('Control+k');
-    const input = page.getByLabel('Command palette search');
+    const input = page.getByPlaceholder(/Search services, incidents/i);
     await expect(input).toBeFocused();
 
     // Type "Services" and navigate with Enter

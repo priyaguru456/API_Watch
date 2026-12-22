@@ -244,8 +244,8 @@ export function RunbooksPage() {
             </span>
           </div>
           <p className="text-xs text-slate-400">
-            ACTION steps (webhooks via SSRF guard or automations) are off by default per org, require
-            ADMIN to enable, and always require human approval.
+            ACTION steps (webhooks via SSRF guard or automations) are off by default per org,
+            require ADMIN to enable, and always require human approval.
           </p>
         </div>
         {isAdmin && (
@@ -417,9 +417,7 @@ export function RunbooksPage() {
                   </div>
                   {exportedMd && (
                     <div>
-                      <h4 className="mb-1 text-xs font-medium text-slate-400">
-                        Exported Markdown
-                      </h4>
+                      <h4 className="mb-1 text-xs font-medium text-slate-400">Exported Markdown</h4>
                       <textarea
                         readOnly
                         value={exportedMd}
@@ -629,7 +627,10 @@ export function RunbooksPage() {
               >
                 Cancel
               </button>
-              <button type="submit" className="rounded bg-indigo-600 px-3 py-1.5 text-sm text-white">
+              <button
+                type="submit"
+                className="rounded bg-indigo-600 px-3 py-1.5 text-sm text-white"
+              >
                 Create Draft
               </button>
             </div>
@@ -661,7 +662,10 @@ export function RunbooksPage() {
               >
                 Cancel
               </button>
-              <button type="submit" className="rounded bg-indigo-600 px-3 py-1.5 text-sm text-white">
+              <button
+                type="submit"
+                className="rounded bg-indigo-600 px-3 py-1.5 text-sm text-white"
+              >
                 Import
               </button>
             </div>

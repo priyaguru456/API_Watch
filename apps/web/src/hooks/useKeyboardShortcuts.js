@@ -41,7 +41,7 @@ export function useKeyboardShortcuts({ onOpenPalette, onToggleShortcuts }) {
       if (isTypingTarget(e.target)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
-      if (e.key === '?') {
+      if (e.key === '?' || (e.shiftKey && e.key === '/')) {
         e.preventDefault();
         onToggleShortcuts?.();
         return;

@@ -84,8 +84,9 @@ export function CommandPalette({ open, onOpenChange, onOpenShortcuts }) {
       searchApi
         .search(query, 10)
         .then((res) => {
-          if (active && res.data?.results) {
-            setResults(res.data.results);
+          const searchResults = res?.results || res?.data?.results;
+          if (active && searchResults) {
+            setResults(searchResults);
           }
         })
         .catch(() => {});

@@ -11,7 +11,7 @@ export function VersionHistoryDrawer({ open, dashboardId, onRestore, onClose }) 
     setLoading(true);
     dashboardsApi
       .getVersions(dashboardId)
-      .then((res) => setVersions(res.data?.versions || []))
+      .then((res) => setVersions(res?.versions || res?.data?.versions || []))
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [open, dashboardId]);

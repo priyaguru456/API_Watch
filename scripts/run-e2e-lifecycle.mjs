@@ -304,6 +304,8 @@ async function main() {
         env: {
           ...process.env,
           PLAYWRIGHT_BASE_URL: `http://127.0.0.1:${WEB_PORT}`,
+          PLAYWRIGHT_API_URL: `http://127.0.0.1:${API_PORT}/api/v1`,
+          VITE_API_BASE_URL: `http://127.0.0.1:${API_PORT}/api/v1`,
           E2E_API_URL: `http://127.0.0.1:${API_PORT}/api/v1`,
           E2E_TARGET_URL: `http://127.0.0.1:${TARGET_PORT}`,
           E2E_WEBHOOK_URL: `http://127.0.0.1:${WEBHOOK_PORT}`,

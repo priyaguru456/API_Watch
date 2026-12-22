@@ -77,10 +77,7 @@ describe('Security Headers, CORS, Cookies, Rate Limits, Timeouts & Error Hygiene
 
   it('enforces 1MB JSON body size limit and returns 413 without stack traces', async () => {
     const oversized = { data: 'A'.repeat(1_200_000) };
-    const res = await request(app)
-      .post('/api/v1/auth/login')
-      .send(oversized)
-      .expect(413);
+    const res = await request(app).post('/api/v1/auth/login').send(oversized).expect(413);
 
     expect(res.body.success).toBe(false);
     expect(res.body.stack).toBeUndefined();
@@ -110,7 +107,8 @@ describe('Security Headers, CORS, Cookies, Rate Limits, Timeouts & Error Hygiene
       env: {
         ...process.env,
         NODE_ENV: 'test',
-        DATABASE_URL: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/apiwatch_test',
+        DATABASE_URL:
+          process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/apiwatch_test',
         REDIS_URL: process.env.REDIS_URL || 'redis://localhost:6380',
         JWT_SECRET: 'test-jwt-secret-value-with-high-entropy-9f8e7d6c5b4a',
         ENCRYPTION_KEY: 'a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8',

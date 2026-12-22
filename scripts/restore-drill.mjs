@@ -14,7 +14,12 @@ const monorepoRoot = path.resolve(__dirname, '..');
 
 dotenv.config({ path: path.join(monorepoRoot, '.env') });
 
-function runPsql(adminUrl, targetDb, sqlInput, dockerContainer = process.env.POSTGRES_CONTAINER || 'apiwatch-postgres') {
+function runPsql(
+  adminUrl,
+  targetDb,
+  sqlInput,
+  dockerContainer = process.env.POSTGRES_CONTAINER || 'apiwatch-postgres'
+) {
   const parsed = new URL(adminUrl);
   const user = decodeURIComponent(parsed.username || 'postgres');
   const password = decodeURIComponent(parsed.password || '');
@@ -85,7 +90,9 @@ export async function runRestoreDrill({
   const encryptedBuf = fs.readFileSync(encryptedPath);
   const actualSha = sha256Hex(encryptedBuf);
   if (actualSha !== latest.sha256) {
-    throw new Error(`Checksum mismatch for ${latest.filename}: expected ${latest.sha256}, got ${actualSha}`);
+    throw new Error(
+      `Checksum mismatch for ${latest.filename}: expected ${latest.sha256}, got ${actualSha}`
+    );
   }
 
   const key = deriveBackupKey(encryptionKey);

@@ -11,7 +11,7 @@ import { MetricRollupEngine } from '../../../worker/src/rollups/metric-rollup-en
 import { PartitionManager } from '../../../worker/src/rollups/partition-manager.js';
 import { MetricAlertEvaluator } from '../../../worker/src/alerting/metric-alert-evaluator.js';
 import { RetentionJobRunner } from '../../../worker/src/retention/retention-job.js';
-import { AgentRunner } from '../../../agent/src/index.js';
+import { AgentRunner } from '../../../agent/src/runner.js';
 import { collectDockerMetrics } from '../../../agent/src/collectors/docker.js';
 import { OtlpMetricSender } from '../../../agent/src/otlp-sender.js';
 

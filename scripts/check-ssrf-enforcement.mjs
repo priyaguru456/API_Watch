@@ -41,7 +41,8 @@ const FORBIDDEN_PATTERNS = [
   },
   {
     name: 'direct net/dns/tls call',
-    regex: /\b(?:net\.(?:connect|createConnection|Socket)|dns\.(?:lookup|resolve\w*)|tls\.connect)\b/,
+    regex:
+      /\b(?:net\.(?:connect|createConnection|Socket)|dns\.(?:lookup|resolve\w*)|tls\.connect)\b/,
   },
 ];
 
@@ -62,9 +63,7 @@ function walk(dir, files = []) {
 }
 
 function stripComments(code) {
-  return code
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/^\s*\/\/.*$/gm, '');
+  return code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 }
 
 const violations = [];
@@ -89,11 +88,15 @@ for (const relRoot of SCAN_ROOTS) {
 }
 
 if (violations.length > 0) {
-  console.error('SSRF Enforcement Check FAILED. Direct outbound HTTP/net/dns/tls found outside @apiwatch/ssrf-guard:');
+  console.error(
+    'SSRF Enforcement Check FAILED. Direct outbound HTTP/net/dns/tls found outside @apiwatch/ssrf-guard:'
+  );
   for (const v of violations) {
     console.error(`  - ${v.file}:${v.line} [${v.rule}] ${v.snippet}`);
   }
   process.exit(1);
 }
 
-console.info('SSRF Enforcement Check PASSED: 0 direct outbound HTTP/net/dns/tls violations outside @apiwatch/ssrf-guard.');
+console.info(
+  'SSRF Enforcement Check PASSED: 0 direct outbound HTTP/net/dns/tls violations outside @apiwatch/ssrf-guard.'
+);

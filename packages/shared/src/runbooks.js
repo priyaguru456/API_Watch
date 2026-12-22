@@ -170,7 +170,10 @@ export const RUNBOOK_TEMPLATES = [
         description: 'Confirm downstream dependencies and DB connection pools are healthy.',
         type: 'MANUAL',
         config: {
-          checklistItems: ['Verify DB connection pool saturation', 'Check downstream service status'],
+          checklistItems: [
+            'Verify DB connection pool saturation',
+            'Check downstream service status',
+          ],
         },
         required: false,
       },
@@ -405,7 +408,8 @@ export function parseRunbookMarkdown(markdown, overrides = {}) {
     serviceGroupIds: overrides.serviceGroupIds || [],
     alertRuleIds: overrides.alertRuleIds || [],
     errorSignatures:
-      overrides.errorSignatures || (Array.isArray(meta.errorSignatures) ? meta.errorSignatures : []),
+      overrides.errorSignatures ||
+      (Array.isArray(meta.errorSignatures) ? meta.errorSignatures : []),
     steps,
   };
 }
