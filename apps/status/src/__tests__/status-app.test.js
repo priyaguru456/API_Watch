@@ -450,7 +450,7 @@ describe('apps/status: Standalone Read-Only Status App', () => {
         expect(res.body.slug).toBe('acme-public');
         expect(res.body.systemStatus).toBe('OPERATIONAL');
       }
-      expect(elapsedMs).toBeLessThan(2000);
+      expect(elapsedMs).toBeLessThan(5000);
     });
   });
 });

@@ -1,6 +1,6 @@
 # AI Investigation Evaluation Report
 
-- **Generated At**: 2026-12-22T11:11:35.742Z
+- **Generated At**: 2026-12-22T12:04:28.845Z
 - **Mode**: deterministic
 - **Total Synthetic Incidents**: 22
 - **Citation Validity Rate**: 100%

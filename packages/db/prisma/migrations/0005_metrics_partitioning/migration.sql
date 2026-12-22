@@ -126,6 +126,14 @@ BEGIN
   END IF;
 END $$;
 
+-- Transfer ownership to apiwatch_migrator before calling SECURITY DEFINER create_monthly_partition
+DO $$
+BEGIN
+  IF (SELECT usesuper FROM pg_user WHERE usename = current_user) THEN
+    ALTER TABLE "metrics" OWNER TO apiwatch_migrator;
+  END IF;
+END $$;
+
 -- Ensure current and next month partitions exist
 SELECT create_monthly_partition('metrics', NOW());
 SELECT create_monthly_partition('metrics', NOW() + INTERVAL '1 month');

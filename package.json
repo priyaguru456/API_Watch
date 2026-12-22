@@ -37,6 +37,7 @@
     "check:imports": "node scripts/check-imports.mjs",
     "check:ssrf": "node scripts/check-ssrf-enforcement.mjs",
     "check:parity": "node scripts/check-api-parity.mjs",
+    "audit:check": "node scripts/check-security-audit.mjs",
     "generate:matrix": "node scripts/generate-integration-matrix.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
