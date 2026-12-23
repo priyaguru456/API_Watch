@@ -51,7 +51,7 @@ function runMigrateDeploy(databaseUrl) {
     env: {
       ...process.env,
       DATABASE_URL: databaseUrl,
-      DIRECT_URL: process.env.DIRECT_URL || databaseUrl,
+      DIRECT_URL: databaseUrl,
     },
   });
 }
@@ -115,6 +115,7 @@ export async function setup() {
   process.env.APIWATCH_TEST_BASE_URL = baseUrl;
   process.env.APIWATCH_TEST_REDIS_URL = redisUrl;
   process.env.DATABASE_URL = defaultTestUrl;
+  process.env.DIRECT_URL = defaultTestUrl;
   process.env.MIGRATOR_DATABASE_URL = defaultTestUrl;
 }
 
