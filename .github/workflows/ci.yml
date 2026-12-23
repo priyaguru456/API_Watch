@@ -52,7 +52,7 @@ jobs:
       - name: Audit npm dependencies (fail on unmitigated high or critical)
         run: npm run audit:check
       - name: Scan repository for secrets with Gitleaks
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
