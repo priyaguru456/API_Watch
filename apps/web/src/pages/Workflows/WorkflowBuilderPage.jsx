@@ -661,3 +661,5 @@ export function WorkflowBuilderPage() {
     </div>
   );
 }
+
+export default WorkflowBuilderPage;

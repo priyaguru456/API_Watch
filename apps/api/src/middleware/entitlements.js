@@ -120,11 +120,12 @@ export function createOrgEntitlementMiddleware(options = {}) {
         );
       }
 
-      const rl = await checkOrgRateLimit(
-        req.organizationId,
-        resolved.entitlements.apiRateLimitPerMin,
-        { redis }
-      );
+      const effectiveRateLimit =
+        process.env.NODE_ENV === 'test' && Number(process.env.E2E_ORG_RATE_LIMIT_OVERRIDE) > 0
+          ? Number(process.env.E2E_ORG_RATE_LIMIT_OVERRIDE)
+          : resolved.entitlements.apiRateLimitPerMin;
+
+      const rl = await checkOrgRateLimit(req.organizationId, effectiveRateLimit, { redis });
       applyRateLimitHeaders(res, rl);
 
       if (!rl.allowed) {

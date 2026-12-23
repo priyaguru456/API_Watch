@@ -117,7 +117,7 @@ export async function assembleIncidentEvidence({
         organizationId,
         ...(incident.serviceId ? { serviceId: incident.serviceId } : {}),
       },
-      orderBy: { deployedAt: 'desc' },
+      orderBy: { startedAt: 'desc' },
       take: 10,
     }),
     incident.serviceId

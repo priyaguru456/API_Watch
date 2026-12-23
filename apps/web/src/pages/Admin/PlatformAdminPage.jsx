@@ -251,3 +251,5 @@ export function PlatformAdminPage() {
     </div>
   );
 }
+
+export default PlatformAdminPage;

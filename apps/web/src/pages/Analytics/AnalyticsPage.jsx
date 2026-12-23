@@ -40,7 +40,7 @@ export function AnalyticsPage() {
     queryKey: ['analytics-availability', range],
     queryFn: async () => {
       const res = await analyticsApi.getAvailability({ range });
-      return res.data;
+      return res?.data ?? res ?? null;
     },
   });
 
@@ -48,7 +48,7 @@ export function AnalyticsPage() {
     queryKey: ['analytics-percentiles', range],
     queryFn: async () => {
       const res = await analyticsApi.getPercentiles({ range });
-      return res.data?.data || [];
+      return res?.data?.data || res?.data || [];
     },
   });
 
@@ -56,7 +56,7 @@ export function AnalyticsPage() {
     queryKey: ['analytics-error-rate', range],
     queryFn: async () => {
       const res = await analyticsApi.getErrorRate({ range });
-      return res.data;
+      return res?.data ?? res ?? null;
     },
   });
 
@@ -64,7 +64,7 @@ export function AnalyticsPage() {
     queryKey: ['analytics-top-failing', range],
     queryFn: async () => {
       const res = await analyticsApi.getTopFailing({ range });
-      return res.data?.topFailing || [];
+      return res?.data?.topFailing || res?.topFailing || [];
     },
   });
 
@@ -72,7 +72,7 @@ export function AnalyticsPage() {
     queryKey: ['analytics-slowest', range],
     queryFn: async () => {
       const res = await analyticsApi.getSlowest({ range });
-      return res.data?.slowest || [];
+      return res?.data?.slowest || res?.slowest || [];
     },
   });
 
@@ -80,7 +80,7 @@ export function AnalyticsPage() {
     queryKey: ['analytics-regions', range],
     queryFn: async () => {
       const res = await analyticsApi.getRegionComparison({ range });
-      return res.data?.regions || [];
+      return res?.data?.regions || res?.regions || [];
     },
   });
 
@@ -88,7 +88,7 @@ export function AnalyticsPage() {
     queryKey: ['analytics-region-health', range],
     queryFn: async () => {
       const res = await analyticsApi.getRegionHealth({ range });
-      return res.data;
+      return res?.data ?? res ?? null;
     },
   });
 
@@ -96,7 +96,7 @@ export function AnalyticsPage() {
     queryKey: ['analytics-env', range],
     queryFn: async () => {
       const res = await analyticsApi.getEnvironmentComparison({ range });
-      return res.data?.environments || [];
+      return res?.data?.environments || res?.environments || [];
     },
   });
 
@@ -107,7 +107,7 @@ export function AnalyticsPage() {
     queryKey: ['analytics-explain'],
     queryFn: async () => {
       const res = await analyticsApi.getExplainAnalyze();
-      return res.data;
+      return res?.data ?? res ?? null;
     },
     enabled: showExplain,
   });

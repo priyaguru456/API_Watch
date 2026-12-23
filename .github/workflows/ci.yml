@@ -74,6 +74,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run db:generate
+      - name: Install Playwright Chromium for browser-probe unit tests
+        run: npm run e2e:install:ci
       - name: Run unit tests with critical-package coverage thresholds
         run: npm run test:coverage
       - name: Run property-based tests
@@ -97,6 +99,7 @@ jobs:
           --health-retries 5
     env:
       DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5432/apiwatch_test?schema=public
+      DIRECT_URL: postgresql://postgres:postgrespassword@localhost:5432/apiwatch_test?schema=public
       MIGRATOR_DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5432/apiwatch_test?schema=public
       SHADOW_DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5432/apiwatch_shadow?schema=public
     steps:
@@ -147,6 +150,7 @@ jobs:
           --health-retries 5
     env:
       DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5432/apiwatch_test?schema=public
+      DIRECT_URL: postgresql://postgres:postgrespassword@localhost:5432/apiwatch_test?schema=public
       MIGRATOR_DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5432/apiwatch_test?schema=public
       TEST_DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5432/apiwatch_test?schema=public
       REDIS_URL: redis://localhost:6380

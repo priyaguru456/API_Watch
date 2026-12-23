@@ -6,7 +6,7 @@ export function useDeployments(params = {}) {
     queryKey: ['deployments', params],
     queryFn: async () => {
       const res = await deploymentsApi.list(params);
-      return res.data;
+      return res?.data?.data ? res.data : (res ?? null);
     },
   });
 }
@@ -16,7 +16,7 @@ export function useDeployment(id, params = {}) {
     queryKey: ['deployment', id, params],
     queryFn: async () => {
       const res = await deploymentsApi.getById(id, params);
-      return res.data;
+      return res?.data ?? res ?? null;
     },
     enabled: Boolean(id),
   });
@@ -27,7 +27,7 @@ export function useDoraMetrics(params = {}) {
     queryKey: ['dora-metrics', params],
     queryFn: async () => {
       const res = await deploymentsApi.getDora(params);
-      return res.data;
+      return res?.data ?? res ?? null;
     },
   });
 }
@@ -37,7 +37,7 @@ export function useDeploymentFreeze(params = {}) {
     queryKey: ['deployment-freeze', params],
     queryFn: async () => {
       const res = await deploymentsApi.getFreeze(params);
-      return res.data;
+      return res?.data ?? res ?? null;
     },
   });
 }
@@ -47,7 +47,7 @@ export function useDeploymentMappings() {
     queryKey: ['deployment-mappings'],
     queryFn: async () => {
       const res = await deploymentsApi.listMappings();
-      return res.data?.data || [];
+      return res?.data?.data || res?.data || [];
     },
   });
 }
@@ -57,7 +57,7 @@ export function useDeliveryKeys() {
     queryKey: ['delivery-keys'],
     queryFn: async () => {
       const res = await deploymentsApi.listKeys();
-      return res.data?.data || [];
+      return res?.data?.data || res?.data || [];
     },
   });
 }

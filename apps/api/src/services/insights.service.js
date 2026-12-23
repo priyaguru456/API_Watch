@@ -179,7 +179,7 @@ export async function getRecurringFailureAnalysis({
     }),
     db.deployment
       ? db.deployment.findMany({
-          where: { organizationId, deployedAt: { gte: since } },
+          where: { organizationId, startedAt: { gte: since } },
         })
       : [],
     db.service.findMany({ where: { organizationId } }),

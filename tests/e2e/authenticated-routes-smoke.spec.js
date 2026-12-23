@@ -69,11 +69,17 @@ test.describe('Authenticated Routes Real-Stack Smoke Test', () => {
       pageErrors.push(`[${page.url()}] ${err.message}`);
     });
     page.on('requestfailed', (req) => {
-      // Ignore SSE aborts during route navigation
-      if (req.url().includes('/events/stream')) return;
-      failedRequests.push(
-        `[${page.url()}] FAILED ${req.method()} ${req.url()}: ${req.failure()?.errorText}`
-      );
+      // Ignore SSE streams and in-flight requests aborted by rapid route navigation
+      const url = req.url();
+      const errorText = req.failure()?.errorText || '';
+      if (
+        url.includes('/events/stream') ||
+        url.includes('/api/v1/events') ||
+        errorText === 'net::ERR_ABORTED'
+      ) {
+        return;
+      }
+      failedRequests.push(`[${page.url()}] FAILED ${req.method()} ${url}: ${errorText}`);
     });
     page.on('response', (res) => {
       if (res.status() >= 500) {
@@ -96,7 +102,8 @@ test.describe('Authenticated Routes Real-Stack Smoke Test', () => {
     // Visit every authenticated route
     for (const routePath of AUTHENTICATED_ROUTES) {
       await page.goto(routePath, { waitUntil: 'domcontentloaded' });
-      await page.waitForTimeout(400);
+      await expect(page.locator('main')).toBeVisible({ timeout: 10000 });
+      await page.waitForTimeout(250);
 
       const bodyText = await page.locator('body').innerText();
       expect(bodyText.trim().length, `Route ${routePath} rendered empty body`).toBeGreaterThan(0);

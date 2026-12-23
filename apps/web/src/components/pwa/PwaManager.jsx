@@ -29,9 +29,11 @@ export function PwaManager() {
       return undefined;
     }
 
+    const hadController = Boolean(navigator.serviceWorker.controller);
     let refreshing = false;
     const onControllerChange = () => {
-      if (refreshing) return;
+      // Only reload when replacing an existing active SW, never on initial SW claim
+      if (!hadController || refreshing) return;
       refreshing = true;
       window.location.reload();
     };

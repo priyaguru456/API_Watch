@@ -223,3 +223,5 @@ export function WorkflowsPage() {
     </div>
   );
 }
+
+export default WorkflowsPage;

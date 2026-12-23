@@ -877,3 +877,5 @@ export function PostmortemEditorPage() {
     </div>
   );
 }
+
+export default PostmortemEditorPage;

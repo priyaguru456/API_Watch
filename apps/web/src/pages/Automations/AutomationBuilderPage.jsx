@@ -595,3 +595,5 @@ export function AutomationBuilderPage() {
     </div>
   );
 }
+
+export default AutomationBuilderPage;

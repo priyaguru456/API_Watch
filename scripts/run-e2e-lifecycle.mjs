@@ -254,6 +254,7 @@ async function main() {
       ENCRYPTION_KEY: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
       CORS_ORIGIN: `http://127.0.0.1:${WEB_PORT}`,
       SSRF_GUARD_ALLOW_LOOPBACK_IN_TEST: 'true',
+      E2E_ORG_RATE_LIMIT_OVERRIDE: '1000',
       HOST: '127.0.0.1',
       PORT: String(API_PORT),
       WORKER_PORT: String(WORKER_PORT),
@@ -271,15 +272,26 @@ async function main() {
     });
     children.push(workerProc);
 
-    const viteBin = path.join(rootDir, 'node_modules', 'vite', 'bin', 'vite.js');
+    const webViteBin = path.join(rootDir, 'apps', 'web', 'node_modules', 'vite', 'bin', 'vite.js');
+    const viteBin = fs.existsSync(webViteBin)
+      ? webViteBin
+      : path.join(rootDir, 'node_modules', 'vite', 'bin', 'vite.js');
+    const webEnv = {
+      ...sharedEnv,
+      NODE_ENV: 'production',
+      VITE_API_BASE_URL: `http://127.0.0.1:${API_PORT}/api/v1`,
+    };
+    // Build once so Playwright never races Vite dev-server dependency re-optimization
+    execFileSync(process.execPath, [viteBin, 'build', 'apps/web'], {
+      cwd: rootDir,
+      env: webEnv,
+      stdio: 'inherit',
+    });
     const webProc = spawnProc(
       'web',
       process.execPath,
-      [viteBin, 'apps/web', '--port', String(WEB_PORT), '--host', '127.0.0.1'],
-      {
-        ...sharedEnv,
-        VITE_API_BASE_URL: `http://127.0.0.1:${API_PORT}/api/v1`,
-      }
+      [viteBin, 'preview', 'apps/web', '--port', String(WEB_PORT), '--host', '127.0.0.1'],
+      webEnv
     );
     children.push(webProc);
 

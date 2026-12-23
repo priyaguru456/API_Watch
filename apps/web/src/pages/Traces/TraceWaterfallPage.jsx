@@ -247,3 +247,5 @@ export function TraceWaterfallPage() {
     </div>
   );
 }
+
+export default TraceWaterfallPage;

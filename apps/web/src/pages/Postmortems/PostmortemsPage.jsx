@@ -241,3 +241,5 @@ export function PostmortemsPage() {
     </div>
   );
 }
+
+export default PostmortemsPage;

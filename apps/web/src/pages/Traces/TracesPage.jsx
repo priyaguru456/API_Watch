@@ -184,3 +184,5 @@ export function TracesPage() {
     </div>
   );
 }
+
+export default TracesPage;

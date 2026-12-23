@@ -461,3 +461,5 @@ export function AutomationsPage() {
     </div>
   );
 }
+
+export default AutomationsPage;

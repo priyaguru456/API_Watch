@@ -287,7 +287,7 @@ export async function executeCopilotTool({
           organizationId,
           ...(args.serviceId ? { serviceId: args.serviceId } : {}),
         },
-        orderBy: { deployedAt: 'desc' },
+        orderBy: { startedAt: 'desc' },
         take: args.limit,
       });
       result = {
@@ -300,7 +300,7 @@ export async function executeCopilotTool({
             commitSha: d.commitSha,
             environment: d.environment,
             status: d.status,
-            deployedAt: d.deployedAt,
+            deployedAt: d.startedAt || d.deployedAt || d.createdAt,
           }))
         ),
       };

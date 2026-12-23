@@ -51,6 +51,7 @@ function runMigrateDeploy(databaseUrl) {
     env: {
       ...process.env,
       DATABASE_URL: databaseUrl,
+      DIRECT_URL: process.env.DIRECT_URL || databaseUrl,
     },
   });
 }

@@ -403,3 +403,5 @@ export function LogsExplorerPage() {
     </div>
   );
 }
+
+export default LogsExplorerPage;

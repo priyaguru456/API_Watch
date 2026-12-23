@@ -10,6 +10,7 @@ export function Button({
   size = 'md',
   className = '',
   disabled = false,
+  isLoading = false,
   type = 'button',
   onClick,
   ...props
@@ -36,7 +37,7 @@ export function Button({
   return (
     <button
       type={type}
-      disabled={disabled}
+      disabled={disabled || isLoading}
       onClick={onClick}
       className={cn(baseStyles, variants[variant], sizes[size], className)}
       {...props}
