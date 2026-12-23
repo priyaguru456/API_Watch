@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM mcr.microsoft.com/playwright:v1.50.0-noble AS runner
+FROM mcr.microsoft.com/playwright:v1.65.2-noble AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
@@ -23,8 +23,7 @@ COPY packages/shared/package.json ./packages/shared/
 COPY packages/ssrf-guard/package.json ./packages/ssrf-guard/
 COPY packages/vault/package.json ./packages/vault/
 
-RUN npm install -g npm@12 \
-  && npm ci --workspace=@apiwatch/browser-probe --workspace=@apiwatch/shared --workspace=@apiwatch/ssrf-guard --include-workspace-root --omit=dev --ignore-scripts
+RUN npm ci --workspace=@apiwatch/browser-probe --workspace=@apiwatch/shared --workspace=@apiwatch/ssrf-guard --include-workspace-root --omit=dev --ignore-scripts
 
 COPY packages/shared ./packages/shared
 COPY packages/ssrf-guard ./packages/ssrf-guard
