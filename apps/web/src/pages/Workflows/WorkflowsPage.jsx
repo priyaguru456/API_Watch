@@ -17,6 +17,11 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx';
 import { EmptyState } from '../../components/ui/EmptyState.jsx';
 import { ErrorState } from '../../components/ui/ErrorState.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
+import {
+  formatInterval,
+  formatRegionShort,
+  getFriendlyErrorMessage,
+} from '../../utils/formatters.js';
 
 export function WorkflowsPage() {
   const [workflows, setWorkflows] = useState([]);
@@ -49,15 +54,13 @@ export function WorkflowsPage() {
     try {
       const outcome = await workflowsApi.runWorkflow(id);
       if (outcome.success) {
-        toast.success('Workflow run succeeded!');
+        toast.success('Workflow run succeeded.');
       } else {
-        toast.warning(
-          `Workflow run failed at step ${outcome.failingStep}: ${outcome.errorMessage}`
-        );
+        toast.warning(`Workflow run failed at step ${outcome.failingStep}.`);
       }
       fetchWorkflows();
     } catch (err) {
-      toast.error(err?.message || 'Workflow run failed', { requestId: err?.requestId });
+      toast.error(getFriendlyErrorMessage(err, "Couldn't run workflow right now."));
     } finally {
       setRunningId(null);
     }
@@ -72,7 +75,7 @@ export function WorkflowsPage() {
       setDeleteId(null);
       fetchWorkflows();
     } catch (err) {
-      toast.error(err?.message || 'Failed to delete workflow', { requestId: err?.requestId });
+      toast.error(getFriendlyErrorMessage(err, "Couldn't delete workflow."));
     } finally {
       setIsDeleting(false);
     }
@@ -81,15 +84,15 @@ export function WorkflowsPage() {
   return (
     <div className="p-6 max-w-6xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex items-center justify-between pb-4 border-b border-stone-200 dark:border-stone-800">
         <div>
           <div className="flex items-center space-x-2">
-            <Layers className="h-6 w-6 text-indigo-600" />
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            <Layers className="h-6 w-6 text-orange-600" />
+            <h1 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
               Multi-Step Workflows
             </h1>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
             Simulate and monitor complex customer journeys, multi-step checkout flows, and API
             chaining.
           </p>
@@ -97,7 +100,7 @@ export function WorkflowsPage() {
 
         <Link
           to="/workflows/builder"
-          className="flex items-center space-x-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs rounded-xl shadow-xs transition"
+          className="flex items-center space-x-2 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-medium text-xs rounded-xl shadow-xs transition"
         >
           <Plus className="h-4 w-4" />
           <span>New Workflow</span>
@@ -120,7 +123,7 @@ export function WorkflowsPage() {
           action={
             <Link
               to="/workflows/builder"
-              className="inline-flex items-center space-x-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold"
+              className="inline-flex items-center space-x-1.5 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-semibold"
             >
               <Plus className="h-4 w-4" />
               <span>Create Workflow</span>
@@ -136,7 +139,7 @@ export function WorkflowsPage() {
             return (
               <div
                 key={wf.id}
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4 hover:border-slate-300 transition"
+                className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4 hover:border-stone-300 transition"
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
@@ -147,32 +150,36 @@ export function WorkflowsPage() {
                           : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
                       }`}
                     >
-                      {isDown ? 'DEGRADED / DOWN' : 'OPERATIONAL'}
+                      {isDown ? 'Degraded' : 'Operational'}
                     </span>
-                    <span className="text-[11px] font-mono text-slate-400">
+                    <span className="text-[11px] font-mono text-stone-400">
                       {stepCount} {stepCount === 1 ? 'step' : 'steps'}
                     </span>
                   </div>
 
-                  <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                  <h3 className="font-bold text-sm text-stone-900 dark:text-stone-100">
                     {wf.name}
                   </h3>
                   {wf.description && (
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
                       {wf.description}
                     </p>
                   )}
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+                <div className="pt-3 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between text-xs text-stone-500">
                   <div className="flex items-center space-x-3">
                     <span className="flex items-center space-x-1">
-                      <Clock className="h-3.5 w-3.5 text-slate-400" />
-                      <span>{wf.interval}s</span>
+                      <Clock className="h-3.5 w-3.5 text-stone-400" />
+                      <span>{formatInterval(wf.interval)}</span>
                     </span>
                     <span className="flex items-center space-x-1">
-                      <Globe className="h-3.5 w-3.5 text-slate-400" />
-                      <span>{Array.isArray(wf.regions) ? wf.regions.join(', ') : 'us-east-1'}</span>
+                      <Globe className="h-3.5 w-3.5 text-stone-400" />
+                      <span>
+                        {Array.isArray(wf.regions) && wf.regions.length > 0
+                          ? wf.regions.map((r) => formatRegionShort(r)).join(', ')
+                          : '—'}
+                      </span>
                     </span>
                   </div>
 
@@ -193,7 +200,7 @@ export function WorkflowsPage() {
                       className="p-1.5 hover:bg-rose-50 text-rose-600 rounded-lg transition disabled:opacity-40 disabled:cursor-not-allowed"
                       title={
                         wf.managedBy === 'CODE'
-                          ? 'Managed by Code (read-only in UI)'
+                          ? 'Managed via config file (cannot be deleted here)'
                           : 'Delete workflow'
                       }
                     >
@@ -205,10 +212,6 @@ export function WorkflowsPage() {
             );
           })}
         </div>
-      )}
-
-      {loadError && !loading && (
-        <ErrorState title="Failed to load workflows" error={loadError} onRetry={fetchWorkflows} />
       )}
 
       <ConfirmDialog

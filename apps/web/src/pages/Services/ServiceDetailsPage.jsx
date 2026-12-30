@@ -35,6 +35,15 @@ import {
 } from '../../components/charts/DeploymentMarkers.jsx';
 import { servicesApi } from '../../services/services.api.js';
 import { ROUTES } from '../../constants/routes.js';
+import {
+  formatDateTime,
+  formatEnvironment,
+  formatInterval,
+  formatLatency,
+  formatRegion,
+  formatStatus,
+  getFriendlyErrorMessage,
+} from '../../utils/formatters.js';
 import { ServiceFormModal } from './components/ServiceFormModal.jsx';
 import { ManagedByCodeBanner } from '../../components/ManagedByCodeBanner.jsx';
 import { BacktestPanel } from '../../components/backtest/BacktestPanel.jsx';
@@ -94,7 +103,10 @@ export function ServiceDetailsPage() {
       refetchChecks();
       refetchService();
     } catch (err) {
-      setTestResult({ isSuccess: false, errorMessage: err.message });
+      setTestResult({
+        isSuccess: false,
+        errorMessage: getFriendlyErrorMessage(err, 'Live check failed. Please try again.'),
+      });
     } finally {
       setIsTesting(false);
     }
@@ -111,7 +123,7 @@ export function ServiceDetailsPage() {
       console.error('[ServiceDetailsPage] Failed to simulate status flip:', err);
       setTestResult({
         isSuccess: false,
-        errorMessage: err?.message || 'Failed to simulate status flip.',
+        errorMessage: getFriendlyErrorMessage(err, "Couldn't simulate status change."),
       });
     }
   };
@@ -127,7 +139,7 @@ export function ServiceDetailsPage() {
       toast.success('Service deleted.');
       navigate(ROUTES.SERVICES);
     } catch (err) {
-      toast.error(err?.message || 'Failed to delete service', { requestId: err?.requestId });
+      toast.error(getFriendlyErrorMessage(err, "Couldn't delete this service."));
       setIsDeleting(false);
     }
   };
@@ -144,10 +156,10 @@ export function ServiceDetailsPage() {
   if (!service) {
     return (
       <div className="p-8 text-center space-y-3">
-        <p className="text-sm text-slate-500">Service not found or removed.</p>
+        <p className="text-sm text-stone-500">Service not found or removed.</p>
         <Link
           to={ROUTES.SERVICES}
-          className="text-xs text-indigo-600 font-semibold hover:underline"
+          className="text-xs text-orange-600 font-semibold hover:underline"
         >
           Return to Services
         </Link>
@@ -163,29 +175,29 @@ export function ServiceDetailsPage() {
       <div>
         <Link
           to={ROUTES.SERVICES}
-          className="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 flex items-center mb-3"
+          className="text-xs font-semibold text-stone-500 hover:text-stone-900 dark:hover:text-stone-100 flex items-center mb-3"
         >
           <ArrowLeft className="w-3.5 h-3.5 mr-1" /> Back to Services
         </Link>
 
         {/* Header summary */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200 dark:border-stone-800">
           <div className="space-y-1">
             <div className="flex items-center space-x-3">
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+              <h1 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
                 {service.name}
               </h1>
               <Badge
                 variant={isDown ? 'danger' : service.status === 'DEGRADED' ? 'warning' : 'success'}
               >
-                {service.status}
+                {formatStatus(service.status)}
               </Badge>
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                {service.environment}
+              <span className="text-xs font-semibold text-stone-500">
+                {formatEnvironment(service.environment)}
               </span>
             </div>
-            <div className="flex items-center space-x-2 text-xs font-mono text-slate-500">
-              <span className="font-bold text-slate-800 dark:text-slate-200">{service.method}</span>
+            <div className="flex items-center space-x-2 text-xs font-mono text-stone-500">
+              <span className="font-bold text-stone-800 dark:text-stone-200">{service.method}</span>
               <span>{service.url}</span>
             </div>
           </div>
@@ -197,7 +209,7 @@ export function ServiceDetailsPage() {
               size="sm"
               disabled={isTesting}
               onClick={handleTestCheckNow}
-              className="border-indigo-300 text-indigo-700 dark:border-indigo-800 dark:text-indigo-300"
+              className="border-orange-300 text-orange-700 dark:border-orange-800 dark:text-orange-300"
             >
               <Play className={`w-3.5 h-3.5 mr-1.5 ${isTesting ? 'animate-spin' : ''}`} />
               {isTesting ? 'Probing...' : 'Test Request'}
@@ -220,7 +232,9 @@ export function ServiceDetailsPage() {
               size="sm"
               disabled={service.managedBy === 'CODE'}
               title={
-                service.managedBy === 'CODE' ? 'Managed by Code (read-only in UI)' : 'Edit service'
+                service.managedBy === 'CODE'
+                  ? 'Managed via config file — update in your repository to edit'
+                  : 'Edit service'
               }
               onClick={() => setIsEditOpen(true)}
             >
@@ -233,7 +247,7 @@ export function ServiceDetailsPage() {
               disabled={service.managedBy === 'CODE'}
               title={
                 service.managedBy === 'CODE'
-                  ? 'Managed by Code (read-only in UI)'
+                  ? 'Managed via config file — update in your repository to delete'
                   : 'Delete service'
               }
               onClick={handleDelete}
@@ -262,10 +276,11 @@ export function ServiceDetailsPage() {
               ) : (
                 <AlertCircle className="w-4 h-4 mr-1.5 text-red-600" />
               )}
-              Live Probe: {testResult.isSuccess ? 'Passed' : 'Failed'}
+              Live Check: {testResult.isSuccess ? 'Passed' : 'Failed'}
             </span>
             <span>
-              {testResult.statusCode} HTTP • {testResult.responseTimeMs}ms
+              {testResult.statusCode ? `HTTP ${testResult.statusCode}` : 'No response'} •{' '}
+              {formatLatency(testResult.responseTimeMs)}
             </span>
           </div>
           {testResult.errorMessage && <p className="font-mono">{testResult.errorMessage}</p>}
@@ -274,46 +289,46 @@ export function ServiceDetailsPage() {
 
       {/* Metric Cards Row */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <span className="text-[10px] font-semibold text-slate-400 uppercase">Current Status</span>
-          <p className="text-xl font-bold mt-1 text-slate-900 dark:text-slate-100">
-            {service.status}
+        <div className="p-4 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
+          <span className="text-[10px] font-semibold text-stone-400 uppercase">Current Status</span>
+          <p className="text-xl font-bold mt-1 text-stone-900 dark:text-stone-100">
+            {formatStatus(service.status)}
           </p>
         </div>
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <span className="text-[10px] font-semibold text-slate-400 uppercase">Check Interval</span>
-          <p className="text-xl font-bold mt-1 text-slate-900 dark:text-slate-100">
-            {service.interval}s
+        <div className="p-4 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
+          <span className="text-[10px] font-semibold text-stone-400 uppercase">Check Interval</span>
+          <p className="text-xl font-bold mt-1 text-stone-900 dark:text-stone-100">
+            {formatInterval(service.interval)}
           </p>
         </div>
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <span className="text-[10px] font-semibold text-slate-400 uppercase">
+        <div className="p-4 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
+          <span className="text-[10px] font-semibold text-stone-400 uppercase">
             Consecutive Failures
           </span>
-          <p className="text-xl font-bold mt-1 text-slate-900 dark:text-slate-100">
+          <p className="text-xl font-bold mt-1 text-stone-900 dark:text-stone-100">
             {service.consecutiveFailures || 0} / {service.failureThreshold || 3}
           </p>
         </div>
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <span className="text-[10px] font-semibold text-slate-400 uppercase">Timeout</span>
-          <p className="text-xl font-bold mt-1 text-slate-900 dark:text-slate-100">
+        <div className="p-4 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
+          <span className="text-[10px] font-semibold text-stone-400 uppercase">Timeout</span>
+          <p className="text-xl font-bold mt-1 text-stone-900 dark:text-stone-100">
             {service.timeout}s
           </p>
         </div>
       </div>
 
       {/* Latency History Chart */}
-      <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-        <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-1">
+      <div className="p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs">
+        <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100 mb-1">
           Recent Response Time History (ms)
         </h3>
-        <p className="text-xs text-slate-500 mb-4">
-          Time-series latency telemetry recorded across probe checks.
+        <p className="text-xs text-stone-500 mb-4">
+          Response time recorded across recent health checks.
         </p>
 
         <div className="h-64 w-full">
           {chartData.length === 0 ? (
-            <div className="h-full flex items-center justify-center text-xs text-slate-400">
+            <div className="h-full flex items-center justify-center text-xs text-stone-400">
               No check samples recorded yet. Click &quot;Test Request&quot; above to capture
               telemetry.
             </div>
@@ -322,8 +337,8 @@ export function ServiceDetailsPage() {
               <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="serviceLatencyGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#6366f1" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="#6366f1" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="#ea580c" stopOpacity={0.4} />
+                    <stop offset="95%" stopColor="#ea580c" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
                 <XAxis dataKey="time" stroke="#64748b" fontSize={10} />
@@ -340,7 +355,7 @@ export function ServiceDetailsPage() {
                 <Area
                   type="monotone"
                   dataKey="latency"
-                  stroke="#6366f1"
+                  stroke="#ea580c"
                   strokeWidth={2}
                   fillOpacity={1}
                   fill="url(#serviceLatencyGrad)"
@@ -358,13 +373,13 @@ export function ServiceDetailsPage() {
       </div>
 
       {/* Check History & Assertion Failures */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
-        <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+      <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xs overflow-hidden">
+        <div className="p-4 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
               Check History & Assertion Results
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-stone-500">
               Latest execution results, region, and error diagnostics.
             </p>
           </div>
@@ -374,45 +389,43 @@ export function ServiceDetailsPage() {
         </div>
 
         {checks.length === 0 ? (
-          <div className="p-8 text-center text-xs text-slate-400">
+          <div className="p-8 text-center text-xs text-stone-400">
             No check results recorded yet.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 text-[10px] text-slate-500 uppercase font-semibold">
+                <tr className="border-b border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40 text-[10px] text-stone-500 uppercase font-semibold">
                   <th className="p-3">Status</th>
-                  <th className="p-3">HTTP Code</th>
-                  <th className="p-3">Latency</th>
+                  <th className="p-3">Status Code</th>
+                  <th className="p-3">Response Time</th>
                   <th className="p-3">Region</th>
-                  <th className="p-3">Assertion Details / Error</th>
-                  <th className="p-3 text-right">Timestamp</th>
+                  <th className="p-3">Validation Result</th>
+                  <th className="p-3 text-right">Checked At</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono">
+              <tbody className="divide-y divide-stone-100 dark:divide-stone-800/60">
                 {checks.map((c) => (
                   <tr key={c.id} className={!c.isSuccess ? 'bg-red-50/20 dark:bg-red-950/10' : ''}>
                     <td className="p-3">
                       <Badge variant={c.isSuccess ? 'success' : 'danger'}>
-                        {c.isSuccess ? 'PASS' : 'FAIL'}
+                        {c.isSuccess ? 'Passed' : 'Failed'}
                       </Badge>
                     </td>
-                    <td className="p-3 font-bold">{c.statusCode}</td>
-                    <td className="p-3">{c.responseTimeMs} ms</td>
-                    <td className="p-3 text-slate-500">{c.region || 'us-east-1'}</td>
-                    <td className="p-3 text-slate-700 dark:text-slate-300">
+                    <td className="p-3 font-bold font-mono">{c.statusCode || '—'}</td>
+                    <td className="p-3">{formatLatency(c.responseTimeMs)}</td>
+                    <td className="p-3 text-stone-500">
+                      {c.region ? formatRegion(c.region) : '—'}
+                    </td>
+                    <td className="p-3 text-stone-700 dark:text-stone-300">
                       {c.errorMessage ? (
-                        <span className="text-red-600 dark:text-red-400 font-sans">
-                          {c.errorMessage}
-                        </span>
+                        <span className="text-red-600 dark:text-red-400">{c.errorMessage}</span>
                       ) : (
-                        <span className="text-slate-400 font-sans">All assertions satisfied</span>
+                        <span className="text-stone-400">All checks passed</span>
                       )}
                     </td>
-                    <td className="p-3 text-right text-slate-400">
-                      {new Date(c.checkedAt).toLocaleTimeString()}
-                    </td>
+                    <td className="p-3 text-right text-stone-400">{formatDateTime(c.checkedAt)}</td>
                   </tr>
                 ))}
               </tbody>

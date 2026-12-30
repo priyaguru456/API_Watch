@@ -205,7 +205,7 @@ export function IncidentCopilotPanel({ incidentId }) {
             key={refId}
             to={item.source?.url || `#evidence-${refId}`}
             title={item.title}
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100"
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-orange-50 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300 border border-orange-200 dark:border-orange-800 hover:bg-orange-100"
           >
             <span>{refId}</span>
             <span className="font-sans font-normal truncate max-w-[140px]">
@@ -219,11 +219,11 @@ export function IncidentCopilotPanel({ incidentId }) {
   );
 
   return (
-    <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+    <div className="p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 dark:border-stone-800 pb-3">
         <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-indigo-500" />
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+          <Sparkles className="w-4 h-4 text-orange-500" />
+          <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
             AI Investigation Copilot
           </h3>
           <Badge variant="warning">Suggestions Only — Not Confirmed Root Cause</Badge>
@@ -233,7 +233,7 @@ export function IncidentCopilotPanel({ incidentId }) {
           <button
             type="button"
             onClick={handleToggleOptIn}
-            className="text-xs px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="text-xs px-2.5 py-1 rounded-lg border border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800"
           >
             {settings.aiOptIn ? 'AI Enabled (Opted In)' : 'AI Disabled — Click to Opt In'}
           </button>
@@ -241,8 +241,8 @@ export function IncidentCopilotPanel({ incidentId }) {
       </div>
 
       {/* Visible Data-Use Notice */}
-      <div className="flex items-start gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-600 dark:text-slate-300">
-        <Lock className="w-3.5 h-3.5 mt-0.5 shrink-0 text-slate-500" />
+      <div className="flex items-start gap-2 p-2.5 rounded-xl bg-stone-50 dark:bg-stone-800/50 border border-stone-200 dark:border-stone-700 text-[11px] text-stone-600 dark:text-stone-300">
+        <Lock className="w-3.5 h-3.5 mt-0.5 shrink-0 text-stone-500" />
         <span>{settings.dataUseNotice || evidenceData?.dataUseNotice}</span>
       </div>
 
@@ -299,27 +299,27 @@ export function IncidentCopilotPanel({ incidentId }) {
       {/* Explain Tab */}
       {activeTab === 'explain' && investigation && (
         <div className="space-y-4">
-          <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 text-xs space-y-1">
-            <p className="font-semibold text-slate-800 dark:text-slate-100">Suggested Summary</p>
-            <p className="text-slate-600 dark:text-slate-300">{investigation.summary}</p>
+          <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/40 text-xs space-y-1">
+            <p className="font-semibold text-stone-800 dark:text-stone-100">Suggested Summary</p>
+            <p className="text-stone-600 dark:text-stone-300">{investigation.summary}</p>
             {investigation.impact && (
-              <p className="text-slate-500 dark:text-slate-400 pt-1">
+              <p className="text-stone-500 dark:text-stone-400 pt-1">
                 Impact: {investigation.impact}
               </p>
             )}
           </div>
 
           <div className="space-y-2.5">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-stone-500">
               Cited Hypotheses (Suggestions)
             </h4>
             {(investigation.hypotheses || []).map((hyp, idx) => (
               <div
                 key={idx}
-                className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs"
+                className="p-3 rounded-xl border border-stone-200 dark:border-stone-800 space-y-1.5 text-xs"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-slate-900 dark:text-slate-100">
+                  <span className="font-semibold text-stone-900 dark:text-stone-100">
                     {hyp.title}
                   </span>
                   <Badge
@@ -334,8 +334,8 @@ export function IncidentCopilotPanel({ incidentId }) {
                     {hyp.confidence} CONFIDENCE
                   </Badge>
                 </div>
-                <p className="text-slate-600 dark:text-slate-300">{hyp.reasoning}</p>
-                <p className="text-[11px] text-slate-500">To confirm: {hyp.whatWouldConfirm}</p>
+                <p className="text-stone-600 dark:text-stone-300">{hyp.reasoning}</p>
+                <p className="text-[11px] text-stone-500">To confirm: {hyp.whatWouldConfirm}</p>
                 {renderEvidenceCitations(hyp.evidenceRefs)}
               </div>
             ))}
@@ -343,19 +343,19 @@ export function IncidentCopilotPanel({ incidentId }) {
 
           {(investigation.nextSteps || []).length > 0 && (
             <div className="space-y-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-stone-500">
                 Recommended Next Steps (Never Auto-Executed)
               </h4>
               {investigation.nextSteps.map((step, idx) => (
                 <div
                   key={idx}
-                  className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3 text-xs"
+                  className="p-3 rounded-xl border border-stone-200 dark:border-stone-800 flex items-start justify-between gap-3 text-xs"
                 >
                   <div>
-                    <p className="font-semibold text-slate-900 dark:text-slate-100">
+                    <p className="font-semibold text-stone-900 dark:text-stone-100">
                       {step.action}
                     </p>
-                    <p className="text-slate-500">{step.rationale}</p>
+                    <p className="text-stone-500">{step.rationale}</p>
                   </div>
                   <Button size="sm" variant="secondary" onClick={() => handleRequestApproval(step)}>
                     Request Approval
@@ -370,9 +370,9 @@ export function IncidentCopilotPanel({ incidentId }) {
       {/* What Changed Tab */}
       {activeTab === 'what_changed' && whatChanged && (
         <div className="space-y-3 text-xs">
-          <p className="text-slate-700 dark:text-slate-300">{whatChanged.summary}</p>
+          <p className="text-stone-700 dark:text-stone-300">{whatChanged.summary}</p>
           {(whatChanged.changes || []).map((ch, i) => (
-            <div key={i} className="p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+            <div key={i} className="p-3 rounded-xl border border-stone-200 dark:border-stone-800">
               <div className="flex items-center justify-between">
                 <span className="font-semibold">{ch.title}</span>
                 <Badge>{ch.category}</Badge>
@@ -386,7 +386,7 @@ export function IncidentCopilotPanel({ incidentId }) {
       {/* Postmortem Draft Tab */}
       {activeTab === 'postmortem' && (
         <div className="space-y-2">
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-stone-500">
             Editable postmortem draft generated from the real incident timeline:
           </p>
           <textarea
@@ -394,7 +394,7 @@ export function IncidentCopilotPanel({ incidentId }) {
             value={postmortemText}
             onChange={(e) => setPostmortemText(e.target.value)}
             placeholder="Click 'Postmortem Draft' above to generate an editable draft from the incident timeline..."
-            className="w-full p-3 text-xs font-mono rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+            className="w-full p-3 text-xs font-mono rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100"
           />
         </div>
       )}
@@ -402,9 +402,9 @@ export function IncidentCopilotPanel({ incidentId }) {
       {/* Copilot Chat Tab */}
       {activeTab === 'chat' && (
         <div className="space-y-3">
-          <div className="h-56 overflow-y-auto space-y-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 text-xs">
+          <div className="h-56 overflow-y-auto space-y-2 p-3 rounded-xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200 dark:border-stone-800 text-xs">
             {chatHistory.length === 0 ? (
-              <p className="text-slate-400 text-center py-8">
+              <p className="text-stone-400 text-center py-8">
                 Ask read-only questions about this incident, deployments, logs, or metrics (e.g.
                 &quot;p95 of payments last 24 hours versus yesterday&quot;).
               </p>
@@ -412,12 +412,12 @@ export function IncidentCopilotPanel({ incidentId }) {
               chatHistory.map((m, i) => (
                 <div
                   key={i}
-                  className={`p-2 rounded-lg ${m.role === 'user' ? 'bg-indigo-50 dark:bg-indigo-950/40 ml-8' : 'bg-white dark:bg-slate-900 mr-8 border border-slate-200 dark:border-slate-800'}`}
+                  className={`p-2 rounded-lg ${m.role === 'user' ? 'bg-orange-50 dark:bg-orange-950/40 ml-8' : 'bg-white dark:bg-stone-900 mr-8 border border-stone-200 dark:border-stone-800'}`}
                 >
-                  <p className="font-semibold text-[10px] uppercase text-slate-400 mb-0.5">
-                    {m.role}
+                  <p className="font-semibold text-[10px] uppercase text-stone-400 mb-0.5">
+                    {m.role === 'user' ? 'You' : 'Copilot'}
                   </p>
-                  <p className="whitespace-pre-wrap text-slate-800 dark:text-slate-200">
+                  <p className="whitespace-pre-wrap text-stone-800 dark:text-stone-200">
                     {m.content}
                   </p>
                 </div>
@@ -430,7 +430,7 @@ export function IncidentCopilotPanel({ incidentId }) {
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
               placeholder="Ask Copilot (read-only)..."
-              className="flex-1 px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+              className="flex-1 px-3 py-1.5 text-xs rounded-lg border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800"
             />
             <Button type="submit" size="sm" disabled={chatLoading || !chatInput.trim()}>
               <Send className="w-3.5 h-3.5" />
@@ -441,42 +441,44 @@ export function IncidentCopilotPanel({ incidentId }) {
 
       {/* Plain Evidence Pack & Similar Incidents (Always Available Fallback) */}
       {(activeTab === 'evidence' || !investigation) && evidencePack && (
-        <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Structured Evidence Pack ({evidencePack.items.length} items, {evidencePack.totalTokens}{' '}
-            tokens)
+        <div className="space-y-2 pt-2 border-t border-stone-200 dark:border-stone-800">
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-stone-500">
+            Supporting Evidence ({evidencePack.items.length} items)
           </h4>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
             {evidencePack.items.map((item) => (
               <div
                 key={item.id}
                 id={`evidence-${item.id}`}
-                className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs space-y-1"
+                className="p-2.5 rounded-xl border border-stone-200 dark:border-stone-800 text-xs space-y-1"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono font-semibold text-indigo-600 dark:text-indigo-400">
-                    {item.id} · {item.type}
+                  <span className="font-semibold text-orange-600 dark:text-orange-400">
+                    {String(item.type || 'Evidence')
+                      .replaceAll('_', ' ')
+                      .toLowerCase()
+                      .replace(/\b\w/g, (c) => c.toUpperCase())}
                   </span>
                   <Link
                     to={item.source?.url || '#'}
-                    className="text-[11px] text-indigo-600 hover:underline inline-flex items-center gap-1"
+                    className="text-[11px] text-orange-600 hover:underline inline-flex items-center gap-1"
                   >
                     Source <ExternalLink className="w-2.5 h-2.5" />
                   </Link>
                 </div>
-                <p className="font-medium text-slate-800 dark:text-slate-200">{item.title}</p>
+                <p className="font-medium text-stone-800 dark:text-stone-200">{item.title}</p>
               </div>
             ))}
           </div>
           {similarIncidents.length > 0 && (
             <div className="pt-2">
-              <h5 className="text-xs font-semibold text-slate-500 mb-1">Similar Past Incidents</h5>
+              <h5 className="text-xs font-semibold text-stone-500 mb-1">Similar Past Incidents</h5>
               <div className="flex flex-wrap gap-2">
                 {similarIncidents.map((sim) => (
                   <Link
                     key={sim.id}
                     to={`/incidents/${sim.id}`}
-                    className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs hover:underline"
+                    className="px-2.5 py-1 rounded-lg bg-stone-100 dark:bg-stone-800 text-xs hover:underline"
                   >
                     {sim.title} ({Math.round((sim.similarityScore || 0) * 100)}% match)
                   </Link>
@@ -489,14 +491,14 @@ export function IncidentCopilotPanel({ incidentId }) {
 
       {/* Pending / Recorded Action Approvals */}
       {approvals.length > 0 && (
-        <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1">
+        <div className="pt-2 border-t border-stone-200 dark:border-stone-800 space-y-2">
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-stone-500 flex items-center gap-1">
             <ShieldAlert className="w-3.5 h-3.5" /> Action Approval Audit Log (Execution Disabled)
           </h4>
           {approvals.map((ap) => (
             <div
               key={ap.id}
-              className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-xs"
+              className="p-2.5 rounded-xl border border-stone-200 dark:border-stone-800 flex items-center justify-between gap-2 text-xs"
             >
               <div>
                 <span className="font-semibold">{ap.actionType}:</span> {ap.actionText}{' '}

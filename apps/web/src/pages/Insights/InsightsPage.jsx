@@ -21,6 +21,15 @@ import { postmortemsApi } from '../../services/postmortems.api.js';
 import { Badge } from '../../components/ui/Badge.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
+import { formatSeverity, formatStatus } from '../../utils/formatters.js';
+
+const SCORE_WEIGHT_LABELS = {
+  sloCompliance: 'Reliability Target',
+  incidentFrequency: 'Incident Frequency',
+  mttr: 'Recovery Time',
+  errorBudgetBurn: 'Budget Usage',
+  openCriticalActions: 'Open Action Items',
+};
 
 export function InsightsPage() {
   const [windowDays, setWindowDays] = useState(30);
@@ -99,11 +108,11 @@ export function InsightsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <ShieldCheck className="h-6 w-6 text-indigo-500" />
+          <h1 className="text-2xl font-bold text-stone-900 dark:text-white flex items-center gap-2">
+            <ShieldCheck className="h-6 w-6 text-orange-500" />
             Reliability Insights & Learning
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-sm text-stone-500 dark:text-stone-400 mt-1">
             Service reliability scores, recurring failure clusters, action item completion, and
             weekly digests.
           </p>
@@ -115,8 +124,8 @@ export function InsightsPage() {
               onClick={() => setWindowDays(d)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
                 windowDays === d
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+                  ? 'bg-orange-600 text-white'
+                  : 'bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-300'
               }`}
             >
               {d}d
@@ -131,19 +140,21 @@ export function InsightsPage() {
 
       {/* Documented Score Formula */}
       {showFormula && formula && (
-        <div className="rounded-xl border border-indigo-200 dark:border-indigo-900/50 bg-indigo-50/70 dark:bg-indigo-950/30 p-4 space-y-2 text-xs">
-          <h3 className="font-bold text-indigo-900 dark:text-indigo-200">
+        <div className="rounded-xl border border-orange-200 dark:border-orange-900/50 bg-orange-50/70 dark:bg-orange-950/30 p-4 space-y-2 text-xs">
+          <h3 className="font-bold text-orange-900 dark:text-orange-200">
             Reliability Score Formula (v{formula.version})
           </h3>
-          <p className="text-indigo-800 dark:text-indigo-300">{formula.description}</p>
+          <p className="text-orange-800 dark:text-orange-300">{formula.description}</p>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
             {Object.entries(formula.weights).map(([k, w]) => (
               <div
                 key={k}
-                className="bg-white dark:bg-slate-900 p-2 rounded-lg border border-indigo-100 dark:border-slate-800"
+                className="bg-white dark:bg-stone-900 p-2 rounded-lg border border-orange-100 dark:border-stone-800"
               >
-                <div className="font-semibold text-slate-700 dark:text-slate-200">{k}</div>
-                <div className="text-indigo-600 font-bold">{Math.round(w * 100)}%</div>
+                <div className="font-semibold text-stone-700 dark:text-stone-200">
+                  {SCORE_WEIGHT_LABELS[k] || k}
+                </div>
+                <div className="text-orange-600 font-bold">{Math.round(w * 100)}%</div>
               </div>
             ))}
           </div>
@@ -152,45 +163,45 @@ export function InsightsPage() {
 
       {/* KPI Summary Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-          <p className="text-xs text-slate-500">SEV1/SEV2 Postmortem Coverage</p>
-          <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1">
+        <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4">
+          <p className="text-xs text-stone-500">Critical &amp; Major Review Coverage</p>
+          <p className="text-2xl font-bold text-stone-900 dark:text-white mt-1">
             {sev12Coverage ? `${sev12Coverage.coveragePct}%` : '—'}
           </p>
-          <p className="text-[11px] text-slate-500 mt-1">
+          <p className="text-[11px] text-stone-500 mt-1">
             {sev12Coverage
               ? `${sev12Coverage.covered}/${sev12Coverage.total} incidents covered`
               : ''}
           </p>
         </div>
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-          <p className="text-xs text-slate-500">Repeat Failure Clusters</p>
-          <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1">
+        <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4">
+          <p className="text-xs text-stone-500">Repeat Failure Clusters</p>
+          <p className="text-2xl font-bold text-stone-900 dark:text-white mt-1">
             {repeatOffenders.length}
           </p>
-          <p className="text-[11px] text-slate-500 mt-1">
+          <p className="text-[11px] text-stone-500 mt-1">
             Out of {clusters.length} total clusters ({windowDays}d)
           </p>
         </div>
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-          <p className="text-xs text-slate-500">Action Item Completion Rate</p>
-          <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1">
+        <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4">
+          <p className="text-xs text-stone-500">Action Item Completion Rate</p>
+          <p className="text-2xl font-bold text-stone-900 dark:text-white mt-1">
             {actionStatsData ? `${actionStatsData.completionRate}%` : '—'}
           </p>
-          <p className="text-[11px] text-slate-500 mt-1">
+          <p className="text-[11px] text-stone-500 mt-1">
             {actionStatsData
               ? `${actionStatsData.done} done / ${actionStatsData.open + actionStatsData.inProgress} open`
               : ''}
           </p>
         </div>
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-          <p className="text-xs text-slate-500">Overdue Action Items</p>
+        <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4">
+          <p className="text-xs text-stone-500">Overdue Action Items</p>
           <p className="text-2xl font-bold text-red-600 dark:text-red-400 mt-1">
             {actionStatsData?.overdue ?? 0}
           </p>
           <button
             onClick={handleRemindOverdue}
-            className="text-[11px] text-indigo-600 hover:underline mt-1 flex items-center gap-1"
+            className="text-[11px] text-orange-600 hover:underline mt-1 flex items-center gap-1"
           >
             <Bell className="h-3 w-3" />
             Send overdue reminders
@@ -202,31 +213,33 @@ export function InsightsPage() {
       </div>
 
       {/* Service Reliability Scores */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+      <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-5 space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Activity className="h-4 w-4 text-indigo-500" />
+          <h2 className="text-sm font-bold text-stone-900 dark:text-white flex items-center gap-2">
+            <Activity className="h-4 w-4 text-orange-500" />
             Service Reliability Scores
           </h2>
-          <span className="text-xs text-slate-500">Sorted lowest-first to highlight risk</span>
+          <span className="text-xs text-stone-500">Sorted lowest-first to highlight risk</span>
         </div>
 
         {loadingScores ? (
           <Skeleton className="h-40 w-full" />
         ) : services.length === 0 ? (
-          <p className="text-xs text-slate-500">No services found.</p>
+          <p className="text-xs text-stone-500">No services found.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
+                <tr className="border-b border-stone-200 dark:border-stone-800 text-stone-500">
                   <th className="py-2 pr-4">Service</th>
                   <th className="py-2 pr-4">Score</th>
                   <th className="py-2 pr-4">Trend</th>
-                  <th className="py-2 pr-4">SLO (30%)</th>
+                  <th className="py-2 pr-4">Target (30%)</th>
                   <th className="py-2 pr-4">Incidents (25%)</th>
-                  <th className="py-2 pr-4">MTTR (20%)</th>
-                  <th className="py-2 pr-4">Burn (15%)</th>
+                  <th className="py-2 pr-4" title="Mean Time to Resolve (MTTR)">
+                    Recovery (20%)
+                  </th>
+                  <th className="py-2 pr-4">Budget (15%)</th>
                   <th className="py-2">Actions (10%)</th>
                 </tr>
               </thead>
@@ -234,10 +247,10 @@ export function InsightsPage() {
                 {services.map((svc) => (
                   <tr
                     key={svc.serviceId}
-                    className="border-b border-slate-100 dark:border-slate-800/60"
+                    className="border-b border-stone-100 dark:border-stone-800/60"
                   >
                     <td className="py-2.5 pr-4 font-semibold">
-                      <Link to={`/services/${svc.serviceId}`} className="hover:text-indigo-600">
+                      <Link to={`/services/${svc.serviceId}`} className="hover:text-orange-600">
                         {svc.serviceName}
                       </Link>
                     </td>
@@ -262,7 +275,7 @@ export function InsightsPage() {
                         ) : svc.trend === 'DECLINING' ? (
                           <TrendingDown className="h-3.5 w-3.5 text-red-500" />
                         ) : null}
-                        {svc.trend}
+                        {formatStatus(svc.trend)}
                       </span>
                     </td>
                     <td className="py-2.5 pr-4">{svc.factors?.sloCompliance?.score}</td>
@@ -280,15 +293,15 @@ export function InsightsPage() {
 
       {/* Recurring Failure Analysis & Top Reliability Risks */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+        <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-5 space-y-4">
+          <h2 className="text-sm font-bold text-stone-900 dark:text-white flex items-center gap-2">
             <Flame className="h-4 w-4 text-red-500" />
             Repeat Offenders & Failure Clusters
           </h2>
           {loadingRecurring ? (
             <Skeleton className="h-40 w-full" />
           ) : repeatOffenders.length === 0 ? (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-stone-500">
               No repeat offender clusters detected in this window.
             </p>
           ) : (
@@ -296,19 +309,19 @@ export function InsightsPage() {
               {repeatOffenders.map((cluster) => (
                 <div
                   key={cluster.id}
-                  className="p-3 rounded-lg border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 space-y-1.5"
+                  className="p-3 rounded-lg border border-stone-100 dark:border-stone-800 bg-stone-50 dark:bg-stone-950 space-y-1.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-900 dark:text-white">
+                    <span className="text-xs font-bold text-stone-900 dark:text-white">
                       {cluster.label}
                     </span>
                     <Badge variant="danger">{cluster.incidentCount} incidents</Badge>
                   </div>
-                  <p className="text-[11px] text-slate-500">
-                    Service: <strong>{cluster.serviceName}</strong> • Peak Hour (UTC):{' '}
-                    {String(cluster.peakHourUtc).padStart(2, '0')}:00
+                  <p className="text-[11px] text-stone-500">
+                    Service: <strong>{cluster.serviceName}</strong> • Peak hour:{' '}
+                    {String(cluster.peakHourUtc).padStart(2, '0')}:00 UTC
                     {cluster.correlatedDeployments?.length > 0
-                      ? ` • Deployments: ${cluster.correlatedDeployments.join(', ')}`
+                      ? ` • Related releases: ${cluster.correlatedDeployments.length}`
                       : ''}
                   </p>
                   <div className="flex flex-wrap gap-1.5 pt-1">
@@ -316,9 +329,9 @@ export function InsightsPage() {
                       <Link
                         key={inc.id}
                         to={`/incidents/${inc.id}`}
-                        className="text-[11px] px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-indigo-500"
+                        className="text-[11px] px-2 py-0.5 rounded bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 hover:border-orange-500"
                       >
-                        [{inc.severity}] {inc.title}
+                        {formatSeverity(inc.severity)} · {inc.title}
                       </Link>
                     ))}
                   </div>
@@ -329,9 +342,9 @@ export function InsightsPage() {
         </div>
 
         {/* Action Item Completion by Team */}
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <BarChart3 className="h-4 w-4 text-indigo-500" />
+        <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-5 space-y-4">
+          <h2 className="text-sm font-bold text-stone-900 dark:text-white flex items-center gap-2">
+            <BarChart3 className="h-4 w-4 text-orange-500" />
             Action Item Completion Rate by Team
           </h2>
           {actionStatsData?.byTeam?.length ? (
@@ -345,22 +358,22 @@ export function InsightsPage() {
                   <Bar
                     dataKey="completionRate"
                     name="Completion %"
-                    fill="#6366f1"
+                    fill="#ea580c"
                     radius={[4, 4, 0, 0]}
                   />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           ) : (
-            <p className="text-xs text-slate-500">No action items recorded yet.</p>
+            <p className="text-xs text-stone-500">No action items recorded yet.</p>
           )}
         </div>
       </div>
 
       {/* Top Reliability Risks */}
       {topRisks.length > 0 && (
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+        <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-5 space-y-3">
+          <h2 className="text-sm font-bold text-stone-900 dark:text-white flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-amber-500" />
             Top Reliability Risks
           </h2>
@@ -368,11 +381,11 @@ export function InsightsPage() {
             {topRisks.slice(0, 4).map((risk) => (
               <div
                 key={risk.id}
-                className="p-3 rounded-lg border border-slate-100 dark:border-slate-800 flex items-center justify-between"
+                className="p-3 rounded-lg border border-stone-100 dark:border-stone-800 flex items-center justify-between"
               >
                 <div className="min-w-0">
                   <p className="text-xs font-bold truncate">{risk.label}</p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-stone-500">
                     {risk.serviceName} • {risk.incidentCount} incident(s)
                   </p>
                 </div>
@@ -385,14 +398,14 @@ export function InsightsPage() {
 
       {/* Weekly Insights Digest */}
       {digest && (
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+        <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Mail className="h-4 w-4 text-indigo-500" />
+              <h2 className="text-sm font-bold text-stone-900 dark:text-white flex items-center gap-2">
+                <Mail className="h-4 w-4 text-orange-500" />
                 Weekly Insights Digest (Email & Slack)
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-stone-500">
                 {new Date(digest.periodStart).toLocaleDateString()} –{' '}
                 {new Date(digest.periodEnd).toLocaleDateString()}
               </p>
@@ -412,7 +425,7 @@ export function InsightsPage() {
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 Improvements
               </h3>
-              <ul className="list-disc ml-4 space-y-1 text-slate-700 dark:text-slate-300">
+              <ul className="list-disc ml-4 space-y-1 text-stone-700 dark:text-stone-300">
                 {digest.improvements.map((item, i) => (
                   <li key={i}>{item}</li>
                 ))}
@@ -424,7 +437,7 @@ export function InsightsPage() {
                 <TrendingDown className="h-3.5 w-3.5" />
                 Regressions
               </h3>
-              <ul className="list-disc ml-4 space-y-1 text-slate-700 dark:text-slate-300">
+              <ul className="list-disc ml-4 space-y-1 text-stone-700 dark:text-stone-300">
                 {digest.regressions.length ? (
                   digest.regressions.map((item, i) => <li key={i}>{item}</li>)
                 ) : (
@@ -433,12 +446,12 @@ export function InsightsPage() {
               </ul>
             </div>
 
-            <div className="p-3 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/20 border border-indigo-200/70 dark:border-indigo-900/40 space-y-1.5">
-              <h3 className="font-bold text-indigo-800 dark:text-indigo-300 flex items-center gap-1">
+            <div className="p-3 rounded-lg bg-orange-50/70 dark:bg-orange-950/20 border border-orange-200/70 dark:border-orange-900/40 space-y-1.5">
+              <h3 className="font-bold text-orange-800 dark:text-orange-300 flex items-center gap-1">
                 <Flame className="h-3.5 w-3.5" />
                 Suggested Focus Areas
               </h3>
-              <ul className="list-disc ml-4 space-y-1 text-slate-700 dark:text-slate-300">
+              <ul className="list-disc ml-4 space-y-1 text-stone-700 dark:text-stone-300">
                 {digest.focusAreas.map((item, i) => (
                   <li key={i}>{item}</li>
                 ))}

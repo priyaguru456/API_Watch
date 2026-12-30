@@ -7,17 +7,17 @@ function VitalBudgetCard({ label, value, budget, unit = 'ms' }) {
   const numericVal = value === null || value === undefined ? null : Number(value);
   const overBudget = numericVal !== null && budget !== undefined && numericVal > Number(budget);
   return (
-    <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
-      <div className="text-xs text-slate-500">{label}</div>
+    <div className="rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-3">
+      <div className="text-xs text-stone-500">{label}</div>
       <div className="mt-1 flex items-baseline justify-between">
         <span
           className={`text-xl font-bold ${
-            overBudget ? 'text-red-600 dark:text-red-400' : 'text-slate-900 dark:text-white'
+            overBudget ? 'text-red-600 dark:text-red-400' : 'text-stone-900 dark:text-white'
           }`}
         >
           {numericVal !== null ? `${numericVal}${unit}` : '—'}
         </span>
-        <span className="text-xs text-slate-500">
+        <span className="text-xs text-stone-500">
           Budget: {budget}
           {unit}
         </span>
@@ -109,22 +109,22 @@ export default function BrowserRunViewerPage() {
         <div className="flex items-center gap-3">
           <Link
             to="/browser-monitors"
-            className="p-2 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="p-2 rounded-lg border border-stone-200 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
-            <h1 className="text-xl font-bold text-slate-900 dark:text-white">
+            <h1 className="text-xl font-bold text-stone-900 dark:text-white">
               {monitor?.name || 'Browser Monitor'}
             </h1>
-            <div className="text-xs text-slate-500 font-mono">{monitor?.targetUrl}</div>
+            <div className="text-xs text-stone-500 font-mono">{monitor?.targetUrl}</div>
           </div>
         </div>
         <button
           type="button"
           disabled={running}
           onClick={handleRunNow}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-orange-600 text-white text-sm font-medium hover:bg-orange-700 disabled:opacity-50"
         >
           <Play className="w-4 h-4" />
           {running ? 'Running...' : 'Trigger Run'}
@@ -139,12 +139,12 @@ export default function BrowserRunViewerPage() {
       )}
 
       {/* Web Vitals Trend Chart with Budgets */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-4">
+      <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+          <h2 className="text-sm font-semibold text-stone-900 dark:text-white">
             Web Vitals & Budgets
           </h2>
-          <span className="text-xs text-slate-500">Last {trendRuns.length} runs</span>
+          <span className="text-xs text-stone-500">Last {trendRuns.length} runs</span>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -165,10 +165,10 @@ export default function BrowserRunViewerPage() {
 
         {trendRuns.length > 0 && (
           <div className="pt-2">
-            <div className="text-xs text-slate-500 mb-2">
+            <div className="text-xs text-stone-500 mb-2">
               LCP Trend vs Budget ({budget.lcpMs}ms)
             </div>
-            <div className="flex items-end gap-2 h-24 border-b border-slate-200 dark:border-slate-800 pb-1">
+            <div className="flex items-end gap-2 h-24 border-b border-stone-200 dark:border-stone-800 pb-1">
               {trendRuns.map((r) => {
                 const lcp = Number(r.webVitals?.lcpMs || 0);
                 const pct = Math.min(
@@ -187,7 +187,7 @@ export default function BrowserRunViewerPage() {
                     <div
                       style={{ height: `${Math.max(8, pct)}%` }}
                       className={`w-full rounded-t transition-all ${
-                        r.id === selectedRunId ? 'ring-2 ring-indigo-500' : ''
+                        r.id === selectedRunId ? 'ring-2 ring-orange-500' : ''
                       } ${over ? 'bg-red-500' : 'bg-emerald-500'}`}
                     />
                   </button>
@@ -199,16 +199,16 @@ export default function BrowserRunViewerPage() {
       </div>
 
       {loading ? (
-        <div className="text-sm text-slate-500">Loading runs...</div>
+        <div className="text-sm text-stone-500">Loading runs...</div>
       ) : runs.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500">
+        <div className="rounded-xl border border-dashed border-stone-300 dark:border-stone-700 p-8 text-center text-sm text-stone-500">
           No runs recorded yet. Click Trigger Run to execute this journey.
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
           {/* Run list */}
           <div className="space-y-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-stone-500">
               Recent Runs
             </h3>
             {runs.map((r) => (
@@ -218,8 +218,8 @@ export default function BrowserRunViewerPage() {
                 onClick={() => setSelectedRunId(r.id)}
                 className={`w-full text-left p-3 rounded-lg border text-xs transition ${
                   r.id === selectedRunId
-                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30'
-                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
+                    ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/30'
+                    : 'border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900'
                 }`}
               >
                 <div className="flex items-center justify-between font-semibold">
@@ -233,7 +233,7 @@ export default function BrowserRunViewerPage() {
                   </span>
                   <span>{r.totalDurationMs}ms</span>
                 </div>
-                <div className="text-slate-500 mt-1">
+                <div className="text-stone-500 mt-1">
                   {r.region} · {new Date(r.createdAt).toLocaleString()}
                 </div>
               </button>
@@ -246,16 +246,16 @@ export default function BrowserRunViewerPage() {
               <>
                 {/* Filmstrip */}
                 {screenshots.length > 0 && (
-                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-2">
+                  <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 space-y-2">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                      <h3 className="text-sm font-semibold text-stone-900 dark:text-white">
                         Screenshot Filmstrip
                       </h3>
                       <div className="flex items-center gap-3 text-xs">
                         {traceArt?.downloadUrl && (
                           <a
                             href={traceArt.downloadUrl}
-                            className="inline-flex items-center gap-1 text-indigo-600 hover:underline"
+                            className="inline-flex items-center gap-1 text-orange-600 hover:underline"
                           >
                             <Download className="w-3.5 h-3.5" /> Trace (.zip)
                           </a>
@@ -263,7 +263,7 @@ export default function BrowserRunViewerPage() {
                         {harArt?.downloadUrl && (
                           <a
                             href={harArt.downloadUrl}
-                            className="inline-flex items-center gap-1 text-indigo-600 hover:underline"
+                            className="inline-flex items-center gap-1 text-orange-600 hover:underline"
                           >
                             <Download className="w-3.5 h-3.5" /> Redacted HAR
                           </a>
@@ -277,14 +277,14 @@ export default function BrowserRunViewerPage() {
                           href={shot.downloadUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="shrink-0 w-48 rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden bg-slate-100 dark:bg-slate-950"
+                          className="shrink-0 w-48 rounded-lg border border-stone-200 dark:border-stone-800 overflow-hidden bg-stone-100 dark:bg-stone-950"
                         >
                           <img
                             src={shot.downloadUrl}
                             alt={`Step ${shot.stepIndex ?? ''}`}
                             className="w-full h-28 object-cover"
                           />
-                          <div className="px-2 py-1 text-[11px] text-slate-600 dark:text-slate-400">
+                          <div className="px-2 py-1 text-[11px] text-stone-600 dark:text-stone-400">
                             Step {shot.stepIndex ?? '—'}
                           </div>
                         </a>
@@ -294,8 +294,8 @@ export default function BrowserRunViewerPage() {
                 )}
 
                 {/* Tabs: Waterfall | Console | Network */}
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-                  <div className="flex border-b border-slate-200 dark:border-slate-800 text-sm">
+                <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 overflow-hidden">
+                  <div className="flex border-b border-stone-200 dark:border-stone-800 text-sm">
                     {[
                       { id: 'waterfall', label: 'Step Waterfall' },
                       {
@@ -310,8 +310,8 @@ export default function BrowserRunViewerPage() {
                         onClick={() => setActiveTab(tab.id)}
                         className={`px-4 py-2.5 font-medium border-b-2 transition ${
                           activeTab === tab.id
-                            ? 'border-indigo-600 text-indigo-600'
-                            : 'border-transparent text-slate-500 hover:text-slate-700'
+                            ? 'border-orange-600 text-orange-600'
+                            : 'border-transparent text-stone-500 hover:text-stone-700'
                         }`}
                       >
                         {tab.label}
@@ -330,12 +330,12 @@ export default function BrowserRunViewerPage() {
                           return (
                             <div
                               key={step.id}
-                              className="p-2.5 rounded-lg border border-slate-100 dark:border-slate-800 space-y-1 text-xs"
+                              className="p-2.5 rounded-lg border border-stone-100 dark:border-stone-800 space-y-1 text-xs"
                             >
                               <div className="flex items-center justify-between">
-                                <span className="font-medium text-slate-900 dark:text-white">
+                                <span className="font-medium text-stone-900 dark:text-white">
                                   {step.stepIndex}. {step.stepName}{' '}
-                                  <span className="text-slate-400 font-mono">({step.action})</span>
+                                  <span className="text-stone-400 font-mono">({step.action})</span>
                                 </span>
                                 <span
                                   className={
@@ -347,16 +347,16 @@ export default function BrowserRunViewerPage() {
                                   {step.isSuccess ? 'PASS' : 'FAIL'} · {step.durationMs}ms
                                 </span>
                               </div>
-                              <div className="h-2 rounded bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                              <div className="h-2 rounded bg-stone-100 dark:bg-stone-800 overflow-hidden">
                                 <div
                                   style={{ width: `${widthPct}%` }}
                                   className={`h-full ${
-                                    step.isSuccess ? 'bg-indigo-500' : 'bg-red-500'
+                                    step.isSuccess ? 'bg-orange-500' : 'bg-red-500'
                                   }`}
                                 />
                               </div>
                               {step.selector && (
-                                <div className="text-slate-500 font-mono">
+                                <div className="text-stone-500 font-mono">
                                   Selector: {step.selector}
                                   {step.expectedText ? ` · Expected: "${step.expectedText}"` : ''}
                                 </div>
@@ -375,7 +375,7 @@ export default function BrowserRunViewerPage() {
                     {activeTab === 'console' && (
                       <div className="space-y-2 text-xs font-mono">
                         {(runDetail.consoleErrors || []).length === 0 ? (
-                          <div className="text-slate-500">No console errors recorded.</div>
+                          <div className="text-stone-500">No console errors recorded.</div>
                         ) : (
                           runDetail.consoleErrors.map((err, i) => (
                             <div
@@ -397,11 +397,11 @@ export default function BrowserRunViewerPage() {
                     {activeTab === 'network' && (
                       <div className="overflow-x-auto">
                         {harEntries.length === 0 ? (
-                          <div className="text-xs text-slate-500">No network entries recorded.</div>
+                          <div className="text-xs text-stone-500">No network entries recorded.</div>
                         ) : (
                           <table className="w-full text-xs text-left">
                             <thead>
-                              <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
+                              <tr className="border-b border-stone-200 dark:border-stone-800 text-stone-500">
                                 <th className="py-1.5 pr-3">Method</th>
                                 <th className="py-1.5 pr-3">Status</th>
                                 <th className="py-1.5 pr-3">URL (Redacted)</th>
@@ -413,7 +413,7 @@ export default function BrowserRunViewerPage() {
                               {harEntries.map((entry, idx) => (
                                 <tr
                                   key={`har-${idx}`}
-                                  className="border-b border-slate-100 dark:border-slate-800/60"
+                                  className="border-b border-stone-100 dark:border-stone-800/60"
                                 >
                                   <td className="py-1.5 pr-3 font-mono">{entry.method}</td>
                                   <td className="py-1.5 pr-3">{entry.status}</td>

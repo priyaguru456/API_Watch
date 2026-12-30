@@ -264,15 +264,15 @@ export function WorkflowBuilderPage() {
   return (
     <div className="p-6 max-w-6xl mx-auto space-y-6">
       {/* Top Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-stone-200 dark:border-stone-800">
         <div>
           <div className="flex items-center space-x-2">
-            <Layers className="h-6 w-6 text-indigo-600" />
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            <Layers className="h-6 w-6 text-orange-600" />
+            <h1 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
               Visual Workflow Builder
             </h1>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
             Build, test, and schedule multi-step HTTP workflows with per-step variable extraction &
             assertions.
           </p>
@@ -291,7 +291,7 @@ export function WorkflowBuilderPage() {
           <button
             onClick={handleSave}
             disabled={isSaving}
-            className="flex items-center space-x-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs rounded-xl shadow-xs transition"
+            className="flex items-center space-x-2 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-medium text-xs rounded-xl shadow-xs transition"
           >
             <Save className="h-4 w-4" />
             <span>{isSaving ? 'Saving...' : 'Save Workflow'}</span>
@@ -300,41 +300,41 @@ export function WorkflowBuilderPage() {
       </div>
 
       {/* Workflow Metadata & Variables Pane */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl shadow-xs">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-5 rounded-2xl shadow-xs">
         <div className="space-y-3">
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+          <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
             Workflow Name
           </label>
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950"
+            className="w-full px-3 py-2 text-xs rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950"
           />
 
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+          <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
             Description
           </label>
           <input
             type="text"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950"
+            className="w-full px-3 py-2 text-xs rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950"
           />
         </div>
 
         <div className="space-y-3">
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+          <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
             Interval (Seconds)
           </label>
           <input
             type="number"
             value={interval}
             onChange={(e) => setInterval(e.target.value)}
-            className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950"
+            className="w-full px-3 py-2 text-xs rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950"
           />
 
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+          <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
             Execution Regions
           </label>
           <div className="flex gap-2">
@@ -349,8 +349,8 @@ export function WorkflowBuilderPage() {
                 }
                 className={`px-2.5 py-1 text-[11px] rounded-lg border font-medium transition ${
                   regions.includes(reg)
-                    ? 'bg-indigo-50 border-indigo-500 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-400'
-                    : 'bg-slate-50 border-slate-200 text-slate-600 dark:bg-slate-950 dark:border-slate-800'
+                    ? 'bg-orange-50 border-orange-500 text-orange-700 dark:bg-orange-950/40 dark:text-orange-400'
+                    : 'bg-stone-50 border-stone-200 text-stone-600 dark:bg-stone-950 dark:border-stone-800'
                 }`}
               >
                 {reg}
@@ -361,16 +361,16 @@ export function WorkflowBuilderPage() {
 
         <div className="space-y-1">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
               Initial Variables
             </label>
-            <span className="text-[10px] text-slate-400">JSON</span>
+            <span className="text-[10px] text-stone-400">JSON</span>
           </div>
           <textarea
             rows={4}
             value={workflowVariables}
             onChange={(e) => setWorkflowVariables(e.target.value)}
-            className="w-full font-mono text-[11px] p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200"
+            className="w-full font-mono text-[11px] p-2 rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950 text-stone-800 dark:text-stone-200"
           />
         </div>
       </div>
@@ -413,7 +413,7 @@ export function WorkflowBuilderPage() {
 
       {/* Vertical Step Flow Pipeline */}
       <div className="space-y-4 relative">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <h2 className="text-sm font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
           Step Pipeline ({steps.length} Steps)
         </h2>
 
@@ -424,7 +424,7 @@ export function WorkflowBuilderPage() {
             <div key={step.id} className="relative flex flex-col items-stretch">
               {/* Vertical connector line */}
               {idx > 0 && (
-                <div className="w-0.5 h-6 bg-slate-300 dark:bg-slate-700 self-center -my-1 z-0" />
+                <div className="w-0.5 h-6 bg-stone-300 dark:bg-stone-700 self-center -my-1 z-0" />
               )}
 
               {/* Step Card */}
@@ -433,14 +433,14 @@ export function WorkflowBuilderPage() {
                   stepResultInfo?.isSuccess === false
                     ? 'border-rose-400 dark:border-rose-700 bg-rose-50/20'
                     : stepResultInfo?.isSuccess === true
-                      ? 'border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-900'
-                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
+                      ? 'border-emerald-300 dark:border-emerald-800 bg-white dark:bg-stone-900'
+                      : 'border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900'
                 } shadow-xs p-4`}
               >
                 {/* Step Header */}
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-3 flex-1">
-                    <span className="flex items-center justify-center w-7 h-7 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-400 font-bold text-xs">
+                    <span className="flex items-center justify-center w-7 h-7 rounded-full bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-400 font-bold text-xs">
                       {idx + 1}
                     </span>
 
@@ -462,10 +462,10 @@ export function WorkflowBuilderPage() {
                       type="text"
                       value={step.name}
                       onChange={(e) => updateStep(idx, { name: e.target.value })}
-                      className="font-medium text-xs text-slate-800 dark:text-slate-200 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-indigo-500 outline-hidden px-1"
+                      className="font-medium text-xs text-stone-800 dark:text-stone-200 bg-transparent border-b border-transparent hover:border-stone-300 focus:border-orange-500 outline-hidden px-1"
                     />
 
-                    <span className="font-mono text-xs text-slate-500 dark:text-slate-400 truncate max-w-md">
+                    <span className="font-mono text-xs text-stone-500 dark:text-stone-400 truncate max-w-md">
                       {step.url}
                     </span>
                   </div>
@@ -492,14 +492,14 @@ export function WorkflowBuilderPage() {
                     <button
                       onClick={() => moveStep(idx, -1)}
                       disabled={idx === 0}
-                      className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded disabled:opacity-30"
+                      className="p-1 hover:bg-stone-100 dark:hover:bg-stone-800 rounded disabled:opacity-30"
                     >
                       <ArrowUp className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => moveStep(idx, 1)}
                       disabled={idx === steps.length - 1}
-                      className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded disabled:opacity-30"
+                      className="p-1 hover:bg-stone-100 dark:hover:bg-stone-800 rounded disabled:opacity-30"
                     >
                       <ArrowDown className="h-3.5 w-3.5" />
                     </button>
@@ -511,7 +511,7 @@ export function WorkflowBuilderPage() {
                     </button>
                     <button
                       onClick={() => toggleExpand(idx)}
-                      className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded"
+                      className="p-1 hover:bg-stone-100 dark:hover:bg-stone-800 rounded"
                     >
                       {step.expanded ? (
                         <ChevronDown className="h-4 w-4" />
@@ -524,16 +524,16 @@ export function WorkflowBuilderPage() {
 
                 {/* Expanded Step Configuration */}
                 {step.expanded && (
-                  <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-4">
+                  <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800 space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                       <div>
-                        <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                        <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400">
                           Method
                         </label>
                         <select
                           value={step.method}
                           onChange={(e) => updateStep(idx, { method: e.target.value })}
-                          className="w-full mt-1 px-2 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950"
+                          className="w-full mt-1 px-2 py-1.5 text-xs rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950"
                         >
                           {['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map((m) => (
                             <option key={m} value={m}>
@@ -544,14 +544,14 @@ export function WorkflowBuilderPage() {
                       </div>
 
                       <div className="md:col-span-3">
-                        <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                        <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400">
                           Target URL (Supports {'{{variable}}'})
                         </label>
                         <input
                           type="text"
                           value={step.url}
                           onChange={(e) => updateStep(idx, { url: e.target.value })}
-                          className="w-full mt-1 px-2.5 py-1.5 font-mono text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950"
+                          className="w-full mt-1 px-2.5 py-1.5 font-mono text-xs rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950"
                         />
                       </div>
                     </div>
@@ -559,7 +559,7 @@ export function WorkflowBuilderPage() {
                     {/* Step Body & Assertions */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                        <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400">
                           Request Body (JSON)
                         </label>
                         <textarea
@@ -567,14 +567,14 @@ export function WorkflowBuilderPage() {
                           value={step.body || ''}
                           onChange={(e) => updateStep(idx, { body: e.target.value })}
                           placeholder="Raw JSON body with {{variables}}"
-                          className="w-full mt-1 font-mono text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950"
+                          className="w-full mt-1 font-mono text-xs p-2 rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950"
                         />
                       </div>
 
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                          <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                            Variable Extraction (JSONPath)
+                          <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400">
+                            Save values from response
                           </label>
                           <button
                             type="button"
@@ -587,14 +587,14 @@ export function WorkflowBuilderPage() {
                                 ],
                               });
                             }}
-                            className="text-[10px] text-indigo-600 hover:underline font-semibold"
+                            className="text-[10px] text-orange-600 hover:underline font-semibold"
                           >
                             + Extract Variable
                           </button>
                         </div>
 
                         {!step.extractVariables || step.extractVariables.length === 0 ? (
-                          <div className="text-[11px] text-slate-400 italic p-2 bg-slate-50 dark:bg-slate-950 rounded-lg">
+                          <div className="text-[11px] text-stone-400 italic p-2 bg-stone-50 dark:bg-stone-950 rounded-lg">
                             No variables extracted from this step.
                           </div>
                         ) : (
@@ -609,18 +609,18 @@ export function WorkflowBuilderPage() {
                                   copy[evIdx].variableName = e.target.value;
                                   updateStep(idx, { extractVariables: copy });
                                 }}
-                                className="w-1/3 px-2 py-1 text-xs font-mono rounded border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950"
+                                className="w-1/3 px-2 py-1 text-xs font-mono rounded border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950"
                               />
                               <input
                                 type="text"
                                 value={ev.path}
-                                placeholder="JSONPath (e.g. token)"
+                                placeholder="Field path (e.g. token or data.id)"
                                 onChange={(e) => {
                                   const copy = [...step.extractVariables];
                                   copy[evIdx].path = e.target.value;
                                   updateStep(idx, { extractVariables: copy });
                                 }}
-                                className="flex-1 px-2 py-1 text-xs font-mono rounded border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950"
+                                className="flex-1 px-2 py-1 text-xs font-mono rounded border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950"
                               />
                               <button
                                 type="button"
@@ -651,7 +651,7 @@ export function WorkflowBuilderPage() {
         <div className="pt-2 flex justify-center">
           <button
             onClick={addStep}
-            className="flex items-center space-x-1.5 px-4 py-2 border border-dashed border-indigo-400 hover:border-indigo-600 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50/50 rounded-xl text-xs font-semibold transition"
+            className="flex items-center space-x-1.5 px-4 py-2 border border-dashed border-orange-400 hover:border-orange-600 text-orange-600 dark:text-orange-400 hover:bg-orange-50/50 rounded-xl text-xs font-semibold transition"
           >
             <Plus className="h-4 w-4" />
             <span>Add Next Flow Step</span>

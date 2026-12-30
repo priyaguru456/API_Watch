@@ -1,30 +1,227 @@
 @import 'tailwindcss';
 
+/* Enable class-based dark mode in Tailwind CSS v4 so ThemeContext (system/light/dark) controls dark: */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /**
- * Global Styles for APIWatch Frontend
+ * APIWatch Design System — Warm Citrus & White + Emerald Live Health
+ * Light-first canvas (#FFFBF7) with vibrant orange brand identity (#EA580C),
+ * warm amber highlights (#F59E0B), and crisp emerald strictly for live health signals (#059669).
  */
+@theme {
+  --font-sans:
+    'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Brand scale (mapped to warm orange / citrus) */
+  --color-brand-50: #fff7ed;
+  --color-brand-100: #ffedd5;
+  --color-brand-200: #fed7aa;
+  --color-brand-300: #fdba74;
+  --color-brand-400: #fb923c;
+  --color-brand-500: #f97316;
+  --color-brand-600: #ea580c;
+  --color-brand-700: #c2410c;
+  --color-brand-800: #9a3412;
+  --color-brand-900: #7c2d12;
+  --color-brand-950: #431407;
+
+  /* Neutral surface tokens */
+  --color-canvas: var(--aw-canvas);
+  --color-surface: var(--aw-surface);
+  --color-surface-muted: var(--aw-surface-muted);
+  --color-line: var(--aw-line);
+  --color-ink: var(--aw-ink);
+  --color-ink-muted: var(--aw-ink-muted);
+}
 
 :root {
-  --font-sans:
-    system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell,
-    sans-serif;
-  color-scheme: light dark;
+  color-scheme: light;
+  --aw-canvas: #fffbf7;
+  --aw-surface: #ffffff;
+  --aw-surface-muted: #fff4ec;
+  --aw-line: #f0e4da;
+  --aw-ink: #1c1917;
+  --aw-ink-muted: #57534e;
+  --aw-brand: #ea580c;
+  --aw-brand-soft: rgba(234, 88, 12, 0.1);
+  --aw-emerald: #059669;
+  --aw-grid-dot: rgba(234, 88, 12, 0.1);
+  --aw-shadow-card: 0 1px 2px rgba(28, 25, 23, 0.04), 0 8px 24px -12px rgba(234, 88, 12, 0.08);
+  --aw-shadow-elevated: 0 12px 32px -12px rgba(28, 25, 23, 0.12), 0 2px 6px rgba(234, 88, 12, 0.06);
+}
+
+html.dark {
+  color-scheme: dark;
+  --aw-canvas: #120f0d;
+  --aw-surface: #1b1613;
+  --aw-surface-muted: #251e1a;
+  --aw-line: #332922;
+  --aw-ink: #fafaf9;
+  --aw-ink-muted: #a8a29e;
+  --aw-brand: #f97316;
+  --aw-brand-soft: rgba(249, 115, 22, 0.16);
+  --aw-emerald: #10b981;
+  --aw-grid-dot: rgba(249, 115, 22, 0.12);
+  --aw-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 28px -12px rgba(0, 0, 0, 0.45);
+  --aw-shadow-elevated: 0 16px 40px -12px rgba(0, 0, 0, 0.6);
 }
 
 body {
   margin: 0;
   min-height: 100vh;
   font-family: var(--font-sans);
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: var(--aw-canvas);
+  color: var(--aw-ink);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
 }
 
-@media (prefers-color-scheme: dark) {
-  body {
-    background-color: #090d16;
-    color: #f1f5f9;
+/* Subtle selection tint */
+::selection {
+  background-color: rgba(234, 88, 12, 0.2);
+  color: var(--aw-ink);
+}
+
+/* Crisp custom scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 113, 108, 0.28);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(234, 88, 12, 0.45);
+}
+
+/* Glass surface & ambient grid utilities */
+.aw-card {
+  background-color: var(--aw-surface);
+  border: 1px solid var(--aw-line);
+  box-shadow: var(--aw-shadow-card);
+}
+
+.aw-glass {
+  background-color: color-mix(in srgb, var(--aw-surface) 78%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid color-mix(in srgb, var(--aw-line) 85%, transparent);
+}
+
+.aw-dot-grid {
+  background-image: radial-gradient(var(--aw-grid-dot) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.aw-text-gradient {
+  background: linear-gradient(120deg, #ea580c 0%, #f59e0b 55%, #059669 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html.dark .aw-text-gradient {
+  background: linear-gradient(120deg, #fb923c 0%, #fbbf24 55%, #34d399 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Animations */
+@keyframes aw-float {
+  0%,
+  100% {
+    transform: translateY(0px);
   }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes aw-float-delayed {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(8px);
+  }
+}
+
+@keyframes aw-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes aw-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes aw-pulse-ring {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.7;
+  }
+  70%,
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@keyframes aw-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-aw-float {
+  animation: aw-float 6s ease-in-out infinite;
+}
+
+.animate-aw-float-delayed {
+  animation: aw-float-delayed 7.5s ease-in-out infinite;
+}
+
+.animate-aw-fade-up {
+  animation: aw-fade-up 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-aw-scale-in {
+  animation: aw-scale-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-aw-marquee {
+  animation: aw-marquee 32s linear infinite;
+}
+
+.animate-aw-marquee:hover {
+  animation-play-state: paused;
 }
 
 /* Reduced motion support */
@@ -75,8 +272,8 @@ html.compact {
   will-change: transform;
 }
 .react-grid-item.react-grid-placeholder {
-  background: rgba(99, 102, 241, 0.18);
-  border: 2px dashed rgba(99, 102, 241, 0.5);
+  background: rgba(234, 88, 12, 0.14);
+  border: 2px dashed rgba(234, 88, 12, 0.5);
   border-radius: 0.75rem;
   z-index: 2;
   user-select: none;
@@ -96,6 +293,6 @@ html.compact {
   bottom: 4px;
   width: 6px;
   height: 6px;
-  border-right: 2px solid rgba(148, 163, 184, 0.6);
-  border-bottom: 2px solid rgba(148, 163, 184, 0.6);
+  border-right: 2px solid rgba(168, 162, 158, 0.65);
+  border-bottom: 2px solid rgba(168, 162, 158, 0.65);
 }

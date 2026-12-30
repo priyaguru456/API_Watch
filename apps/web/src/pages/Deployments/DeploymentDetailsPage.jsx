@@ -9,22 +9,32 @@ import {
   Info,
   Clock,
   Shield,
-  CheckCircle2,
-  XCircle,
+  ChevronDown,
 } from 'lucide-react';
 import { Badge } from '../../components/ui/Badge.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import { useDeployment } from '../../hooks/useDeployments.js';
 import { ROUTES } from '../../constants/routes.js';
+import {
+  formatDateTime,
+  formatEnvironment,
+  formatLatency,
+  formatPercentage,
+  formatReasonCode,
+  formatRole,
+  formatSource,
+  formatStatus,
+} from '../../utils/formatters.js';
 
 function formatDelta(val, unit = '', invertGood = false) {
-  if (val === null || val === undefined) return 'N/A';
-  const sign = val > 0 ? '+' : '';
-  const isGood = invertGood ? val <= 0 : val >= 0;
+  if (val == null || !Number.isFinite(Number(val))) return '—';
+  const num = Number(val);
+  const sign = num > 0 ? '+' : '';
+  const isGood = invertGood ? num <= 0 : num >= 0;
   return (
-    <span className={val === 0 ? 'text-slate-500' : isGood ? 'text-emerald-600' : 'text-rose-600'}>
+    <span className={num === 0 ? 'text-stone-500' : isGood ? 'text-emerald-600' : 'text-rose-600'}>
       {sign}
-      {val}
+      {num}
       {unit}
     </span>
   );
@@ -34,6 +44,7 @@ export function DeploymentDetailsPage() {
   const { deploymentId } = useParams();
   const [windowMinutes, setWindowMinutes] = useState(60);
   const [warmupMinutes, setWarmupMinutes] = useState(5);
+  const [showProofDetails, setShowProofDetails] = useState(false);
 
   const { data, isLoading } = useDeployment(deploymentId, { windowMinutes, warmupMinutes });
 
@@ -55,10 +66,10 @@ export function DeploymentDetailsPage() {
   if (!deployment) {
     return (
       <div className="p-8 text-center space-y-3">
-        <p className="text-sm text-slate-500">Deployment not found.</p>
+        <p className="text-sm text-stone-500">Deployment not found.</p>
         <Link
           to={ROUTES.DEPLOYMENTS}
-          className="text-xs text-violet-600 font-semibold hover:underline"
+          className="text-xs text-amber-600 font-semibold hover:underline"
         >
           Back to Deployments
         </Link>
@@ -71,16 +82,16 @@ export function DeploymentDetailsPage() {
       <div>
         <Link
           to={ROUTES.DEPLOYMENTS}
-          className="text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 flex items-center mb-3"
+          className="text-xs font-semibold text-stone-500 hover:text-stone-900 dark:hover:text-stone-100 flex items-center mb-3"
         >
           <ArrowLeft className="w-3.5 h-3.5 mr-1" /> Back to Deployments
         </Link>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200 dark:border-stone-800">
           <div className="space-y-1">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <GitCommit className="w-5 h-5 text-violet-500" />
-              <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+              <GitCommit className="w-5 h-5 text-amber-500" />
+              <h1 className="text-2xl font-bold text-stone-900 dark:text-stone-100">
                 {deployment.version}
               </h1>
               <Badge
@@ -92,26 +103,28 @@ export function DeploymentDetailsPage() {
                       : 'warning'
                 }
               >
-                {deployment.status}
+                {formatStatus(deployment.status)}
               </Badge>
               {deployment.isRollback && (
                 <Badge variant="danger">
                   <RotateCcw className="w-3 h-3 mr-1 inline" /> Rollback
                 </Badge>
               )}
-              <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">
-                {deployment.environment}
+              <span className="text-xs font-semibold px-2 py-0.5 rounded bg-stone-100 dark:bg-stone-800">
+                {formatEnvironment(deployment.environment)}
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
-              <span>Source: {deployment.source}</span>
+            <div className="flex flex-wrap items-center gap-4 text-xs text-stone-500">
+              <span>Source: {formatSource(deployment.source)}</span>
               {deployment.commitSha && (
-                <span className="font-mono">SHA: {deployment.commitSha}</span>
+                <span className="font-mono" title={deployment.commitSha}>
+                  Commit: {deployment.commitSha.slice(0, 7)}
+                </span>
               )}
               {deployment.branch && <span>Branch: {deployment.branch}</span>}
               {deployment.author && <span>Author: {deployment.author}</span>}
               <span className="flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5" /> {new Date(deployment.startedAt).toLocaleString()}
+                <Clock className="w-3.5 h-3.5" /> {formatDateTime(deployment.startedAt)}
               </span>
             </div>
           </div>
@@ -121,43 +134,43 @@ export function DeploymentDetailsPage() {
               href={deployment.url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-violet-600 hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-amber-600 hover:underline"
             >
-              View in {deployment.source} <ExternalLink className="w-3.5 h-3.5" />
+              View in {formatSource(deployment.source)} <ExternalLink className="w-3.5 h-3.5" />
             </a>
           )}
         </div>
       </div>
 
       {/* Before / After Metrics Comparison */}
-      <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+      <div className="p-5 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+            <h2 className="text-base font-bold text-stone-900 dark:text-stone-100">
               Before / After Impact Comparison
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-stone-500">
               Equal-length {windowMinutes}m windows before and after deployment (excluding{' '}
               {warmupMinutes}m warmup).
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs">
-            <label className="text-slate-500">Window:</label>
+            <label className="text-stone-500">Window:</label>
             <select
               value={windowMinutes}
               onChange={(e) => setWindowMinutes(Number(e.target.value))}
-              className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+              className="px-2 py-1 rounded border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900"
             >
               <option value={15}>15m</option>
               <option value={30}>30m</option>
               <option value={60}>60m</option>
               <option value={180}>3h</option>
             </select>
-            <label className="text-slate-500 ml-2">Warmup:</label>
+            <label className="text-stone-500 ml-2">Warmup:</label>
             <select
               value={warmupMinutes}
               onChange={(e) => setWarmupMinutes(Number(e.target.value))}
-              className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+              className="px-2 py-1 rounded border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900"
             >
               <option value={0}>0m</option>
               <option value={5}>5m</option>
@@ -172,7 +185,7 @@ export function DeploymentDetailsPage() {
             className={`p-3 rounded-lg text-xs flex items-start gap-2 ${
               comparison.lowSampleSize
                 ? 'bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
-                : 'bg-slate-50 dark:bg-slate-800/40 text-slate-600 dark:text-slate-300'
+                : 'bg-stone-50 dark:bg-stone-800/40 text-stone-600 dark:text-stone-300'
             }`}
           >
             <Info className="w-4 h-4 shrink-0 mt-0.5" />
@@ -184,46 +197,36 @@ export function DeploymentDetailsPage() {
           {[
             {
               label: 'Availability',
-              before:
-                comparison?.before?.availability !== null
-                  ? `${comparison?.before?.availability}%`
-                  : 'N/A',
-              after:
-                comparison?.after?.availability !== null
-                  ? `${comparison?.after?.availability}%`
-                  : 'N/A',
+              before: formatPercentage(comparison?.before?.availability),
+              after: formatPercentage(comparison?.after?.availability),
               delta: formatDelta(comparison?.deltas?.availabilityDelta, '%', false),
             },
             {
               label: 'Error Rate',
-              before:
-                comparison?.before?.errorRate !== null
-                  ? `${comparison?.before?.errorRate}%`
-                  : 'N/A',
-              after:
-                comparison?.after?.errorRate !== null ? `${comparison?.after?.errorRate}%` : 'N/A',
+              before: formatPercentage(comparison?.before?.errorRate),
+              after: formatPercentage(comparison?.after?.errorRate),
               delta: formatDelta(comparison?.deltas?.errorRateDelta, '%', true),
             },
             {
-              label: 'P95 Latency',
-              before: comparison?.before?.p95Ms !== null ? `${comparison?.before?.p95Ms}ms` : 'N/A',
-              after: comparison?.after?.p95Ms !== null ? `${comparison?.after?.p95Ms}ms` : 'N/A',
-              delta: formatDelta(comparison?.deltas?.p95DeltaMs, 'ms', true),
+              label: 'Slowest 5% (p95)',
+              before: formatLatency(comparison?.before?.p95Ms),
+              after: formatLatency(comparison?.after?.p95Ms),
+              delta: formatDelta(comparison?.deltas?.p95DeltaMs, ' ms', true),
             },
             {
-              label: 'P99 Latency',
-              before: comparison?.before?.p99Ms !== null ? `${comparison?.before?.p99Ms}ms` : 'N/A',
-              after: comparison?.after?.p99Ms !== null ? `${comparison?.after?.p99Ms}ms` : 'N/A',
-              delta: formatDelta(comparison?.deltas?.p99DeltaMs, 'ms', true),
+              label: 'Slowest 1% (p99)',
+              before: formatLatency(comparison?.before?.p99Ms),
+              after: formatLatency(comparison?.after?.p99Ms),
+              delta: formatDelta(comparison?.deltas?.p99DeltaMs, ' ms', true),
             },
           ].map((metric) => (
             <div
               key={metric.label}
-              className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-1"
+              className="p-4 rounded-xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200 dark:border-stone-800 space-y-1"
             >
-              <div className="text-xs font-semibold text-slate-500">{metric.label}</div>
+              <div className="text-xs font-semibold text-stone-500">{metric.label}</div>
               <div className="text-lg font-bold">{metric.delta}</div>
-              <div className="text-[11px] text-slate-500">
+              <div className="text-[11px] text-stone-500">
                 Before: {metric.before} → After: {metric.after}
               </div>
             </div>
@@ -231,47 +234,63 @@ export function DeploymentDetailsPage() {
         </div>
       </div>
 
-      {/* Deploy Gate Audit & Signed Proof */}
-      <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-          <Shield className="w-4 h-4 text-violet-500" />
-          Deploy Gate Audit & Signed Proof
+      {/* Release Safety Check */}
+      <div className="p-5 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 space-y-3">
+        <h2 className="text-base font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
+          <Shield className="w-4 h-4 text-amber-500" />
+          Release Safety Check
         </h2>
 
         {deployment.gateProof ? (
-          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 text-xs space-y-1">
-            <div className="flex items-center gap-2">
-              <Badge variant={deployment.gateProof.verified ? 'success' : 'warning'}>
-                {deployment.gateProof.verified ? 'HMAC VERIFIED' : 'PROOF EXPIRED AT ATTACH'}
-              </Badge>
-              <span className="font-mono text-slate-500">
-                sig: {String(deployment.gateProof.signature || '').slice(0, 18)}...
-              </span>
+          <div className="p-3 rounded-lg bg-stone-50 dark:bg-stone-800/40 border border-stone-200 dark:border-stone-700 text-xs space-y-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2">
+                <Badge variant={deployment.gateProof.verified ? 'success' : 'warning'}>
+                  {deployment.gateProof.verified ? 'Verified' : 'Expired at deploy'}
+                </Badge>
+                {deployment.gateProof.payload && (
+                  <span className="text-stone-600 dark:text-stone-300">
+                    Result: <strong>{formatStatus(deployment.gateProof.payload.decision)}</strong> •{' '}
+                    {formatDateTime(deployment.gateProof.payload.issuedAt)}
+                  </span>
+                )}
+              </div>
+              {deployment.gateProof.signature && (
+                <button
+                  type="button"
+                  onClick={() => setShowProofDetails((prev) => !prev)}
+                  className="inline-flex items-center gap-1 text-[11px] text-stone-500 hover:text-stone-700 dark:hover:text-stone-300"
+                >
+                  Technical details
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform ${showProofDetails ? 'rotate-180' : ''}`}
+                  />
+                </button>
+              )}
             </div>
-            {deployment.gateProof.payload && (
-              <div className="text-slate-500">
-                Verdict: <strong>{deployment.gateProof.payload.decision}</strong> • Issued:{' '}
-                {new Date(deployment.gateProof.payload.issuedAt).toLocaleString()}
+            {showProofDetails && deployment.gateProof.signature && (
+              <div className="pt-2 border-t border-stone-200 dark:border-stone-700 text-[11px] text-stone-500 font-mono break-all">
+                Verification signature: {deployment.gateProof.signature}
               </div>
             )}
           </div>
         ) : (
-          <p className="text-xs text-slate-500">
-            No signed deploy gate proof attached to this deployment.
+          <p className="text-xs text-stone-500">
+            No safety check record was attached to this deployment.
           </p>
         )}
 
         {gateDecisions.length > 0 && (
           <div className="space-y-2">
-            <div className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-              Audited Decisions ({gateDecisions.length})
+            <div className="text-xs font-semibold text-stone-600 dark:text-stone-400">
+              Safety Check History ({gateDecisions.length})
             </div>
             {gateDecisions.map((gd) => (
               <div
                 key={gd.id}
-                className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 text-xs flex items-center justify-between gap-2"
+                className="p-3 rounded-lg bg-stone-50 dark:bg-stone-800/40 text-xs flex items-center justify-between gap-2 flex-wrap"
               >
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <Badge
                     variant={
                       gd.decision === 'ALLOW'
@@ -281,17 +300,17 @@ export function DeploymentDetailsPage() {
                           : 'danger'
                     }
                   >
-                    {gd.decision}
+                    {formatStatus(gd.decision)}
                   </Badge>
-                  {gd.overridden && <Badge variant="info">OVERRIDDEN</Badge>}
-                  {gd.dryRun && <Badge variant="warning">DRY-RUN</Badge>}
-                  <span className="text-slate-600 dark:text-slate-300">
+                  {gd.overridden && <Badge variant="info">Overridden</Badge>}
+                  {gd.dryRun && <Badge variant="warning">Dry Run</Badge>}
+                  <span className="text-stone-600 dark:text-stone-300">
                     {Array.isArray(gd.reasons) && gd.reasons.length > 0
-                      ? gd.reasons.map((r) => r.code).join(', ')
+                      ? gd.reasons.map((r) => r.message || formatReasonCode(r.code)).join(' · ')
                       : 'All checks passed'}
                   </span>
                 </div>
-                <span className="text-slate-400">{new Date(gd.createdAt).toLocaleString()}</span>
+                <span className="text-stone-400">{formatDateTime(gd.createdAt)}</span>
               </div>
             ))}
           </div>
@@ -299,20 +318,19 @@ export function DeploymentDetailsPage() {
 
         {gateOverrides.length > 0 && (
           <div className="space-y-2">
-            <div className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-              Service Overrides ({gateOverrides.length})
+            <div className="text-xs font-semibold text-stone-600 dark:text-stone-400">
+              Temporary Overrides ({gateOverrides.length})
             </div>
             {gateOverrides.map((ovr) => (
               <div
                 key={ovr.id}
-                className="p-2.5 rounded-lg bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-xs flex items-center justify-between gap-2"
+                className="p-2.5 rounded-lg bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-xs flex items-center justify-between gap-2 flex-wrap"
               >
                 <span>
-                  <strong>{ovr.reason}</strong> — by {ovr.createdByEmail || ovr.createdByRole}
+                  <strong>{ovr.reason}</strong> — by{' '}
+                  {ovr.createdByEmail || formatRole(ovr.createdByRole)}
                 </span>
-                <span className="text-slate-500">
-                  exp {new Date(ovr.expiresAt).toLocaleString()}
-                </span>
+                <span className="text-stone-500">Expires {formatDateTime(ovr.expiresAt)}</span>
               </div>
             ))}
           </div>
@@ -320,29 +338,29 @@ export function DeploymentDetailsPage() {
       </div>
 
       {/* Linked Incidents */}
-      <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+      <div className="p-5 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 space-y-3">
+        <h2 className="text-base font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 text-amber-500" />
-          Linked Incidents (Suspected Changes)
+          Related Incidents
         </h2>
         {linkedIncidents.length === 0 ? (
-          <p className="text-xs text-slate-500">No incidents correlated with this deployment.</p>
+          <p className="text-xs text-stone-500">No incidents linked to this deployment.</p>
         ) : (
           <div className="space-y-2">
             {linkedIncidents.map((inc) => (
               <Link
                 key={inc.id}
                 to={`/incidents/${inc.id}`}
-                className="flex items-center justify-between p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs transition-colors"
+                className="flex items-center justify-between p-3 rounded-lg bg-stone-50 dark:bg-stone-800/40 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs transition-colors"
               >
                 <div>
-                  <div className="font-semibold text-slate-900 dark:text-slate-100">
+                  <div className="font-semibold text-stone-900 dark:text-stone-100">
                     {inc.title}
                   </div>
-                  <div className="text-slate-500 mt-0.5">{inc.linkTitle}</div>
+                  <div className="text-stone-500 mt-0.5">{inc.linkTitle}</div>
                 </div>
                 <Badge variant={inc.status === 'RESOLVED' ? 'success' : 'danger'}>
-                  {inc.status}
+                  {formatStatus(inc.status)}
                 </Badge>
               </Link>
             ))}

@@ -4,11 +4,12 @@
  * and mounts 403/404 resilience pages.
  */
 import { Suspense, lazy } from 'react';
-import { Navigate, createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter } from 'react-router-dom';
 import { Skeleton } from '../components/ui/Skeleton.jsx';
 import { ROUTES } from '../constants/routes.js';
 import { AuthLayout } from '../layouts/AuthLayout.jsx';
 import { DashboardLayout } from '../layouts/DashboardLayout.jsx';
+import { MarketingLayout } from '../layouts/MarketingLayout.jsx';
 import { LoginPage } from '../pages/Auth/LoginPage.jsx';
 import { RegisterPage } from '../pages/Auth/RegisterPage.jsx';
 import { ForbiddenPage } from '../pages/Errors/ForbiddenPage.jsx';
@@ -17,7 +18,8 @@ import { ServicesPage } from '../pages/Services/ServicesPage.jsx';
 import { IncidentsPage } from '../pages/Incidents/IncidentsPage.jsx';
 import { SettingsPage } from '../pages/Settings/SettingsPage.jsx';
 
-// Lazy-loaded heavy routes (graphs, builders, editors, charts, telemetry waterfalls)
+// Lazy-loaded heavy routes (landing 3D, graphs, builders, editors, charts, telemetry waterfalls)
+const LandingPage = lazy(() => import('../pages/Landing/LandingPage.jsx'));
 const DashboardPage = lazy(() => import('../pages/Dashboard/DashboardPage.jsx'));
 const SharedDashboardPage = lazy(() => import('../pages/Dashboard/SharedDashboardPage.jsx'));
 const ServiceDetailsPage = lazy(() => import('../pages/Services/ServiceDetailsPage.jsx'));
@@ -74,8 +76,8 @@ function withSuspense(element) {
 
 export const routeConfig = [
   {
-    path: '/',
-    element: <Navigate to={ROUTES.DASHBOARD} replace />,
+    element: <MarketingLayout />,
+    children: [{ path: ROUTES.HOME, element: withSuspense(<LandingPage />) }],
   },
   {
     element: <AuthLayout />,

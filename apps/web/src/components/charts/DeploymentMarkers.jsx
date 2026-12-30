@@ -53,7 +53,7 @@ export function renderDeploymentReferenceLines({
     if (!matchedX) return null;
 
     const isProblem = dep.status === 'FAILED' || dep.isRollback || dep.status === 'ROLLED_BACK';
-    const stroke = isProblem ? '#ef4444' : '#8b5cf6';
+    const stroke = isProblem ? '#ef4444' : '#f59e0b';
 
     return (
       <ReferenceLine
@@ -85,9 +85,9 @@ export function DeploymentMarkerBar({ deployments = [] }) {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-      <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
-        <GitCommit className="w-3.5 h-3.5 text-violet-500" />
+    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-stone-100 dark:border-stone-800">
+      <span className="text-[11px] font-semibold text-stone-500 flex items-center gap-1">
+        <GitCommit className="w-3.5 h-3.5 text-amber-500" />
         Deployments in window:
       </span>
       {deployments.slice(0, 8).map((dep) => {
@@ -104,7 +104,7 @@ export function DeploymentMarkerBar({ deployments = [] }) {
               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border transition-colors ${
                 isProblem
                   ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800'
-                  : 'bg-violet-50 text-violet-700 border-violet-200 hover:bg-violet-100 dark:bg-violet-950/40 dark:text-violet-300 dark:border-violet-800'
+                  : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
               }`}
             >
               {dep.isRollback && <RotateCcw className="w-3 h-3" />}
@@ -113,14 +113,14 @@ export function DeploymentMarkerBar({ deployments = [] }) {
             </Link>
 
             {hoveredId === dep.id && (
-              <div className="absolute left-0 bottom-full mb-2 z-50 w-64 p-3 rounded-xl bg-slate-900 text-slate-100 shadow-xl border border-slate-700 text-xs space-y-1.5 pointer-events-none">
+              <div className="absolute left-0 bottom-full mb-2 z-50 w-64 p-3 rounded-xl bg-stone-900 text-stone-100 shadow-xl border border-stone-700 text-xs space-y-1.5 pointer-events-none">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-white">{dep.version}</span>
-                  <span className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] uppercase">
+                  <span className="px-1.5 py-0.5 rounded bg-stone-800 text-[10px] uppercase">
                     {dep.status}
                   </span>
                 </div>
-                <div className="text-[11px] text-slate-300 space-y-0.5">
+                <div className="text-[11px] text-stone-300 space-y-0.5">
                   <div>
                     Source: {dep.source} • Env: {dep.environment}
                   </div>
@@ -133,7 +133,7 @@ export function DeploymentMarkerBar({ deployments = [] }) {
                     <div className="text-rose-300 font-semibold">Rollback detected</div>
                   )}
                 </div>
-                <div className="text-[10px] text-violet-300 flex items-center gap-1 pt-1">
+                <div className="text-[10px] text-amber-300 flex items-center gap-1 pt-1">
                   <ExternalLink className="w-3 h-3" /> Click to view deployment &amp; impact
                 </div>
               </div>

@@ -58,16 +58,16 @@ export function ShareDashboardModal({ open, dashboard, onVisibilityChange, onClo
       aria-label="Share dashboard"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+      <div className="w-full max-w-lg rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-stone-200 dark:border-stone-800">
+          <h2 className="text-sm font-bold text-stone-900 dark:text-stone-100">
             Share "{dashboard.name}"
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close share dialog"
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+            className="p-1 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200"
           >
             <X className="w-4 h-4" />
           </button>
@@ -76,30 +76,35 @@ export function ShareDashboardModal({ open, dashboard, onVisibilityChange, onClo
         <div className="p-5 space-y-5">
           {/* Visibility RBAC */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
+            <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-2">
               Workspace Visibility
             </label>
             <div className="grid grid-cols-3 gap-2">
-              {['PRIVATE', 'TEAM', 'ORG'].map((vis) => (
+              {[
+                { key: 'PRIVATE', label: 'Private', desc: 'Only you' },
+                { key: 'TEAM', label: 'Team', desc: 'Your team' },
+                { key: 'ORG', label: 'Organization', desc: 'Workspace' },
+              ].map((vis) => (
                 <button
-                  key={vis}
+                  key={vis.key}
                   type="button"
-                  onClick={() => onVisibilityChange(vis)}
-                  className={`px-3 py-2 rounded-xl text-xs font-semibold border transition-colors ${
-                    dashboard.visibility === vis
-                      ? 'bg-indigo-600 text-white border-indigo-600'
-                      : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  onClick={() => onVisibilityChange(vis.key)}
+                  className={`px-3 py-2 rounded-xl text-xs font-semibold border transition-colors text-center ${
+                    dashboard.visibility === vis.key
+                      ? 'bg-orange-600 text-white border-orange-600'
+                      : 'border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
                   }`}
                 >
-                  {vis}
+                  <div>{vis.label}</div>
+                  <div className="text-[10px] font-normal opacity-80">{vis.desc}</div>
                 </button>
               ))}
             </div>
           </div>
 
           {/* Expiring Read-Only Link Generator */}
-          <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-3">
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+          <div className="pt-3 border-t border-stone-200 dark:border-stone-800 space-y-3">
+            <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
               Expiring Read-Only Share Link
             </label>
             <div className="flex gap-2">
@@ -108,13 +113,13 @@ export function ShareDashboardModal({ open, dashboard, onVisibilityChange, onClo
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
                 placeholder="Link label"
-                className="flex-1 px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                className="flex-1 px-3 py-2 text-xs rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800"
               />
               <select
                 aria-label="Share link expiration"
                 value={expiresInHours}
                 onChange={(e) => setExpiresInHours(Number(e.target.value))}
-                className="px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                className="px-3 py-2 text-xs rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800"
               >
                 <option value={24}>24 hours</option>
                 <option value={168}>7 days</option>
@@ -124,7 +129,7 @@ export function ShareDashboardModal({ open, dashboard, onVisibilityChange, onClo
                 type="button"
                 disabled={busy}
                 onClick={handleCreateToken}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-500 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-orange-600 text-white text-xs font-semibold hover:bg-orange-500 disabled:opacity-50"
               >
                 <Link2 className="w-3.5 h-3.5" />
                 Create Link
@@ -155,13 +160,13 @@ export function ShareDashboardModal({ open, dashboard, onVisibilityChange, onClo
                 {tokens.map((t) => (
                   <div
                     key={t.id}
-                    className="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 text-xs"
+                    className="flex items-center justify-between px-3 py-2 rounded-lg bg-stone-50 dark:bg-stone-800/60 text-xs"
                   >
                     <div>
-                      <span className="font-medium text-slate-800 dark:text-slate-200">
-                        {t.label || t.tokenPrefix}
+                      <span className="font-medium text-stone-800 dark:text-stone-200">
+                        {t.label || 'Untitled share link'}
                       </span>
-                      <span className="ml-2 text-[10px] text-slate-400">
+                      <span className="ml-2 text-[10px] text-stone-400">
                         {t.isRevoked
                           ? 'Revoked'
                           : t.expiresAt

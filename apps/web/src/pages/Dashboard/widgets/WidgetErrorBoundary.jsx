@@ -24,10 +24,10 @@ export class WidgetErrorBoundary extends Component {
         >
           <AlertTriangle className="w-5 h-5 text-red-500 mb-1.5" />
           <p className="text-xs font-semibold text-red-700 dark:text-red-300">
-            Widget render error
+            Couldn&apos;t display this widget
           </p>
           <p className="text-[11px] text-red-600/80 dark:text-red-400/80 mt-0.5 line-clamp-2">
-            {this.state.error?.message || 'Unexpected error'}
+            Try refreshing or editing this widget&apos;s settings.
           </p>
           <button
             type="button"

@@ -236,19 +236,19 @@ export default function BrowserMonitorsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Globe className="w-6 h-6 text-indigo-500" />
+          <h1 className="text-2xl font-bold text-stone-900 dark:text-white flex items-center gap-2">
+            <Globe className="w-6 h-6 text-orange-500" />
             Browser Monitors
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            Declarative Playwright journeys in an isolated egress-filtered sandbox with screenshots,
-            traces, HAR, and Web Vitals.
+          <p className="text-sm text-stone-600 dark:text-stone-400">
+            Automated browser checks that test user flows like login or checkout, capturing
+            screenshots, network logs, and page speed.
           </p>
         </div>
         <button
           type="button"
           onClick={openNewBuilder}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-orange-600 text-white text-sm font-medium hover:bg-orange-700"
         >
           <Plus className="w-4 h-4" />
           New Browser Monitor
@@ -272,16 +272,16 @@ export default function BrowserMonitorsPage() {
       {builderOpen && (
         <form
           onSubmit={handleSave}
-          className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-sm"
+          className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-5 space-y-4 shadow-sm"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-              {editingId ? 'Edit Browser Monitor' : 'Declarative Script Builder'}
+            <h2 className="text-lg font-semibold text-stone-900 dark:text-white">
+              {editingId ? 'Edit Browser Monitor' : 'Journey Steps'}
             </h2>
             <button
               type="button"
               onClick={() => setBuilderOpen(false)}
-              className="text-sm text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+              className="text-sm text-stone-500 hover:text-stone-700 dark:hover:text-stone-300"
             >
               Cancel
             </button>
@@ -289,18 +289,18 @@ export default function BrowserMonitorsPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <label className="block text-sm">
-              <span className="font-medium text-slate-700 dark:text-slate-300">Monitor Name</span>
+              <span className="font-medium text-stone-700 dark:text-stone-300">Monitor Name</span>
               <input
                 type="text"
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="Checkout Login Flow"
-                className="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3 py-2 text-sm"
               />
             </label>
             <label className="block text-sm">
-              <span className="font-medium text-slate-700 dark:text-slate-300">
+              <span className="font-medium text-stone-700 dark:text-stone-300">
                 Target URL (Verified Domain Required)
               </span>
               <input
@@ -309,11 +309,11 @@ export default function BrowserMonitorsPage() {
                 value={form.targetUrl}
                 onChange={(e) => setForm({ ...form, targetUrl: e.target.value })}
                 placeholder="https://app.example.com/login"
-                className="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3 py-2 text-sm"
               />
             </label>
             <label className="block text-sm">
-              <span className="font-medium text-slate-700 dark:text-slate-300">
+              <span className="font-medium text-stone-700 dark:text-stone-300">
                 Interval (seconds)
               </span>
               <input
@@ -322,22 +322,22 @@ export default function BrowserMonitorsPage() {
                 max={86400}
                 value={form.interval}
                 onChange={(e) => setForm({ ...form, interval: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3 py-2 text-sm"
               />
             </label>
             <label className="block text-sm">
-              <span className="font-medium text-slate-700 dark:text-slate-300">
+              <span className="font-medium text-stone-700 dark:text-stone-300">
                 Regions (comma-separated)
               </span>
               <input
                 type="text"
                 value={form.regions}
                 onChange={(e) => setForm({ ...form, regions: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3 py-2 text-sm"
               />
             </label>
             <label className="block text-sm">
-              <span className="font-medium text-slate-700 dark:text-slate-300">
+              <span className="font-medium text-stone-700 dark:text-stone-300">
                 Vault Secret Refs (comma-separated)
               </span>
               <input
@@ -345,23 +345,23 @@ export default function BrowserMonitorsPage() {
                 value={form.secretRefs}
                 onChange={(e) => setForm({ ...form, secretRefs: e.target.value })}
                 placeholder="LOGIN_PASSWORD, TEST_TOTP"
-                className="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3 py-2 text-sm"
               />
             </label>
             <div className="grid grid-cols-2 gap-2">
               <label className="block text-sm">
-                <span className="font-medium text-slate-700 dark:text-slate-300">Quorum</span>
+                <span className="font-medium text-stone-700 dark:text-stone-300">Quorum</span>
                 <input
                   type="number"
                   min={1}
                   max={10}
                   value={form.quorumCount}
                   onChange={(e) => setForm({ ...form, quorumCount: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3 py-2 text-sm"
                 />
               </label>
               <label className="block text-sm">
-                <span className="font-medium text-slate-700 dark:text-slate-300">
+                <span className="font-medium text-stone-700 dark:text-stone-300">
                   Failure Threshold
                 </span>
                 <input
@@ -370,55 +370,55 @@ export default function BrowserMonitorsPage() {
                   max={20}
                   value={form.failureThreshold}
                   onChange={(e) => setForm({ ...form, failureThreshold: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3 py-2 text-sm"
                 />
               </label>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2 border-t border-stone-200 dark:border-stone-800">
             <label className="block text-xs">
-              <span className="text-slate-600 dark:text-slate-400">LCP Budget (ms)</span>
+              <span className="text-stone-600 dark:text-stone-400">LCP Budget (ms)</span>
               <input
                 type="number"
                 value={form.lcpMs}
                 onChange={(e) => setForm({ ...form, lcpMs: e.target.value })}
-                className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1.5 text-sm"
+                className="mt-1 w-full rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-2 py-1.5 text-sm"
               />
             </label>
             <label className="block text-xs">
-              <span className="text-slate-600 dark:text-slate-400">CLS Budget</span>
+              <span className="text-stone-600 dark:text-stone-400">CLS Budget</span>
               <input
                 type="number"
                 step="0.01"
                 value={form.cls}
                 onChange={(e) => setForm({ ...form, cls: e.target.value })}
-                className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1.5 text-sm"
+                className="mt-1 w-full rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-2 py-1.5 text-sm"
               />
             </label>
             <label className="block text-xs">
-              <span className="text-slate-600 dark:text-slate-400">INP Budget (ms)</span>
+              <span className="text-stone-600 dark:text-stone-400">INP Budget (ms)</span>
               <input
                 type="number"
                 value={form.inpMs}
                 onChange={(e) => setForm({ ...form, inpMs: e.target.value })}
-                className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1.5 text-sm"
+                className="mt-1 w-full rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-2 py-1.5 text-sm"
               />
             </label>
             <label className="block text-xs">
-              <span className="text-slate-600 dark:text-slate-400">TTFB Budget (ms)</span>
+              <span className="text-stone-600 dark:text-stone-400">TTFB Budget (ms)</span>
               <input
                 type="number"
                 value={form.ttfbMs}
                 onChange={(e) => setForm({ ...form, ttfbMs: e.target.value })}
-                className="mt-1 w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1.5 text-sm"
+                className="mt-1 w-full rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-2 py-1.5 text-sm"
               />
             </label>
           </div>
 
-          <div className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <div className="space-y-3 pt-2 border-t border-stone-200 dark:border-stone-800">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+              <span className="text-sm font-semibold text-stone-800 dark:text-stone-200">
                 Declarative Steps ({form.steps.length})
               </span>
               <button
@@ -426,7 +426,7 @@ export default function BrowserMonitorsPage() {
                 onClick={() =>
                   setForm({ ...form, steps: [...form.steps, createEmptyStep('click')] })
                 }
-                className="text-xs px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium"
+                className="text-xs px-2.5 py-1 rounded bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 font-medium"
               >
                 + Add Step
               </button>
@@ -435,13 +435,13 @@ export default function BrowserMonitorsPage() {
             {form.steps.map((step, idx) => (
               <div
                 key={`step-${idx}`}
-                className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center p-2.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center p-2.5 rounded-lg bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800"
               >
-                <span className="md:col-span-1 text-xs font-mono text-slate-500">#{idx + 1}</span>
+                <span className="md:col-span-1 text-xs font-mono text-stone-500">#{idx + 1}</span>
                 <select
                   value={step.action}
                   onChange={(e) => changeStepAction(idx, e.target.value)}
-                  className="md:col-span-2 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs"
+                  className="md:col-span-2 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 px-2 py-1.5 text-xs"
                 >
                   {ACTIONS.map((a) => (
                     <option key={a} value={a}>
@@ -454,7 +454,7 @@ export default function BrowserMonitorsPage() {
                   value={step.name || ''}
                   onChange={(e) => updateStep(idx, { name: e.target.value })}
                   placeholder="Step label"
-                  className="md:col-span-2 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs"
+                  className="md:col-span-2 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 px-2 py-1.5 text-xs"
                 />
                 {step.action === 'goto' && (
                   <input
@@ -462,7 +462,7 @@ export default function BrowserMonitorsPage() {
                     value={step.url || ''}
                     onChange={(e) => updateStep(idx, { url: e.target.value })}
                     placeholder="https://..."
-                    className="md:col-span-6 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs"
+                    className="md:col-span-6 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 px-2 py-1.5 text-xs"
                   />
                 )}
                 {['click', 'waitForSelector', 'expectVisible'].includes(step.action) && (
@@ -471,7 +471,7 @@ export default function BrowserMonitorsPage() {
                     value={step.selector || ''}
                     onChange={(e) => updateStep(idx, { selector: e.target.value })}
                     placeholder="CSS selector (e.g. button[type=submit])"
-                    className="md:col-span-6 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs"
+                    className="md:col-span-6 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 px-2 py-1.5 text-xs"
                   />
                 )}
                 {['fill', 'select'].includes(step.action) && (
@@ -481,14 +481,14 @@ export default function BrowserMonitorsPage() {
                       value={step.selector || ''}
                       onChange={(e) => updateStep(idx, { selector: e.target.value })}
                       placeholder="CSS selector"
-                      className="md:col-span-3 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs"
+                      className="md:col-span-3 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 px-2 py-1.5 text-xs"
                     />
                     <input
                       type="text"
                       value={step.value || ''}
                       onChange={(e) => updateStep(idx, { value: e.target.value })}
                       placeholder="Value or {{secret.NAME}}"
-                      className="md:col-span-3 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs"
+                      className="md:col-span-3 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 px-2 py-1.5 text-xs"
                     />
                   </>
                 )}
@@ -499,14 +499,14 @@ export default function BrowserMonitorsPage() {
                       value={step.selector || ''}
                       onChange={(e) => updateStep(idx, { selector: e.target.value })}
                       placeholder="Selector (optional)"
-                      className="md:col-span-3 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs"
+                      className="md:col-span-3 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 px-2 py-1.5 text-xs"
                     />
                     <input
                       type="text"
                       value={step.key || ''}
                       onChange={(e) => updateStep(idx, { key: e.target.value })}
                       placeholder="Key (e.g. Enter)"
-                      className="md:col-span-3 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs"
+                      className="md:col-span-3 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 px-2 py-1.5 text-xs"
                     />
                   </>
                 )}
@@ -517,14 +517,14 @@ export default function BrowserMonitorsPage() {
                       value={step.selector || ''}
                       onChange={(e) => updateStep(idx, { selector: e.target.value })}
                       placeholder="CSS selector"
-                      className="md:col-span-3 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs"
+                      className="md:col-span-3 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 px-2 py-1.5 text-xs"
                     />
                     <input
                       type="text"
                       value={step.expectedText || ''}
                       onChange={(e) => updateStep(idx, { expectedText: e.target.value })}
                       placeholder="Expected text"
-                      className="md:col-span-3 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs"
+                      className="md:col-span-3 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 px-2 py-1.5 text-xs"
                     />
                   </>
                 )}
@@ -534,11 +534,11 @@ export default function BrowserMonitorsPage() {
                     value={step.expectedUrl || ''}
                     onChange={(e) => updateStep(idx, { expectedUrl: e.target.value })}
                     placeholder="Expected URL substring"
-                    className="md:col-span-6 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs"
+                    className="md:col-span-6 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 px-2 py-1.5 text-xs"
                   />
                 )}
                 {step.action === 'screenshot' && (
-                  <label className="md:col-span-6 flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
+                  <label className="md:col-span-6 flex items-center gap-2 text-xs text-stone-600 dark:text-stone-400">
                     <input
                       type="checkbox"
                       checked={Boolean(step.fullPage)}
@@ -562,7 +562,7 @@ export default function BrowserMonitorsPage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+            <label className="flex items-center gap-2 text-sm text-stone-700 dark:text-stone-300">
               <input
                 type="checkbox"
                 checked={form.screenshotOnSuccess}
@@ -575,14 +575,14 @@ export default function BrowserMonitorsPage() {
                 type="button"
                 disabled={saving}
                 onClick={handleTestRun}
-                className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800"
+                className="px-3 py-2 rounded-lg border border-stone-300 dark:border-stone-700 text-sm font-medium hover:bg-stone-50 dark:hover:bg-stone-800"
               >
                 Test Run
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 disabled:opacity-50"
+                className="px-4 py-2 rounded-lg bg-orange-600 text-white text-sm font-medium hover:bg-orange-700 disabled:opacity-50"
               >
                 {saving ? 'Saving...' : 'Save Browser Monitor'}
               </button>
@@ -590,7 +590,7 @@ export default function BrowserMonitorsPage() {
           </div>
 
           {testResult && (
-            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-3 text-xs space-y-1">
+            <div className="rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950 p-3 text-xs space-y-1">
               <div className="font-semibold">
                 Test Run: {testResult.success ? 'PASSED' : 'FAILED'} (
                 {testResult.run?.totalDurationMs || 0} ms)
@@ -604,9 +604,9 @@ export default function BrowserMonitorsPage() {
       )}
 
       {loading ? (
-        <div className="text-sm text-slate-500">Loading browser monitors...</div>
+        <div className="text-sm text-stone-500">Loading browser monitors...</div>
       ) : monitors.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500">
+        <div className="rounded-xl border border-dashed border-stone-300 dark:border-stone-700 p-8 text-center text-sm text-stone-500">
           No browser monitors configured yet. Create one to monitor login, SPA, or checkout
           journeys.
         </div>
@@ -617,13 +617,13 @@ export default function BrowserMonitorsPage() {
             return (
               <div
                 key={m.id}
-                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-wrap items-center justify-between gap-4"
+                className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 flex flex-wrap items-center justify-between gap-4"
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <Link
                       to={`/browser-monitors/${m.id}`}
-                      className="text-base font-semibold text-slate-900 dark:text-white hover:text-indigo-600"
+                      className="text-base font-semibold text-stone-900 dark:text-white hover:text-orange-600"
                     >
                       {m.name}
                     </Link>
@@ -637,8 +637,8 @@ export default function BrowserMonitorsPage() {
                       {m.status}
                     </span>
                   </div>
-                  <div className="text-xs text-slate-500 font-mono">{m.targetUrl}</div>
-                  <div className="text-xs text-slate-500">
+                  <div className="text-xs text-stone-500 font-mono">{m.targetUrl}</div>
+                  <div className="text-xs text-stone-500">
                     {Array.isArray(m.steps) ? m.steps.length : 0} steps · Every {m.interval}s ·
                     Regions: {Array.isArray(m.regions) ? m.regions.join(', ') : 'us-east-1'}
                     {latestRun
@@ -649,7 +649,7 @@ export default function BrowserMonitorsPage() {
                 <div className="flex items-center gap-2">
                   <Link
                     to={`/browser-monitors/${m.id}`}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-stone-300 dark:border-stone-700 text-xs font-medium hover:bg-stone-50 dark:hover:bg-stone-800"
                   >
                     <Eye className="w-3.5 h-3.5" />
                     Runs & Vitals
@@ -658,7 +658,7 @@ export default function BrowserMonitorsPage() {
                     type="button"
                     disabled={runningId === m.id}
                     onClick={() => handleRunNow(m.id)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-medium hover:bg-indigo-700 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-orange-600 text-white text-xs font-medium hover:bg-orange-700 disabled:opacity-50"
                   >
                     <Play className="w-3.5 h-3.5" />
                     {runningId === m.id ? 'Running...' : 'Run Now'}
@@ -666,7 +666,7 @@ export default function BrowserMonitorsPage() {
                   <button
                     type="button"
                     onClick={() => openEditBuilder(m)}
-                    className="p-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800"
+                    className="p-1.5 rounded-lg border border-stone-300 dark:border-stone-700 text-stone-600 hover:bg-stone-50 dark:hover:bg-stone-800"
                     title="Edit"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
@@ -674,7 +674,7 @@ export default function BrowserMonitorsPage() {
                   <button
                     type="button"
                     onClick={() => handleDelete(m.id)}
-                    className="p-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+                    className="p-1.5 rounded-lg border border-stone-300 dark:border-stone-700 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
                     title="Delete"
                   >
                     <Trash2 className="w-3.5 h-3.5" />

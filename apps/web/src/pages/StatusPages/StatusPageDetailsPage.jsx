@@ -26,6 +26,17 @@ import { Button } from '../../components/ui/Button.jsx';
 import { Badge } from '../../components/ui/Badge.jsx';
 import { Input } from '../../components/ui/Input.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
+import {
+  formatAnnouncementType,
+  formatChannelType,
+  formatComponentStatus,
+  formatDateTime,
+  formatEnvironment,
+  formatSeverity,
+  formatStatus,
+  formatTimezone,
+  formatVisibility,
+} from '../../utils/formatters.js';
 
 export function StatusPageDetailsPage() {
   const { statusPageId } = useParams();
@@ -161,7 +172,7 @@ export function StatusPageDetailsPage() {
   const services = servicesData?.data || [];
 
   if (isLoading || !page) {
-    return <div className="p-8 text-center text-slate-500">Loading status page details...</div>;
+    return <div className="p-8 text-center text-stone-500">Loading status page details...</div>;
   }
 
   const groups = page.componentGroups || [];
@@ -172,22 +183,23 @@ export function StatusPageDetailsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-stone-200 dark:border-stone-800">
         <div>
-          <div className="flex items-center space-x-2 text-xs text-slate-400 mb-1">
-            <Link to="/status-pages" className="hover:text-indigo-600 flex items-center">
+          <div className="flex items-center space-x-2 text-xs text-stone-400 mb-1">
+            <Link to="/status-pages" className="hover:text-orange-600 flex items-center">
               <ArrowLeft className="w-3.5 h-3.5 mr-1" />
               Status Pages
             </Link>
             <span>/</span>
-            <span className="text-slate-600 dark:text-slate-300">{page.title}</span>
+            <span className="text-stone-600 dark:text-stone-300">{page.title}</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center">
-            <Radio className="w-6 h-6 mr-2.5 text-indigo-600 dark:text-indigo-400" />
+          <h1 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100 flex items-center">
+            <Radio className="w-6 h-6 mr-2.5 text-orange-600 dark:text-orange-400" />
             {page.title}
           </h1>
-          <p className="text-xs text-slate-400 font-mono mt-0.5">
-            Public URL: /status/{page.slug} • Visibility: {page.visibility}
+          <p className="text-xs text-stone-400 mt-0.5">
+            Public link: <span className="font-mono">/status/{page.slug}</span> • Visibility:{' '}
+            {formatVisibility(page.visibility)}
           </p>
         </div>
 
@@ -196,7 +208,7 @@ export function StatusPageDetailsPage() {
             href={`/status/${page.slug}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 transition-colors flex items-center"
+            className="px-3.5 py-2 rounded-xl bg-orange-50 dark:bg-orange-950/40 text-xs font-semibold text-orange-600 dark:text-orange-400 hover:bg-orange-100 transition-colors flex items-center"
           >
             Open Live Status Page
             <ExternalLink className="w-3.5 h-3.5 ml-1.5" />
@@ -206,12 +218,12 @@ export function StatusPageDetailsPage() {
 
       {/* Custom Domain Card */}
       {page.customDomain && (
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center space-x-3">
-            <Globe className="w-5 h-5 text-indigo-500" />
+            <Globe className="w-5 h-5 text-orange-500" />
             <div>
               <div className="flex items-center space-x-2">
-                <span className="font-bold text-slate-900 dark:text-slate-100">
+                <span className="font-bold text-stone-900 dark:text-stone-100">
                   {page.customDomain}
                 </span>
                 {page.domainVerified ? (
@@ -224,12 +236,14 @@ export function StatusPageDetailsPage() {
                   </Badge>
                 )}
               </div>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                DNS Challenge TXT Record:{' '}
-                <code className="bg-slate-100 dark:bg-slate-800 px-1 rounded">
-                  {page.domainVerificationToken}
-                </code>
-              </p>
+              {!page.domainVerified && page.domainVerificationToken && (
+                <p className="text-[11px] text-stone-500 mt-1">
+                  Add a <span className="font-semibold">TXT</span> DNS record with value:{' '}
+                  <code className="bg-stone-100 dark:bg-stone-800 px-1.5 py-0.5 rounded font-mono">
+                    {page.domainVerificationToken}
+                  </code>
+                </p>
+              )}
             </div>
           </div>
 
@@ -246,13 +260,13 @@ export function StatusPageDetailsPage() {
       )}
 
       {/* Tabs */}
-      <div className="flex space-x-1 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex space-x-1 border-b border-stone-200 dark:border-stone-800">
         <button
           onClick={() => setActiveTab('components')}
           className={`px-4 py-2 font-medium text-xs transition-colors border-b-2 ${
             activeTab === 'components'
-              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
-              : 'border-transparent text-slate-500 hover:text-slate-700'
+              ? 'border-orange-600 text-orange-600 dark:text-orange-400'
+              : 'border-transparent text-stone-500 hover:text-stone-700'
           }`}
         >
           Components & Groups ({components.length})
@@ -261,8 +275,8 @@ export function StatusPageDetailsPage() {
           onClick={() => setActiveTab('announcements')}
           className={`px-4 py-2 font-medium text-xs transition-colors border-b-2 ${
             activeTab === 'announcements'
-              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
-              : 'border-transparent text-slate-500 hover:text-slate-700'
+              ? 'border-orange-600 text-orange-600 dark:text-orange-400'
+              : 'border-transparent text-stone-500 hover:text-stone-700'
           }`}
         >
           Announcements & Incidents ({announcements.length})
@@ -271,8 +285,8 @@ export function StatusPageDetailsPage() {
           onClick={() => setActiveTab('subscribers')}
           className={`px-4 py-2 font-medium text-xs transition-colors border-b-2 ${
             activeTab === 'subscribers'
-              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
-              : 'border-transparent text-slate-500 hover:text-slate-700'
+              ? 'border-orange-600 text-orange-600 dark:text-orange-400'
+              : 'border-transparent text-stone-500 hover:text-stone-700'
           }`}
         >
           Subscribers ({subscribers.length})
@@ -281,8 +295,8 @@ export function StatusPageDetailsPage() {
           onClick={() => setActiveTab('preview')}
           className={`px-4 py-2 font-medium text-xs transition-colors border-b-2 flex items-center gap-1.5 ${
             activeTab === 'preview'
-              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
-              : 'border-transparent text-slate-500 hover:text-slate-700'
+              ? 'border-orange-600 text-orange-600 dark:text-orange-400'
+              : 'border-transparent text-stone-500 hover:text-stone-700'
           }`}
         >
           <Eye className="w-3.5 h-3.5" />
@@ -305,7 +319,7 @@ export function StatusPageDetailsPage() {
           </div>
 
           {components.length === 0 ? (
-            <div className="p-8 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs text-slate-500">
+            <div className="p-8 text-center rounded-2xl border border-dashed border-stone-300 dark:border-stone-800 bg-white dark:bg-stone-900 text-xs text-stone-500">
               No components added to this status page. Add your first component or group to show
               uptime bars.
             </div>
@@ -317,15 +331,15 @@ export function StatusPageDetailsPage() {
                 return (
                   <div
                     key={group.id}
-                    className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3"
+                    className="p-4 rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 space-y-3"
                   >
-                    <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-                      <span className="font-bold text-xs uppercase tracking-wider text-slate-500">
+                    <div className="flex items-center justify-between pb-2 border-b border-stone-100 dark:border-stone-800">
+                      <span className="font-bold text-xs uppercase tracking-wider text-stone-500">
                         {group.name}
                       </span>
                       <button
                         onClick={() => deleteGroupMutation.mutate(group.id)}
-                        className="p-1 text-slate-400 hover:text-red-500"
+                        className="p-1 text-stone-400 hover:text-red-500"
                         title="Delete Group"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -336,14 +350,14 @@ export function StatusPageDetailsPage() {
                       {groupComps.map((c, idx) => (
                         <div
                           key={c.id}
-                          className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 text-xs"
+                          className="flex items-center justify-between p-3 rounded-xl bg-stone-50 dark:bg-stone-800/40 text-xs"
                         >
                           <div>
-                            <span className="font-semibold text-slate-900 dark:text-slate-100">
+                            <span className="font-semibold text-stone-900 dark:text-stone-100">
                               {c.name}
                             </span>
                             {c.description && (
-                              <p className="text-[11px] text-slate-400">{c.description}</p>
+                              <p className="text-[11px] text-stone-400">{c.description}</p>
                             )}
                           </div>
                           <div className="flex items-center space-x-2">
@@ -357,7 +371,7 @@ export function StatusPageDetailsPage() {
                                   { id: prev.id, order: idx, groupId: group.id },
                                 ]);
                               }}
-                              className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30"
+                              className="p-1 text-stone-400 hover:text-stone-700 disabled:opacity-30"
                               title="Move Up"
                             >
                               <ArrowUp className="w-3.5 h-3.5" />
@@ -372,17 +386,17 @@ export function StatusPageDetailsPage() {
                                   { id: next.id, order: idx, groupId: group.id },
                                 ]);
                               }}
-                              className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30"
+                              className="p-1 text-stone-400 hover:text-stone-700 disabled:opacity-30"
                               title="Move Down"
                             >
                               <ArrowDown className="w-3.5 h-3.5" />
                             </button>
                             <Badge variant={c.status === 'OPERATIONAL' ? 'default' : 'destructive'}>
-                              {c.status.replace('_', ' ')}
+                              {formatComponentStatus(c.status)}
                             </Badge>
                             <button
                               onClick={() => deleteCompMutation.mutate(c.id)}
-                              className="text-slate-400 hover:text-red-500"
+                              className="text-stone-400 hover:text-red-500"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -396,8 +410,8 @@ export function StatusPageDetailsPage() {
 
               {/* Ungrouped components */}
               {components.some((c) => !c.groupId) && (
-                <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2">
-                  <span className="font-bold text-xs uppercase tracking-wider text-slate-500">
+                <div className="p-4 rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 space-y-2">
+                  <span className="font-bold text-xs uppercase tracking-wider text-stone-500">
                     Ungrouped Components
                   </span>
                   {components
@@ -405,23 +419,23 @@ export function StatusPageDetailsPage() {
                     .map((c) => (
                       <div
                         key={c.id}
-                        className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 text-xs"
+                        className="flex items-center justify-between p-3 rounded-xl bg-stone-50 dark:bg-stone-800/40 text-xs"
                       >
                         <div>
-                          <span className="font-semibold text-slate-900 dark:text-slate-100">
+                          <span className="font-semibold text-stone-900 dark:text-stone-100">
                             {c.name}
                           </span>
                           {c.description && (
-                            <p className="text-[11px] text-slate-400">{c.description}</p>
+                            <p className="text-[11px] text-stone-400">{c.description}</p>
                           )}
                         </div>
                         <div className="flex items-center space-x-3">
                           <Badge variant={c.status === 'OPERATIONAL' ? 'default' : 'destructive'}>
-                            {c.status.replace('_', ' ')}
+                            {formatComponentStatus(c.status)}
                           </Badge>
                           <button
                             onClick={() => deleteCompMutation.mutate(c.id)}
-                            className="text-slate-400 hover:text-red-500"
+                            className="text-stone-400 hover:text-red-500"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -446,7 +460,7 @@ export function StatusPageDetailsPage() {
           </div>
 
           {announcements.length === 0 ? (
-            <div className="p-8 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs text-slate-500">
+            <div className="p-8 text-center rounded-2xl border border-dashed border-stone-300 dark:border-stone-800 bg-white dark:bg-stone-900 text-xs text-stone-500">
               No active or past announcements posted on this status page.
             </div>
           ) : (
@@ -454,22 +468,24 @@ export function StatusPageDetailsPage() {
               {announcements.map((ann) => (
                 <div
                   key={ann.id}
-                  className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3"
+                  className="p-5 rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 space-y-3"
                 >
                   <div className="flex items-start justify-between">
                     <div>
                       <div className="flex items-center space-x-2">
                         <Badge variant={ann.type === 'INCIDENT' ? 'destructive' : 'secondary'}>
-                          {ann.type}
+                          {formatAnnouncementType(ann.type)}
                         </Badge>
-                        <h4 className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                        <h4 className="font-bold text-sm text-stone-900 dark:text-stone-100">
                           {ann.title}
                         </h4>
                       </div>
-                      <span className="text-[11px] text-slate-400">
+                      <span className="text-[11px] text-stone-400">
                         Status:{' '}
-                        <strong className="text-slate-700 dark:text-slate-300">{ann.status}</strong>{' '}
-                        • Severity: {ann.severity} • {new Date(ann.createdAt).toLocaleString()}
+                        <strong className="text-stone-700 dark:text-stone-300">
+                          {formatStatus(ann.status)}
+                        </strong>{' '}
+                        • Severity: {formatSeverity(ann.severity)} • {formatDateTime(ann.createdAt)}
                       </span>
                     </div>
 
@@ -488,18 +504,18 @@ export function StatusPageDetailsPage() {
                   </div>
 
                   {/* Updates timeline */}
-                  <div className="pl-4 border-l-2 border-slate-200 dark:border-slate-800 space-y-3 pt-1">
+                  <div className="pl-4 border-l-2 border-stone-200 dark:border-stone-800 space-y-3 pt-1">
                     {(ann.updates || []).map((u) => (
                       <div key={u.id} className="text-xs space-y-1">
-                        <div className="flex items-center space-x-2 font-semibold text-slate-700 dark:text-slate-300">
-                          <span className="uppercase text-[10px] text-indigo-600 dark:text-indigo-400">
-                            {u.status}
+                        <div className="flex items-center space-x-2 font-semibold text-stone-700 dark:text-stone-300">
+                          <span className="text-[10px] text-orange-600 dark:text-orange-400">
+                            {formatStatus(u.status)}
                           </span>
-                          <span className="text-[10px] text-slate-400">
-                            • {new Date(u.createdAt).toLocaleString()}
+                          <span className="text-[10px] text-stone-400">
+                            • {formatDateTime(u.createdAt)}
                           </span>
                         </div>
-                        <p className="text-slate-600 dark:text-slate-300">{u.message}</p>
+                        <p className="text-stone-600 dark:text-stone-300">{u.message}</p>
                       </div>
                     ))}
                   </div>
@@ -512,12 +528,12 @@ export function StatusPageDetailsPage() {
 
       {/* Subscribers Tab */}
       {activeTab === 'subscribers' && (
-        <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
+        <div className="p-5 rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100">
+            <h3 className="font-bold text-sm text-stone-900 dark:text-stone-100">
               Active Subscribers
             </h3>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-stone-500">
               {subscribers.filter((s) => s.verified).length} verified of {subscribers.length} total
             </span>
           </div>
@@ -526,14 +542,14 @@ export function StatusPageDetailsPage() {
             {subscribers.map((s) => (
               <div
                 key={s.id}
-                className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 text-xs"
+                className="flex items-center justify-between p-3 rounded-xl bg-stone-50 dark:bg-stone-800/40 text-xs"
               >
                 <div>
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">
+                  <span className="font-semibold text-stone-800 dark:text-stone-200">
                     {s.destination}
                   </span>
                   <Badge variant="outline" className="ml-2 text-[10px]">
-                    {s.type}
+                    {formatChannelType(s.type)}
                   </Badge>
                 </div>
                 <div className="flex items-center space-x-2">
@@ -548,50 +564,82 @@ export function StatusPageDetailsPage() {
       )}
 
       {/* Live Preview Tab */}
-      {activeTab === 'preview' && (
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-6 space-y-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">{page.title}</h2>
-              {page.description && <p className="text-xs text-slate-500">{page.description}</p>}
-            </div>
-            <span className="text-[11px] px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 font-semibold">
-              Live Preview ({page.timezone || 'UTC'})
-            </span>
-          </div>
-
-          <div
-            className="p-4 rounded-xl text-white font-semibold text-sm flex items-center justify-between"
-            style={{ backgroundColor: page.branding?.accentColor || '#10b981' }}
-          >
-            <span>All Systems Operational</span>
-            <span className="text-xs opacity-90">90-day uptime preview</span>
-          </div>
-
-          <div className="space-y-3">
-            {components.map((c) => (
-              <div
-                key={c.id}
-                className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2"
-              >
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-slate-900 dark:text-slate-100">{c.name}</span>
-                  <Badge variant={c.status === 'OPERATIONAL' ? 'default' : 'destructive'}>
-                    {c.status.replace('_', ' ')}
-                  </Badge>
+      {activeTab === 'preview' &&
+        (() => {
+          const hasOutage = components.some(
+            (c) => c.status === 'MAJOR_OUTAGE' || c.status === 'PARTIAL_OUTAGE'
+          );
+          const hasDegraded = components.some((c) => c.status === 'DEGRADED_PERFORMANCE');
+          const bannerColor = hasOutage
+            ? '#dc2626'
+            : hasDegraded
+              ? '#d97706'
+              : page.branding?.accentColor || '#10b981';
+          const bannerText = hasOutage
+            ? 'Active Service Disruption'
+            : hasDegraded
+              ? 'Partial System Degradation'
+              : 'All Systems Operational';
+          return (
+            <div className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950 p-6 space-y-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-xl font-bold text-stone-900 dark:text-stone-100">
+                    {page.title}
+                  </h2>
+                  {page.description && <p className="text-xs text-stone-500">{page.description}</p>}
                 </div>
-                {c.showUptime !== false && (
-                  <div className="flex gap-0.5 h-5">
-                    {Array.from({ length: 45 }).map((_, i) => (
-                      <div key={i} className="flex-1 rounded-sm bg-emerald-500/90" />
-                    ))}
-                  </div>
-                )}
+                <span className="text-[11px] px-2.5 py-1 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300 font-semibold">
+                  Live Preview ({formatTimezone(page.timezone || 'UTC')})
+                </span>
               </div>
-            ))}
-          </div>
-        </div>
-      )}
+
+              <div
+                className="p-4 rounded-xl text-white font-semibold text-sm flex items-center justify-between"
+                style={{ backgroundColor: bannerColor }}
+              >
+                <span>{bannerText}</span>
+                <span className="text-xs opacity-90">90-day uptime preview</span>
+              </div>
+
+              <div className="space-y-3">
+                {components.map((c) => {
+                  const barClass =
+                    c.status === 'MAJOR_OUTAGE'
+                      ? 'bg-red-500/90'
+                      : c.status === 'PARTIAL_OUTAGE' || c.status === 'DEGRADED_PERFORMANCE'
+                        ? 'bg-amber-500/90'
+                        : 'bg-emerald-500/90';
+                  return (
+                    <div
+                      key={c.id}
+                      className="p-4 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 space-y-2"
+                    >
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-stone-900 dark:text-stone-100">
+                          {c.name}
+                        </span>
+                        <Badge variant={c.status === 'OPERATIONAL' ? 'default' : 'destructive'}>
+                          {formatComponentStatus(c.status)}
+                        </Badge>
+                      </div>
+                      {c.showUptime !== false && (
+                        <div className="flex gap-0.5 h-5">
+                          {Array.from({ length: 45 }).map((_, i) => (
+                            <div
+                              key={i}
+                              className={`flex-1 rounded-sm ${i === 44 ? barClass : 'bg-emerald-500/90'}`}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
 
       {/* Add Group Modal */}
       <Modal
@@ -659,11 +707,11 @@ export function StatusPageDetailsPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
                 Component Group
               </label>
               <select
-                className="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-slate-100"
+                className="w-full text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-3 py-2 text-stone-900 dark:text-stone-100"
                 value={compGroupId}
                 onChange={(e) => setCompGroupId(e.target.value)}
               >
@@ -677,18 +725,18 @@ export function StatusPageDetailsPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
                 Link to Monitored Service
               </label>
               <select
-                className="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-slate-100"
+                className="w-full text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-3 py-2 text-stone-900 dark:text-stone-100"
                 value={compServiceId}
                 onChange={(e) => setCompServiceId(e.target.value)}
               >
                 <option value="">(Manual Status - No Monitored Service)</option>
                 {services.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name} ({s.environment})
+                    {s.name} ({formatEnvironment(s.environment)})
                   </option>
                 ))}
               </select>
@@ -734,11 +782,11 @@ export function StatusPageDetailsPage() {
         >
           {templates.length > 0 && (
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
                 Apply Update Template (Optional)
               </label>
               <select
-                className="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-slate-100"
+                className="w-full text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-3 py-2 text-stone-900 dark:text-stone-100"
                 defaultValue=""
                 onChange={(e) => {
                   const tpl = templates.find((t) => t.id === e.target.value);
@@ -752,7 +800,7 @@ export function StatusPageDetailsPage() {
                 <option value="">-- Choose a template --</option>
                 {templates.map((t) => (
                   <option key={t.id} value={t.id}>
-                    [{t.type}] {t.label}
+                    {formatAnnouncementType(t.type)} — {t.label}
                   </option>
                 ))}
               </select>
@@ -769,11 +817,11 @@ export function StatusPageDetailsPage() {
 
           <div className="grid grid-cols-3 gap-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
                 Type
               </label>
               <select
-                className="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-slate-100"
+                className="w-full text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-3 py-2 text-stone-900 dark:text-stone-100"
                 value={announceType}
                 onChange={(e) => {
                   const nextType = e.target.value;
@@ -786,11 +834,11 @@ export function StatusPageDetailsPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
                 Status
               </label>
               <select
-                className="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-slate-100"
+                className="w-full text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-3 py-2 text-stone-900 dark:text-stone-100"
                 value={announceStatus}
                 onChange={(e) => setAnnounceStatus(e.target.value)}
               >
@@ -804,11 +852,11 @@ export function StatusPageDetailsPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
                 Severity
               </label>
               <select
-                className="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-slate-100"
+                className="w-full text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-3 py-2 text-stone-900 dark:text-stone-100"
                 value={announceSeverity}
                 onChange={(e) => setAnnounceSeverity(e.target.value)}
               >
@@ -838,7 +886,7 @@ export function StatusPageDetailsPage() {
 
           {components.length > 0 && (
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
                 Affected Components
               </label>
               <div className="flex flex-wrap gap-2">
@@ -847,7 +895,7 @@ export function StatusPageDetailsPage() {
                   return (
                     <label
                       key={c.id}
-                      className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 cursor-pointer"
                     >
                       <input
                         type="checkbox"
@@ -867,11 +915,11 @@ export function StatusPageDetailsPage() {
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
               Initial Update Message
             </label>
             <textarea
-              className="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 text-slate-900 dark:text-slate-100 h-24 outline-none"
+              className="w-full text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 p-3 text-stone-900 dark:text-stone-100 h-24 outline-none"
               placeholder="We are investigating elevated response times affecting..."
               value={announceMessage}
               onChange={(e) => setAnnounceMessage(e.target.value)}
@@ -909,11 +957,11 @@ export function StatusPageDetailsPage() {
             className="space-y-4"
           >
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
                 Updated Status
               </label>
               <select
-                className="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-slate-100"
+                className="w-full text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-3 py-2 text-stone-900 dark:text-stone-100"
                 value={updateStatus}
                 onChange={(e) => setUpdateStatus(e.target.value)}
               >
@@ -925,11 +973,11 @@ export function StatusPageDetailsPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
                 Message
               </label>
               <textarea
-                className="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 text-slate-900 dark:text-slate-100 h-24 outline-none"
+                className="w-full text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 p-3 text-stone-900 dark:text-stone-100 h-24 outline-none"
                 placeholder="A fix has been deployed and we are monitoring recovery..."
                 value={updateMessage}
                 onChange={(e) => setUpdateMessage(e.target.value)}

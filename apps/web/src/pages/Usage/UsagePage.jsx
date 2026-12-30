@@ -27,18 +27,18 @@ function formatNumber(n) {
   return Number(n || 0).toLocaleString();
 }
 
-function UsageBarChart({ series, metric, label, color = '#4f46e5' }) {
+function UsageBarChart({ series, metric, label, color = '#c2410c' }) {
   const points = (series || []).slice(-14);
   const maxVal = Math.max(1, ...points.map((d) => Number(d[metric] || 0)));
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+    <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-4">
       <div className="flex items-center justify-between mb-3">
-        <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">{label}</span>
-        <span className="text-xs text-slate-500">Last {points.length || 0} day(s)</span>
+        <span className="text-sm font-semibold text-stone-800 dark:text-stone-100">{label}</span>
+        <span className="text-xs text-stone-500">Last {points.length || 0} day(s)</span>
       </div>
       {points.length === 0 ? (
-        <div className="h-32 flex items-center justify-center text-xs text-slate-400">
+        <div className="h-32 flex items-center justify-center text-xs text-stone-400">
           No usage recorded yet this month
         </div>
       ) : (
@@ -56,7 +56,7 @@ function UsageBarChart({ series, metric, label, color = '#4f46e5' }) {
                   className="w-full rounded-t transition-all"
                   style={{ height: `${heightPct}%`, backgroundColor: color }}
                 />
-                <span className="text-[9px] text-slate-400 mt-1 truncate w-full text-center">
+                <span className="text-[9px] text-stone-400 mt-1 truncate w-full text-center">
                   {d.date.slice(5)}
                 </span>
               </div>
@@ -119,12 +119,43 @@ export function UsagePage() {
     }
   }
 
+  const ENTITLEMENT_LABELS = {
+    maxServices: 'Max services',
+    minIntervalSeconds: 'Min check interval (s)',
+    maxRegions: 'Max regions',
+    maxWorkflows: 'Max workflows',
+    maxStatusPages: 'Max status pages',
+    maxMembers: 'Max team members',
+    aiTokensPerMonth: 'Monthly AI token limit',
+    apiRateLimitPerMin: 'API rate limit (/min)',
+    customDomains: 'Custom domains',
+    ssoEnabled: 'SSO enabled',
+  };
+
+  function formatPlanLabel(code) {
+    const map = {
+      FREE: 'Free',
+      STARTER: 'Starter',
+      PRO: 'Pro',
+      TEAM: 'Team',
+      ENTERPRISE: 'Enterprise',
+    };
+    return map[String(code || 'FREE').toUpperCase()] || String(code || 'Free');
+  }
+
+  function formatOverrideValue(val) {
+    if (typeof val === 'boolean') return val ? 'Enabled' : 'Disabled';
+    if (typeof val === 'number') return val.toLocaleString();
+    if (val == null) return '—';
+    return String(val);
+  }
+
   async function handleDeleteOverride(key) {
     try {
       await usageApi.deleteOverride(key);
       await load();
     } catch (err) {
-      setError(err.message);
+      setError(err);
     }
   }
 
@@ -133,7 +164,7 @@ export function UsagePage() {
       await usageApi.startTrial({ trialPlanCode: planCode, days: 14 });
       await load();
     } catch (err) {
-      setError(err.message);
+      setError(err);
     }
   }
 
@@ -182,17 +213,17 @@ export function UsagePage() {
     <div className="p-6 max-w-7xl mx-auto space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+          <h1 className="text-2xl font-bold text-stone-900 dark:text-white">
             Plan, Usage &amp; Entitlements
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-stone-500 dark:text-stone-400">
             Real-time quota metering, monthly projections, trial status, and audited overrides.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-            Active Plan: {data?.effectivePlanCode || 'FREE'}
+          <span className="px-3 py-1.5 rounded-lg text-xs font-bold tracking-wider bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-800">
+            Active Plan: {formatPlanLabel(data?.effectivePlanCode)}
           </span>
           {data?.isTrial && (
             <span className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 flex items-center gap-1.5">
@@ -203,15 +234,10 @@ export function UsagePage() {
           {!data?.isTrial && data?.effectivePlanCode === 'FREE' && (
             <button
               onClick={() => handleStartTrial('PRO')}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition"
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-orange-600 hover:bg-orange-700 text-white transition"
             >
-              Start 14-Day PRO Trial
+              Start 14-Day Pro Trial
             </button>
-          )}
-          {billingPortalEnabled && (
-            <span className="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-100 text-emerald-800">
-              Billing Portal V2 Enabled
-            </span>
           )}
         </div>
       </div>
@@ -239,34 +265,35 @@ export function UsagePage() {
         >
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>
-            <strong>{w.level} Soft Warning:</strong> {w.metric} is at {w.pct}% of monthly quota.
+            <strong>Usage notice ({w.pct}%):</strong> {w.metric} is at {w.pct}% of your monthly
+            limit.
           </span>
         </div>
       ))}
 
       {/* Quota & Projected Overage Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
-          <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
+        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-4">
+          <div className="flex items-center justify-between text-stone-500 text-xs mb-1">
             <span>Services Used</span>
-            <Activity className="w-4 h-4 text-indigo-500" />
+            <Activity className="w-4 h-4 text-orange-500" />
           </div>
           <div className="text-2xl font-bold">
             {counts.services} / {entitlements.maxServices}
           </div>
-          <div className="text-xs text-slate-500 mt-1">
+          <div className="text-xs text-stone-500 mt-1">
             Min interval: {entitlements.minIntervalSeconds}s · Max regions:{' '}
             {entitlements.maxRegions}
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
-          <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
-            <span>Ingest Bytes (Month)</span>
+        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-4">
+          <div className="flex items-center justify-between text-stone-500 text-xs mb-1">
+            <span>Data Ingested (Month)</span>
             <Database className="w-4 h-4 text-emerald-500" />
           </div>
           <div className="text-2xl font-bold">{formatBytes(totals.ingestBytes)}</div>
-          <div className="text-xs text-slate-500 mt-1">
+          <div className="text-xs text-stone-500 mt-1">
             Limit: {formatBytes(entitlements.ingestBytesPerMonth)} · Projected:{' '}
             {formatBytes(proj.ingestBytes?.projected)}
           </div>
@@ -277,13 +304,13 @@ export function UsagePage() {
           )}
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
-          <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
+        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-4">
+          <div className="flex items-center justify-between text-stone-500 text-xs mb-1">
             <span>AI Tokens (Month)</span>
-            <Cpu className="w-4 h-4 text-violet-500" />
+            <Cpu className="w-4 h-4 text-amber-500" />
           </div>
           <div className="text-2xl font-bold">{formatNumber(totals.aiTokens)}</div>
-          <div className="text-xs text-slate-500 mt-1">
+          <div className="text-xs text-stone-500 mt-1">
             Limit: {formatNumber(entitlements.aiTokensPerMonth)} · Projected:{' '}
             {formatNumber(proj.aiTokens?.projected)}
           </div>
@@ -294,13 +321,13 @@ export function UsagePage() {
           )}
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
-          <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
+        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-4">
+          <div className="flex items-center justify-between text-stone-500 text-xs mb-1">
             <span>Checks &amp; API Calls</span>
             <FileBarChart className="w-4 h-4 text-sky-500" />
           </div>
           <div className="text-2xl font-bold">{formatNumber(totals.checksExecuted)}</div>
-          <div className="text-xs text-slate-500 mt-1">
+          <div className="text-xs text-stone-500 mt-1">
             API Calls: {formatNumber(totals.apiCalls)} · Rate limit:{' '}
             {entitlements.apiRateLimitPerMin}/min
           </div>
@@ -313,40 +340,40 @@ export function UsagePage() {
           series={series}
           metric="checksExecuted"
           label="Checks Executed / Day"
-          color="#4f46e5"
+          color="#c2410c"
         />
         <UsageBarChart series={series} metric="apiCalls" label="API Calls / Day" color="#0284c7" />
-        <UsageBarChart series={series} metric="aiTokens" label="AI Tokens / Day" color="#7c3aed" />
+        <UsageBarChart series={series} metric="aiTokens" label="AI Tokens / Day" color="#d97706" />
       </div>
 
       {/* Entitlements Matrix & Admin Overrides */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-5">
           <div className="flex items-center gap-2 mb-4">
-            <ShieldCheck className="w-4 h-4 text-indigo-600" />
-            <h2 className="text-base font-semibold">Effective Entitlements</h2>
+            <ShieldCheck className="w-4 h-4 text-orange-600" />
+            <h2 className="text-base font-semibold">Plan Limits &amp; Features</h2>
           </div>
           <dl className="grid grid-cols-2 gap-3 text-sm">
             <div>
-              <dt className="text-slate-500 text-xs">Workflows</dt>
+              <dt className="text-stone-500 text-xs">Workflows</dt>
               <dd className="font-semibold">
                 {counts.workflows} / {entitlements.maxWorkflows}
               </dd>
             </div>
             <div>
-              <dt className="text-slate-500 text-xs">Status Pages</dt>
+              <dt className="text-stone-500 text-xs">Status Pages</dt>
               <dd className="font-semibold">
                 {counts.statusPages} / {entitlements.maxStatusPages}
               </dd>
             </div>
             <div>
-              <dt className="text-slate-500 text-xs">Members</dt>
+              <dt className="text-stone-500 text-xs">Members</dt>
               <dd className="font-semibold">
                 {counts.members} / {entitlements.maxMembers}
               </dd>
             </div>
             <div>
-              <dt className="text-slate-500 text-xs">Custom Domains / SSO</dt>
+              <dt className="text-stone-500 text-xs">Custom Domains / SSO</dt>
               <dd className="font-semibold">
                 {entitlements.customDomains ? `Yes (${entitlements.maxCustomDomains})` : 'No'} ·{' '}
                 {entitlements.ssoEnabled ? 'SSO On' : 'SSO Off'}
@@ -355,46 +382,41 @@ export function UsagePage() {
           </dl>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
+        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-5 space-y-4">
           <div className="flex items-center gap-2">
-            <Sliders className="w-4 h-4 text-indigo-600" />
+            <Sliders className="w-4 h-4 text-orange-600" />
             <h2 className="text-base font-semibold">Admin Entitlement Overrides (Audited)</h2>
           </div>
           <form onSubmit={handleSaveOverride} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <select
               value={overrideKey}
               onChange={(e) => setOverrideKey(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-xs"
+              className="px-2.5 py-1.5 rounded-lg border border-stone-300 dark:border-stone-700 bg-transparent text-xs"
             >
-              <option value="maxServices">maxServices</option>
-              <option value="minIntervalSeconds">minIntervalSeconds</option>
-              <option value="maxRegions">maxRegions</option>
-              <option value="maxWorkflows">maxWorkflows</option>
-              <option value="maxStatusPages">maxStatusPages</option>
-              <option value="maxMembers">maxMembers</option>
-              <option value="aiTokensPerMonth">aiTokensPerMonth</option>
-              <option value="apiRateLimitPerMin">apiRateLimitPerMin</option>
-              <option value="customDomains">customDomains</option>
-              <option value="ssoEnabled">ssoEnabled</option>
+              {Object.entries(ENTITLEMENT_LABELS).map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
+                </option>
+              ))}
             </select>
             <input
               type="text"
               value={overrideValue}
               onChange={(e) => setOverrideValue(e.target.value)}
               placeholder="Value"
-              className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-xs"
+              className="px-2.5 py-1.5 rounded-lg border border-stone-300 dark:border-stone-700 bg-transparent text-xs"
             />
             <input
               type="text"
               value={overrideReason}
               onChange={(e) => setOverrideReason(e.target.value)}
               placeholder="Audit reason"
-              className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-xs"
+              className="px-2.5 py-1.5 rounded-lg border border-stone-300 dark:border-stone-700 bg-transparent text-xs"
             />
             <button
               type="submit"
               disabled={saving}
-              className="sm:col-span-3 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
+              className="sm:col-span-3 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold"
             >
               {saving ? 'Saving...' : 'Apply Audited Override'}
             </button>
@@ -405,12 +427,14 @@ export function UsagePage() {
               {data.overrides.map((ov) => (
                 <div
                   key={ov.id}
-                  className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 text-xs"
+                  className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-stone-50 dark:bg-stone-800/60 text-xs"
                 >
                   <div>
-                    <span className="font-mono font-semibold">{ov.entitlementKey}</span> ={' '}
-                    <span>{JSON.stringify(ov.value)}</span>
-                    {ov.reason && <span className="text-slate-400 ml-2">({ov.reason})</span>}
+                    <span className="font-semibold">
+                      {ENTITLEMENT_LABELS[ov.entitlementKey] || ov.entitlementKey}
+                    </span>
+                    : <span>{formatOverrideValue(ov.value)}</span>
+                    {ov.reason && <span className="text-stone-400 ml-2">({ov.reason})</span>}
                   </div>
                   <button
                     onClick={() => handleDeleteOverride(ov.entitlementKey)}

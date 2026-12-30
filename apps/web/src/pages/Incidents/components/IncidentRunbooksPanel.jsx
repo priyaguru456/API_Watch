@@ -163,11 +163,11 @@ export function IncidentRunbooksPanel({
   }
 
   return (
-    <div className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/50 p-5">
+    <div className="space-y-4 rounded-xl border border-stone-800 bg-stone-900/50 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-base font-semibold text-slate-100">Runbooks & Guided Procedures</h3>
-          <p className="text-xs text-slate-400">
+          <h3 className="text-base font-semibold text-stone-100">Runbooks & Guided Procedures</h3>
+          <p className="text-xs text-stone-400">
             Matched by service, tags, alert rule, or error signature. Updates sync live to all
             responders and write to the incident timeline.
           </p>
@@ -183,7 +183,7 @@ export function IncidentRunbooksPanel({
       {/* Suggested Runbooks */}
       {suggestedRunbooks.length > 0 && (
         <div className="space-y-2">
-          <div className="text-xs font-medium uppercase tracking-wider text-slate-400">
+          <div className="text-xs font-medium uppercase tracking-wider text-stone-400">
             Suggested Runbooks ({suggestedRunbooks.length})
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -192,18 +192,18 @@ export function IncidentRunbooksPanel({
               return (
                 <div
                   key={rb.id}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-slate-800 bg-slate-950/60 p-3"
+                  className="flex items-center justify-between gap-3 rounded-lg border border-stone-800 bg-stone-950/60 p-3"
                 >
                   <div>
-                    <div className="text-sm font-medium text-slate-100">{rb.title}</div>
-                    <div className="mt-0.5 text-xs text-slate-400">
+                    <div className="text-sm font-medium text-stone-100">{rb.title}</div>
+                    <div className="mt-0.5 text-xs text-stone-400">
                       Matched by: {(m.reasons || []).join(', ') || 'service'} (score {m.score})
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleStartSession(rb.id)}
-                    className="shrink-0 rounded bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
+                    className="shrink-0 rounded bg-orange-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-orange-500"
                   >
                     Start Runbook
                   </button>
@@ -216,9 +216,9 @@ export function IncidentRunbooksPanel({
 
       {/* Active & Past Sessions */}
       {loading ? (
-        <div className="text-xs text-slate-400">Loading runbook sessions...</div>
+        <div className="text-xs text-stone-400">Loading runbook sessions...</div>
       ) : sessions.length === 0 ? (
-        <div className="text-xs text-slate-400">
+        <div className="text-xs text-stone-400">
           No runbook sessions started for this incident yet.
         </div>
       ) : (
@@ -231,14 +231,14 @@ export function IncidentRunbooksPanel({
             return (
               <div
                 key={session.id}
-                className="space-y-3 rounded-lg border border-slate-800 bg-slate-950/50 p-4"
+                className="space-y-3 rounded-lg border border-stone-800 bg-stone-950/50 p-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <span className="font-medium text-slate-100">
+                    <span className="font-medium text-stone-100">
                       {session.runbook?.title || 'Runbook Session'}
                     </span>
-                    <span className="ml-2 rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
+                    <span className="ml-2 rounded bg-stone-800 px-2 py-0.5 text-xs text-stone-300">
                       {session.status}
                     </span>
                     {session.outcome && (
@@ -247,7 +247,7 @@ export function IncidentRunbooksPanel({
                       </span>
                     )}
                   </div>
-                  <div className="text-xs text-slate-400">
+                  <div className="text-xs text-stone-400">
                     {completedCount}/{steps.length} steps completed
                   </div>
                 </div>
@@ -258,22 +258,22 @@ export function IncidentRunbooksPanel({
                     return (
                       <div
                         key={step.stepId || step.stepKey || idx}
-                        className="rounded border border-slate-800 bg-slate-900/60 p-3 text-xs"
+                        className="rounded border border-stone-800 bg-stone-900/60 p-3 text-xs"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <label className="flex items-center gap-2 font-medium text-slate-100">
+                          <label className="flex items-center gap-2 font-medium text-stone-100">
                             <input
                               type="checkbox"
                               disabled={session.status !== 'IN_PROGRESS' || step.type === 'ACTION'}
                               checked={step.status === 'COMPLETED'}
                               onChange={() => handleToggleStep(session.id, step)}
                             />
-                            <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-indigo-300">
+                            <span className="rounded bg-stone-800 px-1.5 py-0.5 text-[10px] text-orange-300">
                               {step.type}
                             </span>
                             <span>{step.title}</span>
                           </label>
-                          <span className="text-[11px] text-slate-400">{step.status}</span>
+                          <span className="text-[11px] text-stone-400">{step.status}</span>
                         </div>
 
                         {step.type === 'LINK' && step.config?.url && (
@@ -282,7 +282,7 @@ export function IncidentRunbooksPanel({
                               href={step.config.url}
                               target="_blank"
                               rel="noreferrer"
-                              className="text-indigo-400 underline"
+                              className="text-orange-400 underline"
                             >
                               {step.config.label || step.config.url}
                             </a>
@@ -292,23 +292,23 @@ export function IncidentRunbooksPanel({
                         {step.type === 'QUERY' && (
                           <div className="mt-2 space-y-2">
                             <div className="flex items-center gap-2">
-                              <code className="rounded bg-slate-950 px-2 py-1 text-[11px] text-slate-300">
+                              <code className="rounded bg-stone-950 px-2 py-1 text-[11px] text-stone-300">
                                 {step.config?.source || 'METRICS'}: {step.config?.query || '*'}
                               </code>
                               {session.status === 'IN_PROGRESS' && (
                                 <button
                                   type="button"
                                   onClick={() => handleRunQuery(session.id, step)}
-                                  className="rounded bg-slate-800 px-2.5 py-1 text-xs hover:bg-slate-700"
+                                  className="rounded bg-stone-800 px-2.5 py-1 text-xs hover:bg-stone-700"
                                 >
                                   Run Read-Only Query
                                 </button>
                               )}
                             </div>
                             {step.queryResult && (
-                              <div className="rounded border border-slate-800 bg-slate-950 p-2 text-[11px] text-slate-300">
+                              <div className="rounded border border-stone-800 bg-stone-950 p-2 text-[11px] text-stone-300">
                                 <div>{step.queryResult.summary}</div>
-                                <div className="text-slate-500">
+                                <div className="text-stone-500">
                                   Window: {step.queryResult.windowStart} →{' '}
                                   {step.queryResult.windowEnd}
                                 </div>
@@ -319,7 +319,7 @@ export function IncidentRunbooksPanel({
 
                         {step.type === 'DECISION' && Array.isArray(step.config?.branches) && (
                           <div className="mt-2 flex flex-wrap items-center gap-2">
-                            <span className="text-slate-400">{step.config.prompt}</span>
+                            <span className="text-stone-400">{step.config.prompt}</span>
                             {step.config.branches.map((b) => (
                               <button
                                 key={b.label}
@@ -328,8 +328,8 @@ export function IncidentRunbooksPanel({
                                 onClick={() => handleDecision(session.id, step, b.label)}
                                 className={`rounded border px-2 py-1 text-xs ${
                                   step.decisionChosen === b.label
-                                    ? 'border-indigo-500 bg-indigo-900/60 text-indigo-200'
-                                    : 'border-slate-700 hover:bg-slate-800'
+                                    ? 'border-orange-500 bg-orange-900/60 text-orange-200'
+                                    : 'border-stone-700 hover:bg-stone-800'
                                 }`}
                               >
                                 {b.label}
@@ -357,7 +357,7 @@ export function IncidentRunbooksPanel({
                                     }))
                                   }
                                   placeholder="Reason for requesting action..."
-                                  className="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs"
+                                  className="rounded border border-stone-700 bg-stone-950 px-2 py-1 text-xs"
                                 />
                                 <button
                                   type="button"
@@ -386,7 +386,7 @@ export function IncidentRunbooksPanel({
                                         }))
                                       }
                                       placeholder="Approval / rejection reason..."
-                                      className="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs"
+                                      className="rounded border border-stone-700 bg-stone-950 px-2 py-1 text-xs"
                                     />
                                     <button
                                       type="button"
@@ -405,7 +405,7 @@ export function IncidentRunbooksPanel({
                                   </div>
                                 )}
                                 {approval.decisionReason && (
-                                  <div className="mt-1 text-slate-400">
+                                  <div className="mt-1 text-stone-400">
                                     Reason: {approval.decisionReason}
                                   </div>
                                 )}
@@ -423,12 +423,12 @@ export function IncidentRunbooksPanel({
                                 setNoteInputs((p) => ({ ...p, [step.stepId]: e.target.value }))
                               }
                               placeholder="Add step notes or evidence..."
-                              className="flex-1 rounded border border-slate-800 bg-slate-950 px-2 py-1 text-xs"
+                              className="flex-1 rounded border border-stone-800 bg-stone-950 px-2 py-1 text-xs"
                             />
                             <button
                               type="button"
                               onClick={() => handleSaveNotes(session.id, step)}
-                              className="rounded border border-slate-700 px-2 py-1 text-xs hover:bg-slate-800"
+                              className="rounded border border-stone-700 px-2 py-1 text-xs hover:bg-stone-800"
                             >
                               Save Note
                             </button>
@@ -444,7 +444,7 @@ export function IncidentRunbooksPanel({
                     <select
                       value={outcome}
                       onChange={(e) => setOutcome(e.target.value)}
-                      className="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs"
+                      className="rounded border border-stone-700 bg-stone-950 px-2 py-1 text-xs"
                     >
                       <option value="MITIGATED">MITIGATED</option>
                       <option value="RESOLVED">RESOLVED</option>

@@ -31,9 +31,9 @@ const VARIANT_STYLES = {
   },
   info: {
     container:
-      'bg-indigo-50 dark:bg-indigo-950/90 border-indigo-200 dark:border-indigo-800 text-indigo-900 dark:text-indigo-100',
+      'bg-orange-50 dark:bg-orange-950/90 border-orange-200 dark:border-orange-800 text-orange-900 dark:text-orange-100',
     Icon: Info,
-    iconClass: 'text-indigo-600 dark:text-indigo-400',
+    iconClass: 'text-orange-600 dark:text-orange-400',
     role: 'status',
   },
 };

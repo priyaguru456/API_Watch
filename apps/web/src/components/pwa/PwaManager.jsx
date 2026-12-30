@@ -77,10 +77,10 @@ export function PwaManager() {
         <div
           role="status"
           data-testid="pwa-offline-banner"
-          className="fixed top-0 inset-x-0 z-50 bg-amber-500 text-slate-950 px-4 py-2 text-xs font-semibold flex items-center justify-center gap-2 shadow-md"
+          className="fixed top-0 inset-x-0 z-50 bg-amber-500 text-stone-950 px-4 py-2 text-xs font-semibold flex items-center justify-center gap-2 shadow-md"
         >
           <WifiOff className="w-4 h-4 shrink-0" />
-          <span>Offline mode (read-only) — Showing cached incidents &amp; on-call schedule</span>
+          <span>You&apos;re offline — showing your last saved incidents &amp; schedule</span>
         </div>
       )}
 
@@ -88,16 +88,16 @@ export function PwaManager() {
         <div
           role="alert"
           data-testid="pwa-update-banner"
-          className="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 bg-slate-900 text-white border border-indigo-500/40 rounded-xl p-3 shadow-xl flex items-center justify-between gap-3"
+          className="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 bg-stone-900 text-white border border-orange-500/40 rounded-xl p-3 shadow-xl flex items-center justify-between gap-3"
         >
           <div className="text-xs">
             <p className="font-semibold">Update available</p>
-            <p className="text-slate-300">Reload to get the latest APIWatch build.</p>
+            <p className="text-stone-300">Reload to get the latest version of APIWatch.</p>
           </div>
           <button
             type="button"
             onClick={handleApplyUpdate}
-            className="min-h-[44px] px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
+            className="min-h-[44px] px-3 py-2 rounded-lg bg-orange-600 hover:bg-orange-500 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             Reload

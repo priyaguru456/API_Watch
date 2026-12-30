@@ -329,7 +329,7 @@ export const WIDGET_REGISTRY = {
   infra_metric: {
     type: 'infra_metric',
     label: 'Infrastructure Metric',
-    description: 'Time-series chart backed by 1m/1h/1d metric rollups.',
+    description: 'Time-series chart of server health metrics over time.',
     icon: Server,
     defaultW: 6,
     defaultH: 4,
@@ -404,9 +404,13 @@ export const WIDGET_REGISTRY = {
     fields: [
       {
         key: 'metricName',
-        label: 'Histogram Metric',
-        type: 'text',
-        placeholder: 'http.server.request.duration',
+        label: 'Metric',
+        type: 'select',
+        options: [
+          { value: 'http.server.request.duration', label: 'Web request duration' },
+          { value: 'db.client.operation.duration', label: 'Database query duration' },
+          { value: 'http.client.request.duration', label: 'Outgoing API call duration' },
+        ],
       },
       { key: 'host', label: 'Host (optional)', type: 'text', placeholder: 'All hosts' },
       {

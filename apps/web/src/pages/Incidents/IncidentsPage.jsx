@@ -30,6 +30,13 @@ import { useOrg } from '../../context/OrgContext.jsx';
 import { useIncidents, useIncidentMetrics } from '../../hooks/useIncidents.js';
 import { incidentsApi } from '../../services/incidents.api.js';
 import { ROUTES } from '../../constants/routes.js';
+import {
+  formatDateTime,
+  formatDuration,
+  formatSeverity,
+  formatStatus,
+  getFriendlyErrorMessage,
+} from '../../utils/formatters.js';
 
 export function IncidentsPage() {
   const toast = useToast();
@@ -83,7 +90,7 @@ export function IncidentsPage() {
       });
       refetch();
     } catch (err) {
-      toast.error(err?.message || 'Failed to acknowledge incident', { requestId: err?.requestId });
+      toast.error(getFriendlyErrorMessage(err, "Couldn't acknowledge this incident."));
     } finally {
       setActionLoadingId(null);
     }
@@ -97,7 +104,7 @@ export function IncidentsPage() {
       });
       refetch();
     } catch (err) {
-      toast.error(err?.message || 'Failed to resolve incident', { requestId: err?.requestId });
+      toast.error(getFriendlyErrorMessage(err, "Couldn't resolve this incident."));
     } finally {
       setActionLoadingId(null);
     }
@@ -122,13 +129,14 @@ export function IncidentsPage() {
   return (
     <div className="space-y-6">
       {/* Page Title & Stats Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-stone-200 dark:border-stone-800">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center">
+          <h1 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100 flex items-center">
             <ShieldAlert className="w-6 h-6 mr-2 text-red-500" /> Incidents
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Active service degradations, triage workflows, timeline events, and MTTR telemetry.
+          <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+            Track active outages, assign responders, and see how fast incidents are detected and
+            resolved.
           </p>
         </div>
         <div className="flex items-center space-x-2">
@@ -140,9 +148,9 @@ export function IncidentsPage() {
 
       {/* KPI Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div className="p-4 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] font-semibold text-slate-400 uppercase">
+            <span className="text-[10px] font-semibold text-stone-400 uppercase">
               Active Outages
             </span>
             <Flame className="w-4 h-4 text-red-500" />
@@ -151,9 +159,9 @@ export function IncidentsPage() {
             {metrics.openCount}
           </p>
         </div>
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div className="p-4 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] font-semibold text-slate-400 uppercase">
+            <span className="text-[10px] font-semibold text-stone-400 uppercase">
               Resolved Incidents
             </span>
             <CheckCircle2 className="w-4 h-4 text-emerald-500" />
@@ -162,40 +170,40 @@ export function IncidentsPage() {
             {metrics.resolvedCount}
           </p>
         </div>
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div className="p-4 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] font-semibold text-slate-400 uppercase">
+            <span className="text-[10px] font-semibold text-stone-400 uppercase">
               Mean Time to Detect
             </span>
             <Clock className="w-4 h-4 text-sky-500" />
           </div>
-          <p className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">
-            {metrics.meanMttdSeconds}s
+          <p className="text-2xl font-extrabold text-stone-900 dark:text-stone-100">
+            {formatDuration(metrics.meanMttdSeconds)}
           </p>
         </div>
-        <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div className="p-4 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] font-semibold text-slate-400 uppercase">
+            <span className="text-[10px] font-semibold text-stone-400 uppercase">
               Mean Time to Resolve
             </span>
-            <Activity className="w-4 h-4 text-indigo-500" />
+            <Activity className="w-4 h-4 text-orange-500" />
           </div>
-          <p className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">
-            {metrics.meanMttrSeconds}s
+          <p className="text-2xl font-extrabold text-stone-900 dark:text-stone-100">
+            {formatDuration(metrics.meanMttrSeconds)}
           </p>
         </div>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search incident title, root cause, or summary..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-1 focus:ring-orange-500"
           />
         </div>
 
@@ -204,7 +212,7 @@ export function IncidentsPage() {
             aria-label="Filter by incident status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+            className="px-2.5 py-1.5 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300"
           >
             <option value="ALL">All Statuses</option>
             <option value="DETECTED">Detected</option>
@@ -217,7 +225,7 @@ export function IncidentsPage() {
             aria-label="Filter by incident severity"
             value={severityFilter}
             onChange={(e) => setSeverityFilter(e.target.value)}
-            className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+            className="px-2.5 py-1.5 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300"
           >
             <option value="ALL">All Severities</option>
             <option value="SEV1">SEV1 (Critical)</option>
@@ -229,7 +237,7 @@ export function IncidentsPage() {
       </div>
 
       {/* Incident List Table */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+      <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xs overflow-hidden">
         {isLoading ? (
           <div className="p-8 space-y-3">
             <Skeleton className="h-12 w-full" />
@@ -249,7 +257,7 @@ export function IncidentsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 text-slate-500 font-semibold uppercase tracking-wider text-[10px]">
+                <tr className="border-b border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40 text-stone-500 font-semibold uppercase tracking-wider text-[10px]">
                   <th className="p-3">Severity</th>
                   <th className="p-3">Incident Title</th>
                   <th className="p-3">Status</th>
@@ -258,7 +266,7 @@ export function IncidentsPage() {
                   <th className="p-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+              <tbody className="divide-y divide-stone-100 dark:divide-stone-800/60">
                 {filteredIncidents.map((incident) => {
                   const isResolved = incident.status === 'RESOLVED';
                   const isAcknowledged = incident.status === 'ACKNOWLEDGED';
@@ -267,26 +275,26 @@ export function IncidentsPage() {
                   return (
                     <tr
                       key={incident.id}
-                      className={`hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors ${
+                      className={`hover:bg-stone-50/80 dark:hover:bg-stone-800/40 transition-colors ${
                         !isResolved ? 'bg-red-50/15 dark:bg-red-950/10' : ''
                       }`}
                     >
                       <td className="p-3">
                         <Badge variant={getSeverityBadgeVariant(incident.severity)}>
-                          {incident.severity || 'SEV2'}
+                          {formatSeverity(incident.severity)}
                         </Badge>
                       </td>
 
                       <td className="p-3">
                         <Link
                           to={`/incidents/${incident.id}`}
-                          className="font-bold text-slate-900 dark:text-slate-100 hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center group"
+                          className="font-bold text-stone-900 dark:text-stone-100 hover:text-orange-600 dark:hover:text-orange-400 flex items-center group"
                         >
                           {incident.title}
                           <ExternalLink className="w-3 h-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
                         </Link>
                         {incident.summary && (
-                          <p className="text-[11px] text-slate-500 truncate max-w-md mt-0.5">
+                          <p className="text-[11px] text-stone-500 truncate max-w-md mt-0.5">
                             {incident.summary}
                           </p>
                         )}
@@ -302,16 +310,19 @@ export function IncidentsPage() {
                                 : 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300 animate-pulse'
                           }`}
                         >
-                          {incident.status}
+                          {formatStatus(incident.status)}
                         </span>
                       </td>
 
-                      <td className="p-3 text-slate-500">
-                        {new Date(incident.detectedAt || incident.createdAt).toLocaleTimeString()}
+                      <td className="p-3 text-stone-500">
+                        {formatDateTime(incident.detectedAt || incident.createdAt)}
                       </td>
 
-                      <td className="p-3 text-slate-600 dark:text-slate-400">
-                        {incident.assignedTo || 'Unassigned'}
+                      <td className="p-3 text-stone-600 dark:text-stone-400">
+                        {incident.assignedUser?.name ||
+                          incident.assignedToName ||
+                          incident.assignedTo ||
+                          'Unassigned'}
                       </td>
 
                       <td className="p-3 text-right">
@@ -342,7 +353,7 @@ export function IncidentsPage() {
 
                           <Link
                             to={`/incidents/${incident.id}`}
-                            className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                            className="p-1.5 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200"
                             title="View Incident Timeline & Comments"
                           >
                             <ArrowRight className="w-4 h-4" />

@@ -138,14 +138,15 @@ export function BacktestPanel({
   const timeline = result?.timeline || [];
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 space-y-5">
+    <div className="rounded-xl border border-stone-800 bg-stone-900/60 p-5 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <BarChart3 className="w-5 h-5 text-indigo-400" />
+          <BarChart3 className="w-5 h-5 text-orange-400" />
           <div>
             <h3 className="text-base font-semibold text-white">{title}</h3>
-            <p className="text-xs text-slate-400">
-              Non-mutating historical simulation using the live incident reducer
+            <p className="text-xs text-stone-400">
+              Preview how threshold changes would have affected past incidents — no settings are
+              changed.
             </p>
           </div>
         </div>
@@ -157,8 +158,8 @@ export function BacktestPanel({
               onClick={() => setRangeDays(days)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                 rangeDays === days
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  ? 'bg-orange-600 text-white'
+                  : 'bg-stone-800 text-stone-300 hover:bg-stone-700'
               }`}
             >
               Last {days} days
@@ -172,7 +173,7 @@ export function BacktestPanel({
         className="grid grid-cols-2 sm:grid-cols-5 gap-3 items-end"
       >
         <div>
-          <label className="block text-xs text-slate-400 mb-1">Failure Threshold</label>
+          <label className="block text-xs text-stone-400 mb-1">Failure Threshold</label>
           <Input
             type="number"
             min="1"
@@ -182,7 +183,7 @@ export function BacktestPanel({
           />
         </div>
         <div>
-          <label className="block text-xs text-slate-400 mb-1">Recovery Threshold</label>
+          <label className="block text-xs text-stone-400 mb-1">Recovery Threshold</label>
           <Input
             type="number"
             min="1"
@@ -192,7 +193,7 @@ export function BacktestPanel({
           />
         </div>
         <div>
-          <label className="block text-xs text-slate-400 mb-1">Quorum Count</label>
+          <label className="block text-xs text-stone-400 mb-1">Quorum Count</label>
           <Input
             type="number"
             min="1"
@@ -202,7 +203,7 @@ export function BacktestPanel({
           />
         </div>
         <div>
-          <label className="block text-xs text-slate-400 mb-1">Latency Cap (ms)</label>
+          <label className="block text-xs text-stone-400 mb-1">Latency Cap (ms)</label>
           <Input
             type="number"
             min="1"
@@ -234,16 +235,16 @@ export function BacktestPanel({
       </form>
 
       {isRunning && job && (
-        <div className="rounded-lg bg-slate-950/60 border border-slate-800 p-3 space-y-2">
-          <div className="flex items-center justify-between text-xs text-slate-300">
+        <div className="rounded-lg bg-stone-950/60 border border-stone-800 p-3 space-y-2">
+          <div className="flex items-center justify-between text-xs text-stone-300">
             <span>Background simulation ({job.status})</span>
             <span>
               {job.progress || 0}% ({job.rowsScanned || 0} checks scanned)
             </span>
           </div>
-          <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+          <div className="w-full h-2 bg-stone-800 rounded-full overflow-hidden">
             <div
-              className="h-full bg-indigo-500 transition-all duration-300"
+              className="h-full bg-orange-500 transition-all duration-300"
               style={{ width: `${job.progress || 5}%` }}
             />
           </div>
@@ -267,24 +268,24 @@ export function BacktestPanel({
       )}
 
       {meta?.truncated && (
-        <div className="flex items-start gap-2.5 rounded-lg border border-slate-700 bg-slate-800/60 p-3 text-xs text-slate-300">
-          <Activity className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+        <div className="flex items-start gap-2.5 rounded-lg border border-stone-700 bg-stone-800/60 p-3 text-xs text-stone-300">
+          <Activity className="w-4 h-4 text-stone-400 shrink-0 mt-0.5" />
           <span>{meta.truncationReason}</span>
         </div>
       )}
 
       {comp && (
         <div className="space-y-5">
-          <div className="flex flex-wrap gap-2 text-xs text-slate-400">
+          <div className="flex flex-wrap gap-2 text-xs text-stone-400">
             <Badge variant="neutral">{meta.servicesScanned} service(s)</Badge>
             <Badge variant="neutral">{meta.rowsScanned} checks scanned</Badge>
             <Badge variant="neutral">{meta.durationMs}ms</Badge>
           </div>
 
           {/* Before & After Table */}
-          <div className="overflow-x-auto rounded-lg border border-slate-800">
+          <div className="overflow-x-auto rounded-lg border border-stone-800">
             <table className="w-full text-sm text-left">
-              <thead className="bg-slate-950/70 text-xs uppercase text-slate-400">
+              <thead className="bg-stone-950/70 text-xs uppercase text-stone-400">
                 <tr>
                   <th className="px-4 py-2.5">Metric</th>
                   <th className="px-4 py-2.5">Current</th>
@@ -292,7 +293,7 @@ export function BacktestPanel({
                   <th className="px-4 py-2.5">Change</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800 text-slate-200">
+              <tbody className="divide-y divide-stone-800 text-stone-200">
                 <tr>
                   <td className="px-4 py-2.5 font-medium">Incidents Opened</td>
                   <td className="px-4 py-2.5">{comp.current.incidentCount}</td>
@@ -306,7 +307,7 @@ export function BacktestPanel({
                           ? 'text-emerald-400'
                           : comp.delta.incidentsDelta > 0
                             ? 'text-rose-400'
-                            : 'text-slate-400'
+                            : 'text-stone-400'
                       }
                     >
                       {formatDelta(comp.delta.incidentsDelta)} (
@@ -327,7 +328,7 @@ export function BacktestPanel({
                           ? 'text-emerald-400'
                           : comp.delta.notificationsDelta > 0
                             ? 'text-rose-400'
-                            : 'text-slate-400'
+                            : 'text-stone-400'
                       }
                     >
                       {formatDelta(comp.delta.notificationsDelta)} (
@@ -367,10 +368,10 @@ export function BacktestPanel({
           {/* Timeline Chart */}
           {timeline.length > 0 && (
             <div className="space-y-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-stone-400">
                 Incident &amp; Failure Timeline
               </h4>
-              <div className="h-56 w-full rounded-lg border border-slate-800 bg-slate-950/50 p-3">
+              <div className="h-56 w-full rounded-lg border border-stone-800 bg-stone-950/50 p-3">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={timeline}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
@@ -386,7 +387,7 @@ export function BacktestPanel({
                     />
                     <Legend wrapperStyle={{ fontSize: '12px' }} />
                     <Bar dataKey="currentIncidents" name="Current Incidents" fill="#f43f5e" />
-                    <Bar dataKey="proposedIncidents" name="Proposed Incidents" fill="#6366f1" />
+                    <Bar dataKey="proposedIncidents" name="Proposed Incidents" fill="#ea580c" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

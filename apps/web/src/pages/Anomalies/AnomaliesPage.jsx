@@ -30,6 +30,36 @@ import { EmptyState } from '../../components/ui/EmptyState.jsx';
 import { ErrorState } from '../../components/ui/ErrorState.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
+import { formatDateTime, formatEnumLabel, formatSeverity } from '../../utils/formatters.js';
+
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+function formatHourOfWeek(hourIdx) {
+  if (hourIdx == null || !Number.isFinite(Number(hourIdx))) return 'Typical baseline';
+  const idx = ((Number(hourIdx) % 168) + 168) % 168;
+  const day = WEEKDAYS[Math.floor(idx / 24)];
+  const hour = idx % 24;
+  const suffix = hour >= 12 ? 'PM' : 'AM';
+  const h12 = hour % 12 || 12;
+  return `${day}s around ${h12}:00 ${suffix}`;
+}
+
+function formatDeviationType(type) {
+  const map = {
+    LATENCY_SPIKE: 'Slow response time',
+    LATENCY_REGRESSION: 'Slower response time',
+    ERROR_SURGE: 'Error spike',
+    ERROR_RATE_SPIKE: 'Error spike',
+  };
+  return map[String(type || '').toUpperCase()] || formatEnumLabel(type, 'Unusual activity');
+}
+
+function formatMetricVal(val, metricName) {
+  if (val == null) return '—';
+  if (metricName === 'latency') return `${val} ms`;
+  if (metricName === 'error_rate') return `${val}%`;
+  return String(val);
+}
 
 export function AnomaliesPage() {
   const queryClient = useQueryClient();
@@ -82,21 +112,21 @@ export function AnomaliesPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-stone-200 dark:border-stone-800">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center">
+          <h1 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100 flex items-center">
             <Zap className="w-6 h-6 mr-2.5 text-amber-500" />
-            Explainable Anomaly & Latency Regression Detector
+            Unusual Activity &amp; Slowdowns
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Hour-of-week baselines (168h), EWMA smoothing, robust median/MAD Z-scores, and sustained
-            deviation filters.
+          <p className="text-sm text-stone-500 dark:text-stone-400 mt-1">
+            Automatically compares current performance to what&apos;s normal for this day and time,
+            filtering out brief blips.
           </p>
         </div>
         <div className="flex items-center space-x-2">
           <Button variant="outline" onClick={() => setIsBenchmarkModalOpen(true)}>
             <BarChart2 className="w-4 h-4 mr-1.5" />
-            Precision Benchmark
+            Accuracy Report
           </Button>
           <Button onClick={() => setIsSettingsModalOpen(true)}>
             <Sliders className="w-4 h-4 mr-1.5" />
@@ -106,19 +136,18 @@ export function AnomaliesPage() {
       </div>
 
       {/* Sensitivity Settings Banner */}
-      <div className="p-4 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/20 border border-indigo-200/60 dark:border-indigo-900/40 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div className="p-4 rounded-2xl bg-orange-50/60 dark:bg-orange-950/20 border border-orange-200/60 dark:border-orange-900/40 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex items-center space-x-3">
-          <Badge variant="default" className="uppercase font-bold">
-            {settings.sensitivity || 'MEDIUM'} SENSITIVITY
+          <Badge variant="default" className="font-bold">
+            {formatEnumLabel(settings.sensitivity || 'medium')} sensitivity
           </Badge>
-          <span className="text-slate-600 dark:text-slate-300">
-            Z-Score Threshold: <strong>{settings.zScoreThreshold || 3.0}σ</strong> • Latency Spike
-            Threshold: <strong>+{settings.latencyThresholdPercent || 50}%</strong> • Sustained
-            Window: <strong>{settings.sustainedPeriods || 2} periods</strong>
+          <span className="text-stone-600 dark:text-stone-300">
+            Flags slowdowns over <strong>+{settings.latencyThresholdPercent || 50}%</strong> that
+            persist across <strong>{settings.sustainedPeriods || 2}</strong> consecutive checks.
           </span>
         </div>
-        <span className="text-slate-500 text-[11px]">
-          Filters transient noise by requiring sustained deviation across consecutive evaluations.
+        <span className="text-stone-500 text-[11px]">
+          Brief one-off spikes are ignored automatically.
         </span>
       </div>
 
@@ -158,33 +187,33 @@ export function AnomaliesPage() {
                 <div
                   key={ev.id}
                   onClick={() => setSelectedEvent(ev)}
-                  className={`p-5 rounded-2xl border transition-all cursor-pointer bg-white dark:bg-slate-900 ${
+                  className={`p-5 rounded-2xl border transition-all cursor-pointer bg-white dark:bg-stone-900 ${
                     isSelected
-                      ? 'border-indigo-600 shadow-md ring-1 ring-indigo-600'
-                      : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                      ? 'border-orange-600 shadow-md ring-1 ring-orange-600'
+                      : 'border-stone-200 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700'
                   }`}
                 >
                   <div className="flex items-start justify-between">
                     <div>
                       <div className="flex items-center space-x-2">
                         <Badge variant={ev.severity === 'CRITICAL' ? 'destructive' : 'default'}>
-                          {ev.severity}
+                          {formatSeverity(ev.severity)}
                         </Badge>
-                        <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm">
-                          {ev.deviationType.replace('_', ' ')}
+                        <h3 className="font-bold text-stone-900 dark:text-stone-100 text-sm">
+                          {formatDeviationType(ev.deviationType)}
                         </h3>
-                        <span className="text-[11px] text-slate-400">
-                          Hour-of-Week: #{ev.hourOfWeek}
+                        <span className="text-[11px] text-stone-400">
+                          vs {formatHourOfWeek(ev.hourOfWeek)}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-300 mt-2 font-medium">
+                      <p className="text-xs text-stone-600 dark:text-stone-300 mt-2 font-medium">
                         {isLatency
-                          ? `Latency surged from baseline median of ${ev.baselineValue}ms to ${ev.observedValue}ms (+${ev.percentageChange}%)`
-                          : `Metric surge: ${ev.baselineValue} -> ${ev.observedValue} (+${ev.percentageChange}%)`}
+                          ? `Response time jumped from ${ev.baselineValue} ms to ${ev.observedValue} ms (+${ev.percentageChange}%)`
+                          : `Changed from ${formatMetricVal(ev.baselineValue, ev.metricName)} → ${formatMetricVal(ev.observedValue, ev.metricName)} (+${ev.percentageChange}%)`}
                       </p>
-                      <p className="text-[11px] text-slate-400 mt-1">
-                        Robust Z-Score: <strong>{ev.zScore}</strong> • Sample Size: {ev.sampleSize}{' '}
-                        • Sustained: {ev.sustainedPeriods} period(s)
+                      <p className="text-[11px] text-stone-400 mt-1">
+                        Lasted {ev.sustainedPeriods} consecutive check
+                        {ev.sustainedPeriods === 1 ? '' : 's'}
                       </p>
                     </div>
 
@@ -192,15 +221,13 @@ export function AnomaliesPage() {
                       <span className="text-lg font-extrabold text-red-500">
                         +{ev.percentageChange}%
                       </span>
-                      <p className="text-[10px] text-slate-400">
-                        {new Date(ev.detectedAt).toLocaleTimeString()}
-                      </p>
+                      <p className="text-[10px] text-stone-400">{formatDateTime(ev.detectedAt)}</p>
                     </div>
                   </div>
 
                   {/* Feedback Controls (Useful or Noise) */}
-                  <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/60 flex items-center justify-between text-xs">
-                    <span className="text-slate-500 text-[11px]">Was this detection useful?</span>
+                  <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800/60 flex items-center justify-between text-xs">
+                    <span className="text-stone-500 text-[11px]">Was this detection useful?</span>
                     <div className="flex items-center space-x-1">
                       <button
                         onClick={(e) => {
@@ -210,7 +237,7 @@ export function AnomaliesPage() {
                         className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center transition-colors ${
                           ev.feedback === 'useful'
                             ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200'
+                            : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-200'
                         }`}
                       >
                         <ThumbsUp className="w-3 h-3 mr-1" />
@@ -224,7 +251,7 @@ export function AnomaliesPage() {
                         className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center transition-colors ${
                           ev.feedback === 'noise'
                             ? 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200'
+                            : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-200'
                         }`}
                       >
                         <ThumbsDown className="w-3 h-3 mr-1" />
@@ -241,59 +268,60 @@ export function AnomaliesPage() {
         {/* Explainability Side Panel */}
         <div className="space-y-4">
           {selectedEvent ? (
-            <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100">
-                  Explainability Evidence
+            <div className="p-5 rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-bold text-sm text-stone-900 dark:text-stone-100">
+                  Why This Was Flagged
                 </h3>
-                <Badge variant="outline">Hour #{selectedEvent.hourOfWeek}</Badge>
+                <Badge variant="outline">{formatHourOfWeek(selectedEvent.hourOfWeek)}</Badge>
               </div>
 
               {/* Explainability breakdown */}
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 text-xs space-y-2">
+              <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/40 text-xs space-y-2">
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Baseline Median:</span>
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">
-                    {selectedEvent.baselineValue}ms
+                  <span className="text-stone-500">Usual Baseline:</span>
+                  <span className="font-semibold text-stone-800 dark:text-stone-200">
+                    {formatMetricVal(selectedEvent.baselineValue, selectedEvent.metricName)}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Observed Value:</span>
+                  <span className="text-stone-500">Observed:</span>
                   <span className="font-semibold text-red-500">
-                    {selectedEvent.observedValue}ms
+                    {formatMetricVal(selectedEvent.observedValue, selectedEvent.metricName)}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Robust Z-Score (MAD):</span>
-                  <span className="font-semibold text-indigo-600 dark:text-indigo-400">
-                    {selectedEvent.zScore}σ
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Percentage Surge:</span>
+                  <span className="text-stone-500">Change:</span>
                   <span className="font-bold text-red-500">+{selectedEvent.percentageChange}%</span>
                 </div>
               </div>
 
               {selectedEvent.evidence?.explanation && (
-                <div className="p-3 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200/50 dark:border-indigo-900/30 text-xs text-slate-700 dark:text-slate-300">
+                <div className="p-3 rounded-xl bg-orange-50/50 dark:bg-orange-950/20 border border-orange-200/50 dark:border-orange-900/30 text-xs text-stone-700 dark:text-stone-300">
                   <p className="font-medium">{selectedEvent.evidence.explanation}</p>
                 </div>
               )}
 
-              {selectedEvent.evidence?.evidenceHash && (
-                <div className="pt-2 text-[10px] text-slate-400 space-y-1">
-                  <span>Cryptographic Evidence Proof:</span>
-                  <p className="font-mono text-[9px] p-2 rounded-lg bg-slate-100 dark:bg-slate-800 break-all text-slate-600 dark:text-slate-300">
-                    {selectedEvent.evidence.evidenceHash}
+              <details className="text-[11px] text-stone-500">
+                <summary className="cursor-pointer hover:text-stone-700 dark:hover:text-stone-300">
+                  Statistical &amp; verification details
+                </summary>
+                <div className="mt-2 space-y-1.5 text-[10px]">
+                  <p>
+                    Z-Score: <strong>{selectedEvent.zScore}</strong> • Sample size:{' '}
+                    <strong>{selectedEvent.sampleSize}</strong>
                   </p>
+                  {selectedEvent.evidence?.evidenceHash && (
+                    <p className="font-mono p-2 rounded-lg bg-stone-100 dark:bg-stone-800 break-all text-stone-600 dark:text-stone-300">
+                      {selectedEvent.evidence.evidenceHash}
+                    </p>
+                  )}
                 </div>
-              )}
+              </details>
             </div>
           ) : (
-            <div className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-center text-slate-400 text-xs">
-              Select an anomaly event to inspect its full mathematical derivation, robust median/MAD
-              Z-scores, and cryptographic evidence.
+            <div className="p-6 rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-center text-stone-400 text-xs">
+              Select an event to see how it compares to normal baseline performance.
             </div>
           )}
         </div>
@@ -306,7 +334,7 @@ export function AnomaliesPage() {
         title="Anomaly Detection Sensitivity Settings"
       >
         <div className="space-y-4">
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-stone-500">
             Configure how aggressively the anomaly detector flags latency regressions and error
             bursts.
           </p>
@@ -318,8 +346,8 @@ export function AnomaliesPage() {
                 onClick={() => updateSettingsMutation.mutate({ sensitivity: mode })}
                 className={`p-3 rounded-xl border text-center transition-all capitalize font-semibold text-xs ${
                   settings.sensitivity === mode
-                    ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600'
-                    : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 text-slate-700 dark:text-slate-300'
+                    ? 'border-orange-600 bg-orange-50 dark:bg-orange-950/40 text-orange-600'
+                    : 'border-stone-200 dark:border-stone-700 hover:border-stone-300 text-stone-700 dark:text-stone-300'
                 }`}
               >
                 {mode}
@@ -327,18 +355,16 @@ export function AnomaliesPage() {
             ))}
           </div>
 
-          <div className="pt-2 text-xs text-slate-500 space-y-1">
+          <div className="pt-2 text-xs text-stone-500 space-y-1">
             <p>
-              • <strong>High:</strong> 2.5σ Z-score, +35% latency jump, 1 sustained period (for
-              critical APIs).
+              • <strong>High:</strong> Catches smaller, faster slowdowns (may send more alerts).
             </p>
             <p>
-              • <strong>Medium (Recommended):</strong> 3.0σ Z-score, +50% latency jump, 2 sustained
-              periods.
+              • <strong>Medium (Recommended):</strong> Balanced between catching real issues and
+              avoiding false alarms.
             </p>
             <p>
-              • <strong>Low:</strong> 3.8σ Z-score, +100% latency jump, 3 sustained periods
-              (noise-resistant).
+              • <strong>Low:</strong> Only alerts on major, lasting slowdowns.
             </p>
           </div>
         </div>
@@ -348,7 +374,7 @@ export function AnomaliesPage() {
       <Modal
         isOpen={isBenchmarkModalOpen}
         onClose={() => setIsBenchmarkModalOpen(false)}
-        title="Precision & Recall Benchmark on Synthetic Dataset"
+        title="Detection Accuracy Report"
       >
         <div className="space-y-4 text-xs">
           {benchmarkData?.benchmark ? (
@@ -362,39 +388,39 @@ export function AnomaliesPage() {
                     {benchmarkData.benchmark.precision}%
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200">
-                  <span className="text-[10px] text-indigo-600 uppercase font-bold">Recall</span>
-                  <p className="text-xl font-extrabold text-indigo-600">
+                <div className="p-3 rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200">
+                  <span className="text-[10px] text-orange-600 uppercase font-bold">Recall</span>
+                  <p className="text-xl font-extrabold text-orange-600">
                     {benchmarkData.benchmark.recall}%
                   </p>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200">
-                  <span className="text-[10px] text-slate-500 uppercase font-bold">
+                <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200">
+                  <span className="text-[10px] text-stone-500 uppercase font-bold">
                     False Positives
                   </span>
-                  <p className="text-xl font-extrabold text-slate-700 dark:text-slate-200">
+                  <p className="text-xl font-extrabold text-stone-700 dark:text-stone-200">
                     {benchmarkData.benchmark.falsePositives}
                   </p>
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 space-y-1.5 text-slate-600 dark:text-slate-300">
+              <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/40 space-y-1.5 text-stone-600 dark:text-stone-300">
                 <p>
-                  • <strong>Baseline Median:</strong> {benchmarkData.benchmark.baselineMedian}ms
-                  (MAD: {benchmarkData.benchmark.baselineMad}ms)
+                  • <strong>Baseline Response Time:</strong>{' '}
+                  {benchmarkData.benchmark.baselineMedian} ms
                 </p>
                 <p>
-                  • <strong>Transient Spikes Rejected:</strong> Single-sample spikes (e.g. 850ms)
-                  filtered out by sustained period filter.
+                  • <strong>Brief Spikes Ignored:</strong> Single-check blips are filtered out so
+                  you only get alerted on real problems.
                 </p>
                 <p>
-                  • <strong>Sustained Regressions Detected:</strong> Sustained latency regressions
-                  (e.g. 120ms to 950ms, +691%) reliably detected.
+                  • <strong>Sustained Slowdowns Caught:</strong> Multi-check slowdowns are flagged
+                  automatically.
                 </p>
               </div>
             </div>
           ) : (
-            <div className="p-4 text-center text-slate-500">Running precision evaluation...</div>
+            <div className="p-4 text-center text-stone-500">Running precision evaluation...</div>
           )}
         </div>
       </Modal>

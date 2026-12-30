@@ -10,11 +10,11 @@ export function ShortcutsHelpModal({ open, onClose }) {
       aria-label="Keyboard shortcuts"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
     >
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="w-full max-w-md rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-stone-200 dark:border-stone-800">
           <div className="flex items-center gap-2">
-            <Keyboard className="w-4 h-4 text-indigo-500" />
-            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+            <Keyboard className="w-4 h-4 text-orange-500" />
+            <h2 className="text-sm font-bold text-stone-900 dark:text-stone-100">
               Keyboard Shortcuts
             </h2>
           </div>
@@ -22,7 +22,7 @@ export function ShortcutsHelpModal({ open, onClose }) {
             type="button"
             onClick={onClose}
             aria-label="Close shortcuts help"
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+            className="p-1 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200"
           >
             <X className="w-4 h-4" />
           </button>
@@ -32,10 +32,10 @@ export function ShortcutsHelpModal({ open, onClose }) {
           {SHORTCUT_DEFINITIONS.map((s) => (
             <div
               key={s.keys}
-              className="flex items-center justify-between py-1.5 px-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/50 text-xs"
+              className="flex items-center justify-between py-1.5 px-2 rounded-lg hover:bg-stone-50 dark:hover:bg-stone-800/50 text-xs"
             >
-              <span className="text-slate-600 dark:text-slate-300">{s.description}</span>
-              <kbd className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-[11px] text-slate-800 dark:text-slate-200">
+              <span className="text-stone-600 dark:text-stone-300">{s.description}</span>
+              <kbd className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 font-mono text-[11px] text-stone-800 dark:text-stone-200">
                 {s.keys}
               </kbd>
             </div>

@@ -2,8 +2,26 @@ import { useCallback, useEffect, useState } from 'react';
 import { Bell, Info, Moon, Send, Smartphone, Trash2 } from 'lucide-react';
 import { pushApi, urlBase64ToUint8Array } from '../../services/push.api.js';
 import { useToast } from '../../context/ToastContext.jsx';
+import {
+  formatDateTime,
+  formatSeverityWithCode,
+  formatTimezone,
+  getFriendlyErrorMessage,
+} from '../../utils/formatters.js';
 
 const ALL_SEVERITIES = ['SEV1', 'SEV2', 'SEV3', 'SEV4'];
+
+function getFriendlyDeviceLabel() {
+  if (typeof navigator === 'undefined') return 'This browser';
+  const ua = navigator.userAgent || '';
+  if (/iPhone/i.test(ua)) return 'iPhone Browser';
+  if (/iPad/i.test(ua)) return 'iPad Browser';
+  if (/Android/i.test(ua)) return 'Android Browser';
+  if (/Macintosh|Mac OS X/i.test(ua)) return 'Mac Browser';
+  if (/Windows/i.test(ua)) return 'Windows Browser';
+  if (/Linux/i.test(ua)) return 'Linux Browser';
+  return 'This browser';
+}
 
 export function PushSettingsPanel() {
   const toast = useToast();
@@ -71,7 +89,9 @@ export function PushSettingsPanel() {
       const keyRes = await pushApi.getVapidPublicKey();
       const publicKey = keyRes.data?.publicKey;
       if (!publicKey) {
-        toast.error('VAPID public key is not configured on the server.');
+        toast.error(
+          "Push notifications aren't configured for this workspace yet. Please contact your administrator."
+        );
         return;
       }
 
@@ -85,14 +105,16 @@ export function PushSettingsPanel() {
       await pushApi.registerSubscription({
         endpoint: subJson.endpoint,
         keys: subJson.keys,
-        deviceLabel: deviceLabel.trim() || `${navigator.platform || 'Web'} Browser`,
+        deviceLabel: deviceLabel.trim() || getFriendlyDeviceLabel(),
       });
 
       setDeviceLabel('');
-      toast.success('Device registered for Web Push alerts.');
+      toast.success('Device registered for push alerts.');
       await loadData();
     } catch (err) {
-      toast.error(err?.message || 'Failed to subscribe device for Web Push.');
+      toast.error(
+        getFriendlyErrorMessage(err, "Couldn't enable push notifications on this device.")
+      );
     } finally {
       setSubscribing(false);
     }
@@ -101,10 +123,10 @@ export function PushSettingsPanel() {
   const handleRevokeDevice = async (id) => {
     try {
       await pushApi.revokeSubscription(id);
-      toast.success('Device revoked.');
+      toast.success('Device removed.');
       await loadData();
     } catch (err) {
-      toast.error(err?.message || 'Failed to revoke device.');
+      toast.error(getFriendlyErrorMessage(err, "Couldn't remove this device."));
     }
   };
 
@@ -120,7 +142,7 @@ export function PushSettingsPanel() {
       await pushApi.updatePreferences(prefs);
       toast.success('Push notification preferences saved.');
     } catch (err) {
-      toast.error(err?.message || 'Failed to save push preferences.');
+      toast.error(getFriendlyErrorMessage(err, "Couldn't save notification preferences."));
     } finally {
       setSaving(false);
     }
@@ -131,34 +153,34 @@ export function PushSettingsPanel() {
       const res = await pushApi.sendTest();
       const sent = res.data?.sent ?? 0;
       if (sent > 0) {
-        toast.success(`Test push sent to ${sent} device(s).`);
+        toast.success(`Test alert sent to ${sent} device${sent === 1 ? '' : 's'}.`);
       } else {
-        toast.error('No active push devices found. Subscribe this device first.');
+        toast.error('No active push devices found. Enable notifications on this device first.');
       }
     } catch (err) {
-      toast.error(err?.message || 'Failed to send test push.');
+      toast.error(getFriendlyErrorMessage(err, "Couldn't send a test notification."));
     }
   };
 
   return (
     <div
       data-testid="push-settings-panel"
-      className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-6 max-w-2xl"
+      className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 p-6 space-y-6 max-w-2xl"
     >
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <Bell className="w-4 h-4 text-indigo-500" />
+          <h2 className="text-sm font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
+            <Bell className="w-4 h-4 text-orange-500" />
             Web Push Notifications
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-stone-500 mt-0.5">
             Receive instant incident alerts with one-tap Acknowledge &amp; Open actions.
           </p>
         </div>
         <button
           type="button"
           onClick={handleSendTest}
-          className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
+          className="min-h-[40px] px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-stone-50 dark:hover:bg-stone-800"
         >
           <Send className="w-3.5 h-3.5" />
           Test Push
@@ -172,13 +194,13 @@ export function PushSettingsPanel() {
           value={deviceLabel}
           onChange={(e) => setDeviceLabel(e.target.value)}
           placeholder="Device label (e.g. Work iPhone)"
-          className="flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+          className="flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-xs"
         />
         <button
           type="button"
           disabled={subscribing}
           onClick={handleSubscribeDevice}
-          className="min-h-[44px] px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+          className="min-h-[44px] px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
         >
           <Smartphone className="w-4 h-4" />
           {subscribing ? 'Subscribing...' : 'Enable on This Device'}
@@ -187,25 +209,27 @@ export function PushSettingsPanel() {
 
       {/* Registered Devices List */}
       <div className="space-y-2">
-        <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+        <h3 className="text-xs font-semibold text-stone-700 dark:text-stone-300">
           Registered Devices
         </h3>
         {devices.length === 0 ? (
-          <p className="text-xs text-slate-500">No push devices registered yet.</p>
+          <p className="text-xs text-stone-500">No push devices registered yet.</p>
         ) : (
-          <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl">
+          <div className="divide-y divide-stone-100 dark:divide-stone-800 border border-stone-200 dark:border-stone-800 rounded-xl">
             {devices.map((dev) => (
               <div key={dev.id} className="p-3 flex items-center justify-between gap-3 text-xs">
                 <div className="min-w-0">
-                  <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                  <p className="font-semibold text-stone-900 dark:text-stone-100 truncate">
                     {dev.deviceLabel}{' '}
                     {!dev.isActive && (
-                      <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-500">
+                      <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-stone-200 dark:bg-stone-800 text-stone-500">
                         Revoked
                       </span>
                     )}
                   </p>
-                  <p className="text-[11px] text-slate-500 truncate">{dev.endpointPreview}</p>
+                  <p className="text-[11px] text-stone-500 truncate">
+                    {dev.createdAt ? `Added ${formatDateTime(dev.createdAt)}` : 'Active browser'}
+                  </p>
                 </div>
                 {dev.isActive && (
                   <button
@@ -224,9 +248,9 @@ export function PushSettingsPanel() {
       </div>
 
       {/* Severity & Quiet Hours */}
-      <div className="space-y-4 pt-2 border-t border-slate-200 dark:border-slate-800 text-xs">
+      <div className="space-y-4 pt-2 border-t border-stone-200 dark:border-stone-800 text-xs">
         <div className="flex items-center justify-between">
-          <span className="font-semibold text-slate-700 dark:text-slate-300">
+          <span className="font-semibold text-stone-700 dark:text-stone-300">
             Enable Push Alerts
           </span>
           <input
@@ -234,12 +258,12 @@ export function PushSettingsPanel() {
             aria-label="Enable push alerts"
             checked={prefs.enabled}
             onChange={(e) => setPrefs((p) => ({ ...p, enabled: e.target.checked }))}
-            className="w-4 h-4 accent-indigo-600"
+            className="w-4 h-4 accent-orange-600"
           />
         </div>
 
         <div className="space-y-1.5">
-          <span className="block font-semibold text-slate-700 dark:text-slate-300">
+          <span className="block font-semibold text-stone-700 dark:text-stone-300">
             Notify for Severities
           </span>
           <div className="flex flex-wrap gap-2">
@@ -252,11 +276,11 @@ export function PushSettingsPanel() {
                   onClick={() => handleToggleSeverity(sev)}
                   className={`min-h-[36px] px-3 py-1 rounded-lg font-bold border ${
                     active
-                      ? 'bg-indigo-600 text-white border-indigo-500'
-                      : 'bg-slate-50 dark:bg-slate-800 text-slate-500 border-slate-200 dark:border-slate-700'
+                      ? 'bg-orange-600 text-white border-orange-500'
+                      : 'bg-stone-50 dark:bg-stone-800 text-stone-500 border-stone-200 dark:border-stone-700'
                   }`}
                 >
-                  {sev}
+                  {formatSeverityWithCode(sev)}
                 </button>
               );
             })}
@@ -265,9 +289,9 @@ export function PushSettingsPanel() {
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+            <span className="font-semibold text-stone-700 dark:text-stone-300 flex items-center gap-1.5">
               <Moon className="w-3.5 h-3.5" />
-              Quiet Hours (UTC)
+              Quiet Hours ({formatTimezone(prefs.quietHours?.timezone || 'UTC')})
             </span>
             <input
               type="checkbox"
@@ -279,14 +303,14 @@ export function PushSettingsPanel() {
                   quietHours: { ...p.quietHours, enabled: e.target.checked },
                 }))
               }
-              className="w-4 h-4 accent-indigo-600"
+              className="w-4 h-4 accent-orange-600"
             />
           </div>
 
           {prefs.quietHours?.enabled && (
             <div className="grid grid-cols-2 gap-3 pl-1">
               <div>
-                <label className="block text-[11px] text-slate-500 mb-1">Start (HH:mm)</label>
+                <label className="block text-[11px] text-stone-500 mb-1">Start time</label>
                 <input
                   type="time"
                   value={prefs.quietHours.start || '22:00'}
@@ -296,11 +320,11 @@ export function PushSettingsPanel() {
                       quietHours: { ...p.quietHours, start: e.target.value },
                     }))
                   }
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-slate-500 mb-1">End (HH:mm)</label>
+                <label className="block text-[11px] text-stone-500 mb-1">End time</label>
                 <input
                   type="time"
                   value={prefs.quietHours.end || '08:00'}
@@ -310,10 +334,10 @@ export function PushSettingsPanel() {
                       quietHours: { ...p.quietHours, end: e.target.value },
                     }))
                   }
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800"
                 />
               </div>
-              <label className="col-span-2 flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-400">
+              <label className="col-span-2 flex items-center gap-2 text-[11px] text-stone-600 dark:text-stone-400">
                 <input
                   type="checkbox"
                   checked={prefs.quietHours.bypassSev1 !== false}
@@ -323,9 +347,9 @@ export function PushSettingsPanel() {
                       quietHours: { ...p.quietHours, bypassSev1: e.target.checked },
                     }))
                   }
-                  className="w-4 h-4 accent-indigo-600"
+                  className="w-4 h-4 accent-orange-600"
                 />
-                SEV1 incidents override quiet hours
+                Critical (SEV1) incidents override quiet hours
               </label>
             </div>
           )}
@@ -335,17 +359,17 @@ export function PushSettingsPanel() {
           type="button"
           disabled={saving}
           onClick={handleSavePreferences}
-          className="min-h-[44px] px-4 py-2 rounded-xl bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white font-semibold"
+          className="min-h-[44px] px-4 py-2 rounded-xl bg-stone-900 dark:bg-orange-600 hover:bg-stone-800 dark:hover:bg-orange-500 text-white font-semibold"
         >
           {saving ? 'Saving...' : 'Save Push Preferences'}
         </button>
       </div>
 
       {/* Honest Platform Limits */}
-      <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-600 dark:text-slate-300 flex gap-2">
-        <Info className="w-4 h-4 text-indigo-500 shrink-0 mt-0.5" />
+      <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700 text-[11px] text-stone-600 dark:text-stone-300 flex gap-2">
+        <Info className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
         <div className="space-y-1">
-          <p className="font-semibold text-slate-800 dark:text-slate-100">Platform Limits</p>
+          <p className="font-semibold text-stone-800 dark:text-stone-100">Platform Limits</p>
           <p>
             iOS/iPadOS requires adding APIWatch to your Home Screen (Share &rarr; Add to Home Screen
             on iOS 16.4+) before Web Push subscriptions are available. Private/Incognito windows

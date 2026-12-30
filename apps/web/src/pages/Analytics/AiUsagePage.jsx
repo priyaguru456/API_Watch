@@ -6,6 +6,12 @@ import { ErrorState } from '../../components/ui/ErrorState.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { aiApi } from '../../services/ai.api.js';
+import {
+  formatEnumLabel,
+  formatLatency,
+  formatStatus,
+  getFriendlyErrorMessage,
+} from '../../utils/formatters.js';
 
 export function AiUsagePage() {
   const toast = useToast();
@@ -40,7 +46,7 @@ export function AiUsagePage() {
       toast.success(`AI Copilot ${!usage.aiOptIn ? 'enabled' : 'disabled'}`);
       loadUsage();
     } catch (err) {
-      toast.error(err?.message || 'Failed to update AI settings', { requestId: err?.requestId });
+      toast.error(getFriendlyErrorMessage(err, "Couldn't update AI settings."));
     }
   };
 
@@ -62,11 +68,11 @@ export function AiUsagePage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-indigo-500" /> AI Copilot Usage & Natural-Language
+          <h1 className="text-xl font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-orange-500" /> AI Copilot Usage & Natural-Language
             Analytics
           </h1>
-          <p className="text-xs text-slate-500 mt-1">{usage?.dataUseNotice}</p>
+          <p className="text-xs text-stone-500 mt-1">{usage?.dataUseNotice}</p>
         </div>
         {usage && (
           <Button
@@ -80,10 +86,9 @@ export function AiUsagePage() {
       </div>
 
       {/* Natural Language Analytics */}
-      <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+      <div className="p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 space-y-3">
         <h2 className="text-sm font-semibold flex items-center gap-2">
-          <Search className="w-4 h-4 text-indigo-500" /> Natural-Language Analytics (Parameterized,
-          Read-Only)
+          <Search className="w-4 h-4 text-orange-500" /> Ask Analytics (Read-only)
         </h2>
         <form onSubmit={handleRunNlAnalytics} className="flex gap-2">
           <input
@@ -91,21 +96,30 @@ export function AiUsagePage() {
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="e.g. p95 of payments last 24 hours versus yesterday"
-            className="flex-1 px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+            className="flex-1 px-3 py-2 text-xs rounded-lg border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800"
           />
           <Button type="submit" size="sm" disabled={querying}>
             Run Query
           </Button>
         </form>
         {nlResult && (
-          <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 text-xs space-y-1">
-            <p className="font-semibold text-slate-800 dark:text-slate-100">{nlResult.summary}</p>
+          <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/40 text-xs space-y-1">
+            <p className="font-semibold text-stone-800 dark:text-stone-100">{nlResult.summary}</p>
             {nlResult.result && (
-              <p className="text-slate-500 font-mono">
-                metric={nlResult.result.metric} · window={nlResult.result.hours}h · current=
-                {String(nlResult.result.currentValue)} · prev=
-                {String(nlResult.result.previousValue)}
-              </p>
+              <div className="flex flex-wrap gap-2 pt-1 text-[11px] text-stone-600 dark:text-stone-300">
+                <span className="px-2 py-0.5 rounded bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700">
+                  Metric: <strong>{formatEnumLabel(nlResult.result.metric)}</strong>
+                </span>
+                <span className="px-2 py-0.5 rounded bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700">
+                  Window: <strong>Last {nlResult.result.hours}h</strong>
+                </span>
+                <span className="px-2 py-0.5 rounded bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700">
+                  Current: <strong>{nlResult.result.currentValue ?? '—'}</strong>
+                </span>
+                <span className="px-2 py-0.5 rounded bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700">
+                  Previous: <strong>{nlResult.result.previousValue ?? '—'}</strong>
+                </span>
+              </div>
             )}
           </div>
         )}
@@ -127,27 +141,29 @@ export function AiUsagePage() {
       ) : (
         usage && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-              <p className="text-xs text-slate-500">Monthly Tokens Used</p>
+            <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
+              <p className="text-xs text-stone-500">Monthly Tokens Used</p>
               <p className="text-2xl font-bold mt-1">{usage.monthlyTokensUsed.toLocaleString()}</p>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-stone-400">
                 Budget: {usage.monthlyBudget.toLocaleString()}
               </p>
             </div>
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-              <p className="text-xs text-slate-500">Cache Hit Rate</p>
+            <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
+              <p className="text-xs text-stone-500">Cache Hit Rate</p>
               <p className="text-2xl font-bold mt-1">{usage.cacheHitRate}%</p>
-              <p className="text-[11px] text-slate-400">{usage.cacheHits} cached responses</p>
+              <p className="text-[11px] text-stone-400">{usage.cacheHits} cached responses</p>
             </div>
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-              <p className="text-xs text-slate-500">Estimated Cost (MTD)</p>
-              <p className="text-2xl font-bold mt-1">${usage.totalCostUsd}</p>
-              <p className="text-[11px] text-slate-400">{usage.totalRequestsThisMonth} requests</p>
+            <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
+              <p className="text-xs text-stone-500">Estimated Cost (MTD)</p>
+              <p className="text-2xl font-bold mt-1">
+                ${Number(usage.totalCostUsd || 0).toFixed(2)}
+              </p>
+              <p className="text-[11px] text-stone-400">{usage.totalRequestsThisMonth} requests</p>
             </div>
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-              <p className="text-xs text-slate-500">Tool Audit Entries</p>
+            <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
+              <p className="text-xs text-stone-500">Tool Audit Entries</p>
               <p className="text-2xl font-bold mt-1">{usage.recentToolCalls?.length || 0}</p>
-              <p className="text-[11px] text-slate-400">RBAC + Org Isolated</p>
+              <p className="text-[11px] text-stone-400">Private to your organization</p>
             </div>
           </div>
         )
@@ -155,7 +171,7 @@ export function AiUsagePage() {
 
       {/* Recent Tool Audit Log */}
       {usage?.recentToolCalls?.length > 0 && (
-        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+        <div className="p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 space-y-3">
           <h2 className="text-sm font-semibold flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-emerald-500" /> Recent Copilot Tool Audit Log
           </h2>
@@ -163,12 +179,14 @@ export function AiUsagePage() {
             {usage.recentToolCalls.map((t) => (
               <div
                 key={t.id}
-                className="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-800/40"
+                className="flex items-center justify-between p-2 rounded-lg bg-stone-50 dark:bg-stone-800/40"
               >
-                <span className="font-mono font-semibold">{t.toolName}</span>
+                <span className="font-medium">{formatEnumLabel(t.toolName)}</span>
                 <div className="flex items-center gap-2">
-                  <Badge variant={t.status === 'SUCCESS' ? 'success' : 'danger'}>{t.status}</Badge>
-                  <span className="text-slate-400">{t.durationMs}ms</span>
+                  <Badge variant={t.status === 'SUCCESS' ? 'success' : 'danger'}>
+                    {formatStatus(t.status)}
+                  </Badge>
+                  <span className="text-stone-400">{formatLatency(t.durationMs)}</span>
                 </div>
               </div>
             ))}

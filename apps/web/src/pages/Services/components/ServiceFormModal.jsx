@@ -147,18 +147,18 @@ export function ServiceFormModal({ isOpen, onClose, onSuccess, initialData = nul
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-2xl border border-slate-200 dark:border-slate-800 flex flex-col max-h-[90vh] overflow-hidden">
+      <div className="bg-white dark:bg-stone-900 rounded-2xl shadow-2xl w-full max-w-2xl border border-stone-200 dark:border-stone-800 flex flex-col max-h-[90vh] overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+        <div className="px-6 py-4 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between shrink-0">
           <div className="flex items-center space-x-2">
-            <Activity className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+            <Activity className="w-5 h-5 text-orange-600 dark:text-orange-400" />
+            <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
               {initialData ? 'Edit Monitored Service' : 'Configure New Service'}
             </h3>
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="p-1 rounded-lg text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800"
           >
             <X className="w-4 h-4" />
           </button>
@@ -183,13 +183,13 @@ export function ServiceFormModal({ isOpen, onClose, onSuccess, initialData = nul
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">
                 Environment
               </label>
               <select
                 value={environment}
                 onChange={(e) => setEnvironment(e.target.value)}
-                className="w-full px-3 py-2 border rounded-lg text-sm bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                className="w-full px-3 py-2 border rounded-lg text-sm bg-white dark:bg-stone-900 border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100"
               >
                 <option value="prod">Production</option>
                 <option value="staging">Staging</option>
@@ -202,13 +202,13 @@ export function ServiceFormModal({ isOpen, onClose, onSuccess, initialData = nul
           {/* URL & Method */}
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">
                 Method
               </label>
               <select
                 value={method}
                 onChange={(e) => setMethod(e.target.value)}
-                className="w-full px-3 py-2 border rounded-lg text-sm bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 font-mono font-bold text-slate-900 dark:text-slate-100"
+                className="w-full px-3 py-2 border rounded-lg text-sm bg-white dark:bg-stone-900 border-stone-300 dark:border-stone-700 font-mono font-bold text-stone-900 dark:text-stone-100"
               >
                 <option value="GET">GET</option>
                 <option value="POST">POST</option>
@@ -221,7 +221,7 @@ export function ServiceFormModal({ isOpen, onClose, onSuccess, initialData = nul
             <div className="sm:col-span-3">
               <Input
                 id="service-url"
-                label="Target Endpoint URL (SSRF Protected)"
+                label="Endpoint URL"
                 required
                 type="url"
                 value={url}
@@ -230,19 +230,22 @@ export function ServiceFormModal({ isOpen, onClose, onSuccess, initialData = nul
                 error={fieldErrors.url}
                 disabled={isSaving}
               />
+              <p className="text-[10px] text-stone-400 mt-1">
+                Public HTTP/HTTPS addresses only (private/internal networks are blocked).
+              </p>
             </div>
           </div>
 
           {/* Interval, Timeout & Criticality */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">
                 Check Interval
               </label>
               <select
                 value={interval}
                 onChange={(e) => setInterval(Number(e.target.value))}
-                className="w-full px-3 py-2 border rounded-lg text-sm bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                className="w-full px-3 py-2 border rounded-lg text-sm bg-white dark:bg-stone-900 border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100"
               >
                 <option value={10}>Every 10 seconds</option>
                 <option value={30}>Every 30 seconds</option>
@@ -261,24 +264,24 @@ export function ServiceFormModal({ isOpen, onClose, onSuccess, initialData = nul
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">
                 Criticality
               </label>
               <select
                 value={criticality}
                 onChange={(e) => setCriticality(e.target.value)}
-                className="w-full px-3 py-2 border rounded-lg text-sm bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                className="w-full px-3 py-2 border rounded-lg text-sm bg-white dark:bg-stone-900 border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100"
               >
-                <option value="CRITICAL">CRITICAL (SEV1)</option>
-                <option value="HIGH">HIGH (SEV2)</option>
-                <option value="MEDIUM">MEDIUM (SEV3)</option>
-                <option value="LOW">LOW (SEV4)</option>
+                <option value="CRITICAL">Critical (Sev 1)</option>
+                <option value="HIGH">High (Sev 2)</option>
+                <option value="MEDIUM">Medium (Sev 3)</option>
+                <option value="LOW">Low (Sev 4)</option>
               </select>
             </div>
           </div>
 
           {/* Hysteresis Thresholds */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-stone-50 dark:bg-stone-800/40 border border-stone-200 dark:border-stone-800">
             <div>
               <Input
                 label="Failure Threshold (Open Incident)"
@@ -288,8 +291,8 @@ export function ServiceFormModal({ isOpen, onClose, onSuccess, initialData = nul
                 value={failureThreshold}
                 onChange={(e) => setFailureThreshold(e.target.value)}
               />
-              <p className="text-[10px] text-slate-400 mt-1">
-                N consecutive failures before declaring DOWN
+              <p className="text-[10px] text-stone-400 mt-1">
+                Consecutive failures required before alerting
               </p>
             </div>
             <div>
@@ -301,8 +304,8 @@ export function ServiceFormModal({ isOpen, onClose, onSuccess, initialData = nul
                 value={successThreshold}
                 onChange={(e) => setSuccessThreshold(e.target.value)}
               />
-              <p className="text-[10px] text-slate-400 mt-1">
-                M consecutive successes before resolving
+              <p className="text-[10px] text-stone-400 mt-1">
+                Consecutive successes required to mark recovered
               </p>
             </div>
           </div>
@@ -310,13 +313,13 @@ export function ServiceFormModal({ isOpen, onClose, onSuccess, initialData = nul
           {/* Authentication */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">
                 Authentication
               </label>
               <select
                 value={authType}
                 onChange={(e) => setAuthType(e.target.value)}
-                className="w-full px-3 py-2 border rounded-lg text-sm bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                className="w-full px-3 py-2 border rounded-lg text-sm bg-white dark:bg-stone-900 border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100"
               >
                 <option value="none">None</option>
                 <option value="bearer">Bearer Token</option>
@@ -327,41 +330,42 @@ export function ServiceFormModal({ isOpen, onClose, onSuccess, initialData = nul
             {authType !== 'none' && (
               <div>
                 <Input
-                  label="Secret / Token (AES-256 Vault Encrypted)"
+                  label="API secret or token"
                   type="password"
                   value={credentials}
                   onChange={(e) => setCredentials(e.target.value)}
                   placeholder="Enter secret token..."
                 />
+                <p className="text-[10px] text-stone-400 mt-1">Stored encrypted in your vault.</p>
               </div>
             )}
           </div>
 
           {/* Assertions Builder */}
-          <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <div className="space-y-2 pt-2 border-t border-stone-200 dark:border-stone-800">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <span className="text-xs font-semibold uppercase tracking-wider text-stone-500">
                 Assertion Rules ({assertions.length})
               </span>
               <div className="flex items-center space-x-1.5">
                 <button
                   type="button"
                   onClick={() => addAssertion('statusCode')}
-                  className="px-2 py-1 text-[11px] bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded font-medium text-slate-700 dark:text-slate-300"
+                  className="px-2 py-1 text-[11px] bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 rounded font-medium text-stone-700 dark:text-stone-300"
                 >
                   + Status Code
                 </button>
                 <button
                   type="button"
                   onClick={() => addAssertion('responseTime')}
-                  className="px-2 py-1 text-[11px] bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded font-medium text-slate-700 dark:text-slate-300"
+                  className="px-2 py-1 text-[11px] bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 rounded font-medium text-stone-700 dark:text-stone-300"
                 >
                   + Max Latency
                 </button>
                 <button
                   type="button"
                   onClick={() => addAssertion('body')}
-                  className="px-2 py-1 text-[11px] bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded font-medium text-slate-700 dark:text-slate-300"
+                  className="px-2 py-1 text-[11px] bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 rounded font-medium text-stone-700 dark:text-stone-300"
                 >
                   + Body Text
                 </button>
@@ -372,17 +376,35 @@ export function ServiceFormModal({ isOpen, onClose, onSuccess, initialData = nul
               {assertions.map((rule, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-xs"
+                  className="flex items-center justify-between p-2 rounded-lg bg-stone-50 dark:bg-stone-800/50 border border-stone-200 dark:border-stone-700 text-xs"
                 >
                   <div className="flex items-center space-x-2">
-                    <Badge variant="default">{rule.type}</Badge>
-                    <span className="text-slate-500">{rule.operator || 'equals'}</span>
-                    <span className="font-mono font-semibold">{String(rule.expected)}</span>
+                    <Badge variant="default">
+                      {{
+                        statusCode: 'Status code',
+                        responseTime: 'Response time',
+                        body: 'Response body',
+                        header: 'Header',
+                      }[rule.type] || rule.type}
+                    </Badge>
+                    <span className="text-stone-500">
+                      {{
+                        equals: 'equals',
+                        lessThan: 'under',
+                        greaterThan: 'over',
+                        contains: 'contains',
+                      }[rule.operator] ||
+                        rule.operator ||
+                        'equals'}
+                    </span>
+                    <span className="font-mono font-semibold">
+                      {typeof rule.expected === 'object' ? '—' : String(rule.expected ?? '—')}
+                    </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => removeAssertion(idx)}
-                    className="text-slate-400 hover:text-red-500"
+                    className="text-stone-400 hover:text-red-500"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -410,8 +432,8 @@ export function ServiceFormModal({ isOpen, onClose, onSuccess, initialData = nul
                   {testResult.isSuccess ? 'Live Probe Passed' : 'Live Probe Failed'}
                 </span>
                 <span className="font-mono">
-                  {testResult.statusCode ? `${testResult.statusCode} HTTP` : testResult.errorType} •{' '}
-                  {testResult.responseTimeMs}ms
+                  {testResult.statusCode ? `HTTP ${testResult.statusCode}` : 'Connection error'} •{' '}
+                  {testResult.responseTimeMs} ms
                 </span>
               </div>
 
@@ -427,14 +449,24 @@ export function ServiceFormModal({ isOpen, onClose, onSuccess, initialData = nul
                   {testResult.assertionResults.map((ar, i) => (
                     <div key={i} className="flex items-center justify-between text-[11px]">
                       <span>
-                        Rule {i + 1} ({ar.type}): expected {String(ar.expected)}
+                        Rule {i + 1} (
+                        {{
+                          statusCode: 'Status code',
+                          responseTime: 'Response time',
+                          body: 'Response body',
+                          header: 'Header',
+                        }[ar.type] || ar.type}
+                        ): expected{' '}
+                        {typeof ar.expected === 'object' ? '—' : String(ar.expected ?? '—')}
                       </span>
                       <span
                         className={
                           ar.passed ? 'text-emerald-600 font-bold' : 'text-red-600 font-bold'
                         }
                       >
-                        {ar.passed ? 'PASS' : `FAIL (got ${String(ar.actual)})`}
+                        {ar.passed
+                          ? 'Passed'
+                          : `Failed (got ${typeof ar.actual === 'object' ? '—' : String(ar.actual ?? '—')})`}
                       </span>
                     </div>
                   ))}
@@ -444,14 +476,14 @@ export function ServiceFormModal({ isOpen, onClose, onSuccess, initialData = nul
           )}
 
           {/* Footer Toolbar */}
-          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+          <div className="pt-4 border-t border-stone-200 dark:border-stone-800 flex items-center justify-between shrink-0">
             <Button
               type="button"
               variant="outline"
               size="sm"
               disabled={isTesting || !url}
               onClick={handleTestRequest}
-              className="border-indigo-300 text-indigo-700 dark:border-indigo-800 dark:text-indigo-300"
+              className="border-orange-300 text-orange-700 dark:border-orange-800 dark:text-orange-300"
             >
               <Play className={`w-3.5 h-3.5 mr-1.5 ${isTesting ? 'animate-spin' : ''}`} />
               {isTesting ? 'Probing Target...' : 'Test Request'}

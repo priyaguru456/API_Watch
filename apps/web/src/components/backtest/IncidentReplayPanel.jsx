@@ -47,12 +47,12 @@ export function IncidentReplayPanel({ incident }) {
   };
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 space-y-4">
+    <div className="rounded-xl border border-stone-800 bg-stone-900/60 p-5 space-y-4">
       <div className="flex items-center gap-2.5">
-        <History className="w-5 h-5 text-indigo-400" />
+        <History className="w-5 h-5 text-orange-400" />
         <div>
           <h3 className="text-base font-semibold text-white">Incident Window Replay</h3>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-stone-400">
             Re-run this incident&apos;s historical checks with alternative thresholds to inspect
             decision points
           </p>
@@ -61,7 +61,7 @@ export function IncidentReplayPanel({ incident }) {
 
       <form onSubmit={handleReplay} className="grid grid-cols-2 sm:grid-cols-6 gap-3 items-end">
         <div>
-          <label className="block text-xs text-slate-400 mb-1">Failure Threshold</label>
+          <label className="block text-xs text-stone-400 mb-1">Failure Threshold</label>
           <Input
             type="number"
             min="1"
@@ -71,7 +71,7 @@ export function IncidentReplayPanel({ incident }) {
           />
         </div>
         <div>
-          <label className="block text-xs text-slate-400 mb-1">Recovery Threshold</label>
+          <label className="block text-xs text-stone-400 mb-1">Recovery Threshold</label>
           <Input
             type="number"
             min="1"
@@ -81,7 +81,7 @@ export function IncidentReplayPanel({ incident }) {
           />
         </div>
         <div>
-          <label className="block text-xs text-slate-400 mb-1">Quorum</label>
+          <label className="block text-xs text-stone-400 mb-1">Quorum</label>
           <Input
             type="number"
             min="1"
@@ -91,7 +91,7 @@ export function IncidentReplayPanel({ incident }) {
           />
         </div>
         <div>
-          <label className="block text-xs text-slate-400 mb-1">Latency Cap (ms)</label>
+          <label className="block text-xs text-stone-400 mb-1">Latency Cap (ms)</label>
           <Input
             type="number"
             min="1"
@@ -101,7 +101,7 @@ export function IncidentReplayPanel({ incident }) {
           />
         </div>
         <div>
-          <label className="block text-xs text-slate-400 mb-1">Padding (min)</label>
+          <label className="block text-xs text-stone-400 mb-1">Padding (min)</label>
           <Input
             type="number"
             min="0"
@@ -134,24 +134,24 @@ export function IncidentReplayPanel({ incident }) {
       {replay && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-              <div className="text-slate-400">Checks in Window</div>
+            <div className="rounded-lg border border-stone-800 bg-stone-950/60 p-3">
+              <div className="text-stone-400">Checks in Window</div>
               <div className="text-lg font-semibold text-white">{replay.window.checksCount}</div>
             </div>
-            <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-              <div className="text-slate-400">Current vs Proposed Incidents</div>
+            <div className="rounded-lg border border-stone-800 bg-stone-950/60 p-3">
+              <div className="text-stone-400">Current vs Proposed Incidents</div>
               <div className="text-lg font-semibold text-white">
                 {replay.current.incidentCount} &rarr; {replay.proposed.incidentCount}
               </div>
             </div>
-            <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-              <div className="text-slate-400">Notifications</div>
+            <div className="rounded-lg border border-stone-800 bg-stone-950/60 p-3">
+              <div className="text-stone-400">Notifications</div>
               <div className="text-lg font-semibold text-white">
                 {replay.current.notificationCount} &rarr; {replay.proposed.notificationCount}
               </div>
             </div>
-            <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-              <div className="text-slate-400">Detection Delay Delta</div>
+            <div className="rounded-lg border border-stone-800 bg-stone-950/60 p-3">
+              <div className="text-stone-400">Detection Delay Delta</div>
               <div className="text-lg font-semibold text-white">
                 {replay.comparison.avgDetectionDelayDeltaSeconds > 0 ? '+' : ''}
                 {replay.comparison.avgDetectionDelayDeltaSeconds}s
@@ -160,13 +160,13 @@ export function IncidentReplayPanel({ incident }) {
           </div>
 
           {replay.checkTimeline.length === 0 ? (
-            <div className="text-xs text-slate-400 py-3">
+            <div className="text-xs text-stone-400 py-3">
               No historical checks found in this incident&apos;s window.
             </div>
           ) : (
-            <div className="max-h-72 overflow-y-auto rounded-lg border border-slate-800">
+            <div className="max-h-72 overflow-y-auto rounded-lg border border-stone-800">
               <table className="w-full text-xs text-left">
-                <thead className="bg-slate-950/80 text-slate-400 sticky top-0">
+                <thead className="bg-stone-950/80 text-stone-400 sticky top-0">
                   <tr>
                     <th className="px-3 py-2">Time</th>
                     <th className="px-3 py-2">Region</th>
@@ -175,10 +175,10 @@ export function IncidentReplayPanel({ incident }) {
                     <th className="px-3 py-2">Proposed Decision</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800 text-slate-200">
+                <tbody className="divide-y divide-stone-800 text-stone-200">
                   {replay.checkTimeline.map((pt) => (
                     <tr key={pt.id}>
-                      <td className="px-3 py-2 font-mono text-slate-400">
+                      <td className="px-3 py-2 font-mono text-stone-400">
                         {new Date(pt.checkedAt).toLocaleTimeString()}
                       </td>
                       <td className="px-3 py-2">{pt.region}</td>

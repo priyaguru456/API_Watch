@@ -32,6 +32,13 @@ import { useOrg } from '../../context/OrgContext.jsx';
 import { useServices } from '../../hooks/useServices.js';
 import { servicesApi } from '../../services/services.api.js';
 import { ServiceFormModal } from './components/ServiceFormModal.jsx';
+import {
+  formatEnvironment,
+  formatInterval,
+  formatSeverity,
+  formatStatus,
+  getFriendlyErrorMessage,
+} from '../../utils/formatters.js';
 
 export function ServicesPage() {
   const toast = useToast();
@@ -131,7 +138,7 @@ export function ServicesPage() {
       setDeleteTargetId(null);
       refetch();
     } catch (err) {
-      toast.error(err?.message || 'Failed to delete service', { requestId: err?.requestId });
+      toast.error(getFriendlyErrorMessage(err, "Couldn't delete this service."));
     } finally {
       setIsDeleting(false);
     }
@@ -140,13 +147,13 @@ export function ServicesPage() {
   return (
     <div className="space-y-6">
       {/* Page Title & Action Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-stone-200 dark:border-stone-800">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          <h1 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
             Monitored Services
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Manage target API endpoints, execution frequencies, multi-region quorum, and assertions.
+          <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+            Manage monitored APIs, check schedules, multi-region checks, and validation rules.
           </p>
         </div>
         <div className="flex items-center space-x-2.5">
@@ -169,7 +176,7 @@ export function ServicesPage() {
       </div>
 
       {/* Saved Views Tabs */}
-      <div className="flex items-center space-x-1 border-b border-slate-200 dark:border-slate-800 text-xs">
+      <div className="flex items-center space-x-1 border-b border-stone-200 dark:border-stone-800 text-xs">
         {[
           { key: 'all', label: 'All Services', count: services.length },
           {
@@ -193,12 +200,12 @@ export function ServicesPage() {
             onClick={() => setActiveTab(tab.key)}
             className={`px-3.5 py-2 font-medium border-b-2 transition-all flex items-center space-x-1.5 ${
               activeTab === tab.key
-                ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
+                ? 'border-orange-600 text-orange-600 dark:text-orange-400'
+                : 'border-transparent text-stone-500 hover:text-stone-800 dark:hover:text-stone-300'
             }`}
           >
             <span>{tab.label}</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-100 dark:bg-slate-800 font-semibold">
+            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-stone-100 dark:bg-stone-800 font-semibold">
               {tab.count}
             </span>
           </button>
@@ -206,15 +213,15 @@ export function ServicesPage() {
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search by name or URL..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-1 focus:ring-orange-500"
           />
         </div>
 
@@ -223,7 +230,7 @@ export function ServicesPage() {
             aria-label="Filter by service status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+            className="px-2.5 py-1.5 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300"
           >
             <option value="ALL">All Statuses</option>
             <option value="OPERATIONAL">Operational</option>
@@ -236,7 +243,7 @@ export function ServicesPage() {
             aria-label="Filter by environment"
             value={envFilter}
             onChange={(e) => setEnvFilter(e.target.value)}
-            className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+            className="px-2.5 py-1.5 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300"
           >
             <option value="ALL">All Environments</option>
             <option value="prod">Production</option>
@@ -249,8 +256,8 @@ export function ServicesPage() {
 
       {/* Bulk Actions Floating Toolbar */}
       {selectedIds.size > 0 && (
-        <div className="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-900 flex items-center justify-between text-xs animate-fadeIn">
-          <span className="font-semibold text-indigo-900 dark:text-indigo-200">
+        <div className="p-3 rounded-xl bg-orange-50 dark:bg-orange-950/60 border border-orange-200 dark:border-orange-900 flex items-center justify-between text-xs animate-fadeIn">
+          <span className="font-semibold text-orange-900 dark:text-orange-200">
             {selectedIds.size} service(s) selected
           </span>
           <div className="flex items-center space-x-2">
@@ -259,7 +266,7 @@ export function ServicesPage() {
               size="sm"
               disabled={bulkActionLoading}
               onClick={() => handleBulkAction('pause')}
-              className="bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300"
+              className="bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300"
             >
               <Pause className="w-3.5 h-3.5 mr-1" /> Pause Selected
             </Button>
@@ -268,7 +275,7 @@ export function ServicesPage() {
               size="sm"
               disabled={bulkActionLoading}
               onClick={() => handleBulkAction('resume')}
-              className="bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300"
+              className="bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300"
             >
               <Play className="w-3.5 h-3.5 mr-1" /> Resume Selected
             </Button>
@@ -285,7 +292,7 @@ export function ServicesPage() {
       )}
 
       {/* Services Advanced Table */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+      <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xs overflow-hidden">
         {isLoading ? (
           <div className="p-8 space-y-3">
             <Skeleton className="h-10 w-full" />
@@ -313,7 +320,7 @@ export function ServicesPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 text-slate-500 font-semibold uppercase tracking-wider text-[10px]">
+                <tr className="border-b border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-800/40 text-stone-500 font-semibold uppercase tracking-wider text-[10px]">
                   <th className="p-3 w-8 text-center">
                     <input
                       type="checkbox"
@@ -321,7 +328,7 @@ export function ServicesPage() {
                         selectedIds.size === filteredServices.length && filteredServices.length > 0
                       }
                       onChange={toggleSelectAll}
-                      className="rounded border-slate-300"
+                      className="rounded border-stone-300"
                     />
                   </th>
                   <th className="p-3">Service</th>
@@ -333,7 +340,7 @@ export function ServicesPage() {
                   <th className="p-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+              <tbody className="divide-y divide-stone-100 dark:divide-stone-800/60">
                 {filteredServices.map((service) => {
                   const isDown = service.status === 'DOWN';
                   const isDegraded = service.status === 'DEGRADED';
@@ -342,7 +349,7 @@ export function ServicesPage() {
                   return (
                     <tr
                       key={service.id}
-                      className={`hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors ${
+                      className={`hover:bg-stone-50/80 dark:hover:bg-stone-800/40 transition-colors ${
                         isDown ? 'bg-red-50/20 dark:bg-red-950/10' : ''
                       }`}
                     >
@@ -351,7 +358,7 @@ export function ServicesPage() {
                           type="checkbox"
                           checked={selectedIds.has(service.id)}
                           onChange={() => toggleSelectOne(service.id)}
-                          className="rounded border-slate-300"
+                          className="rounded border-stone-300"
                         />
                       </td>
 
@@ -359,7 +366,7 @@ export function ServicesPage() {
                       <td className="p-3">
                         <Link
                           to={`/services/${service.id}`}
-                          className="font-semibold text-slate-900 dark:text-slate-100 hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center group"
+                          className="font-semibold text-stone-900 dark:text-stone-100 hover:text-orange-600 dark:hover:text-orange-400 flex items-center group"
                         >
                           {service.name}
                           <ExternalLink className="w-3 h-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -379,13 +386,13 @@ export function ServicesPage() {
                                   : 'success'
                           }
                         >
-                          {service.status}
+                          {formatStatus(service.status)}
                         </Badge>
                       </td>
 
                       {/* Endpoint URL & Method */}
-                      <td className="p-3 font-mono text-slate-600 dark:text-slate-300 truncate max-w-xs">
-                        <span className="font-bold mr-1.5 text-slate-800 dark:text-slate-200">
+                      <td className="p-3 font-mono text-stone-600 dark:text-stone-300 truncate max-w-xs">
+                        <span className="font-bold mr-1.5 text-stone-800 dark:text-stone-200">
                           {service.method}
                         </span>
                         <span className="truncate">{service.url}</span>
@@ -393,23 +400,25 @@ export function ServicesPage() {
 
                       {/* Environment / Criticality */}
                       <td className="p-3">
-                        <span className="font-medium uppercase tracking-wider text-[10px] text-slate-500 mr-2">
-                          {service.environment}
+                        <span className="font-medium text-[11px] text-stone-600 dark:text-stone-300 mr-2">
+                          {formatEnvironment(service.environment)}
                         </span>
                         <span
                           className={`font-semibold text-[10px] ${
-                            service.criticality === 'CRITICAL' ? 'text-red-600' : 'text-slate-400'
+                            service.criticality === 'CRITICAL' ? 'text-red-600' : 'text-stone-400'
                           }`}
                         >
-                          {service.criticality}
+                          {formatSeverity(service.criticality)}
                         </span>
                       </td>
 
                       {/* Interval */}
-                      <td className="p-3 text-slate-500">{service.interval || 60}s</td>
+                      <td className="p-3 text-stone-500">
+                        {formatInterval(service.interval || 60)}
+                      </td>
 
                       {/* Last Checked */}
-                      <td className="p-3 text-slate-500">
+                      <td className="p-3 text-stone-500">
                         {service.lastCheckedAt
                           ? new Date(service.lastCheckedAt).toLocaleTimeString()
                           : 'Pending'}
@@ -429,8 +438,8 @@ export function ServicesPage() {
                               }`}
                               title={
                                 isDown
-                                  ? 'Simulate recovery to OPERATIONAL'
-                                  : 'Simulate flipping service to DOWN'
+                                  ? 'Test recovery (mark as operational)'
+                                  : 'Test outage (mark as down)'
                               }
                             >
                               <Zap className="w-3.5 h-3.5" />
@@ -439,7 +448,7 @@ export function ServicesPage() {
 
                           <Link
                             to={`/services/${service.id}`}
-                            className="p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                            className="p-1 rounded text-stone-400 hover:text-stone-700 dark:hover:text-stone-200"
                             title="View diagnostics & history"
                           >
                             <Activity className="w-3.5 h-3.5" />
@@ -449,10 +458,10 @@ export function ServicesPage() {
                             <button
                               onClick={() => handleDelete(service.id)}
                               disabled={service.managedBy === 'CODE'}
-                              className="p-1 rounded text-slate-400 hover:text-red-600 disabled:opacity-40 disabled:cursor-not-allowed"
+                              className="p-1 rounded text-stone-400 hover:text-red-600 disabled:opacity-40 disabled:cursor-not-allowed"
                               title={
                                 service.managedBy === 'CODE'
-                                  ? 'Managed by Code (read-only in UI)'
+                                  ? 'Managed via config file — update in your repository to delete'
                                   : 'Delete service'
                               }
                             >

@@ -27,27 +27,29 @@ export class AppErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-          <div className="max-w-md w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center shadow-lg">
-            <div className="inline-flex p-3 rounded-full bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 mb-4">
+        <div className="min-h-screen flex items-center justify-center p-6 bg-canvas text-ink">
+          <div className="aw-card max-w-md w-full rounded-3xl p-8 text-center shadow-xl">
+            <div className="inline-flex p-3.5 rounded-2xl bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 mb-4">
               <AlertTriangle className="w-7 h-7" aria-hidden="true" />
             </div>
             <h1 className="text-xl font-bold mb-2">Something went wrong</h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
-              {this.state.error?.message || 'An unexpected interface error occurred.'}
+            <p className="text-sm text-stone-500 dark:text-stone-400 mb-5">
+              {import.meta.env.DEV && this.state.error?.message
+                ? this.state.error.message
+                : 'Something went wrong while loading this view. Please try again.'}
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-2">
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
               <button
                 type="button"
                 onClick={this.handleReset}
-                className="inline-flex items-center px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white transition-colors"
+                className="inline-flex items-center px-4 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-b from-orange-500 to-orange-600 hover:to-orange-700 text-white shadow-sm shadow-orange-600/25 transition-all cursor-pointer"
               >
                 <RefreshCw className="w-4 h-4 mr-1.5" aria-hidden="true" />
                 Try again
               </button>
               <a
                 href={ROUTES.DASHBOARD}
-                className="inline-flex items-center px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition-colors"
+                className="inline-flex items-center px-4 py-2.5 rounded-xl text-sm font-semibold bg-surface-muted hover:opacity-90 border border-line text-stone-800 dark:text-stone-200 transition-all"
               >
                 <Home className="w-4 h-4 mr-1.5" aria-hidden="true" />
                 Dashboard

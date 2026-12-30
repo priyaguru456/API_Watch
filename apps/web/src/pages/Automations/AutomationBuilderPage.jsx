@@ -185,7 +185,7 @@ export function AutomationBuilderPage() {
         <div className="flex items-center space-x-3">
           <Link
             to={ROUTES.AUTOMATIONS}
-            className="p-2 rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="p-2 rounded-lg border border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
@@ -193,8 +193,8 @@ export function AutomationBuilderPage() {
             <h1 className="text-2xl font-bold tracking-tight">
               {isEditing ? name || 'Edit Automation' : 'New Automation'}
             </h1>
-            <p className="text-xs text-slate-500">
-              Visual rule builder: Trigger → Conditions AST → Ordered Actions
+            <p className="text-xs text-stone-500">
+              Visual rule builder: Trigger → Conditions → Actions
             </p>
           </div>
         </div>
@@ -206,7 +206,7 @@ export function AutomationBuilderPage() {
               className="inline-flex items-center space-x-2 px-3 py-2 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-sm font-medium"
             >
               <Play className="h-4 w-4" />
-              <span>Dry Run (Last 5 Events)</span>
+              <span>Test Against Last 5 Events</span>
             </button>
           </div>
         )}
@@ -224,7 +224,7 @@ export function AutomationBuilderPage() {
       />
 
       {isEditing && (
-        <div className="flex space-x-1 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex space-x-1 border-b border-stone-200 dark:border-stone-800">
           {[
             { id: 'editor', label: 'Visual Editor' },
             { id: 'executions', label: `Execution History (${executions.length})` },
@@ -236,8 +236,8 @@ export function AutomationBuilderPage() {
               onClick={() => setTab(t.id)}
               className={`px-4 py-2 text-sm font-medium border-b-2 ${
                 tab === t.id
-                  ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
-                  : 'border-transparent text-slate-500'
+                  ? 'border-orange-600 text-orange-600 dark:text-orange-400'
+                  : 'border-transparent text-stone-500'
               }`}
             >
               {t.label}
@@ -249,10 +249,10 @@ export function AutomationBuilderPage() {
       {tab === 'editor' && (
         <form onSubmit={handleSave} className="space-y-6">
           {/* Metadata */}
-          <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="p-5 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">
                   Automation Name
                 </label>
                 <input
@@ -264,7 +264,7 @@ export function AutomationBuilderPage() {
                     setIsDirty(true);
                   }}
                   placeholder="e.g. Payment Failure SEV1 Escalation"
-                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-3 py-2 text-sm"
                 />
               </div>
               <div className="flex items-end space-x-6 pb-2">
@@ -273,7 +273,7 @@ export function AutomationBuilderPage() {
                     type="checkbox"
                     checked={enabled}
                     onChange={(e) => setEnabled(e.target.checked)}
-                    className="rounded border-slate-300"
+                    className="rounded border-stone-300"
                   />
                   <span>Enabled</span>
                 </label>
@@ -282,14 +282,14 @@ export function AutomationBuilderPage() {
                     type="checkbox"
                     checked={dryRun}
                     onChange={(e) => setDryRun(e.target.checked)}
-                    className="rounded border-slate-300"
+                    className="rounded border-stone-300"
                   />
                   <span>Dry-Run Mode (no side effects)</span>
                 </label>
               </div>
             </div>
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-1">
                 Description
               </label>
               <input
@@ -297,21 +297,21 @@ export function AutomationBuilderPage() {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Optional description of what this automation does"
-                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
+                className="w-full rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-3 py-2 text-sm"
               />
             </div>
           </div>
 
           {/* 1. Trigger */}
-          <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+          <div className="p-5 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 space-y-3">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-orange-600 dark:text-orange-400">
               1. When (Trigger)
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <select
                 value={triggerType}
                 onChange={(e) => setTriggerType(e.target.value)}
-                className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
+                className="rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-3 py-2 text-sm"
               >
                 {(catalog.events || []).map((ev) => (
                   <option key={ev.eventType} value={ev.eventType}>
@@ -331,7 +331,7 @@ export function AutomationBuilderPage() {
                     })
                   }
                   placeholder="Consecutive failures (N)"
-                  className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
+                  className="rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-3 py-2 text-sm"
                 />
               )}
               {triggerType === 'ssl.expiring' && (
@@ -346,16 +346,16 @@ export function AutomationBuilderPage() {
                     })
                   }
                   placeholder="Days remaining threshold"
-                  className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
+                  className="rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-3 py-2 text-sm"
                 />
               )}
             </div>
           </div>
 
           {/* 2. Conditions */}
-          <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-              2. If (Safe Condition AST)
+          <div className="p-5 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 space-y-3">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-orange-600 dark:text-orange-400">
+              2. If (Conditions)
             </h2>
             <ConditionAstBuilder
               value={conditions}
@@ -365,15 +365,15 @@ export function AutomationBuilderPage() {
           </div>
 
           {/* 3. Ordered Actions */}
-          <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="p-5 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-orange-600 dark:text-orange-400">
                 3. Then (Ordered Actions)
               </h2>
               <button
                 type="button"
                 onClick={addAction}
-                className="inline-flex items-center space-x-1 text-xs font-medium px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400"
+                className="inline-flex items-center space-x-1 text-xs font-medium px-3 py-1.5 rounded-lg bg-orange-50 dark:bg-orange-950/50 text-orange-600 dark:text-orange-400"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add Action</span>
@@ -386,15 +386,15 @@ export function AutomationBuilderPage() {
                 return (
                   <div
                     key={act.id || idx}
-                    className="p-4 rounded-lg border border-slate-200 dark:border-slate-700 space-y-3"
+                    className="p-4 rounded-lg border border-stone-200 dark:border-stone-700 space-y-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center space-x-2">
-                        <span className="text-xs font-bold text-slate-400">#{idx + 1}</span>
+                        <span className="text-xs font-bold text-stone-400">#{idx + 1}</span>
                         <select
                           value={act.type}
                           onChange={(e) => updateAction(idx, { type: e.target.value })}
-                          className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-sm font-medium"
+                          className="rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-2.5 py-1.5 text-sm font-medium"
                         >
                           {(catalog.actions || []).map((t) => (
                             <option key={t} value={t}>
@@ -412,21 +412,21 @@ export function AutomationBuilderPage() {
                         <button
                           type="button"
                           onClick={() => moveAction(idx, -1)}
-                          className="p-1 text-slate-400 hover:text-slate-700"
+                          className="p-1 text-stone-400 hover:text-stone-700"
                         >
                           <ArrowUp className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
                           onClick={() => moveAction(idx, 1)}
-                          className="p-1 text-slate-400 hover:text-slate-700"
+                          className="p-1 text-stone-400 hover:text-stone-700"
                         >
                           <ArrowDown className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
                           onClick={() => removeAction(idx)}
-                          className="p-1 text-slate-400 hover:text-rose-500"
+                          className="p-1 text-stone-400 hover:text-rose-500"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -435,7 +435,7 @@ export function AutomationBuilderPage() {
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                       <div>
-                        <label className="block text-slate-500 mb-1">Config (JSON)</label>
+                        <label className="block text-stone-500 mb-1">Config (JSON)</label>
                         <textarea
                           rows={2}
                           value={JSON.stringify(act.config || {})}
@@ -446,11 +446,11 @@ export function AutomationBuilderPage() {
                               // allow typing until valid JSON
                             }
                           }}
-                          className="w-full font-mono rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-2"
+                          className="w-full font-mono rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 p-2"
                         />
                       </div>
                       <div>
-                        <label className="block text-slate-500 mb-1">
+                        <label className="block text-stone-500 mb-1">
                           Retry Attempts / Timeout (ms)
                         </label>
                         <div className="flex space-x-2">
@@ -467,7 +467,7 @@ export function AutomationBuilderPage() {
                                 },
                               })
                             }
-                            className="w-20 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5"
+                            className="w-20 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-2 py-1.5"
                           />
                           <input
                             type="number"
@@ -476,12 +476,12 @@ export function AutomationBuilderPage() {
                             onChange={(e) =>
                               updateAction(idx, { timeoutMs: Number(e.target.value) })
                             }
-                            className="flex-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5"
+                            className="flex-1 rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-2 py-1.5"
                           />
                         </div>
                       </div>
                       <div>
-                        <label className="block text-slate-500 mb-1">On Failure</label>
+                        <label className="block text-stone-500 mb-1">On Failure</label>
                         <select
                           value={act.onFailure?.mode || 'abort'}
                           onChange={(e) =>
@@ -489,7 +489,7 @@ export function AutomationBuilderPage() {
                               onFailure: { ...(act.onFailure || {}), mode: e.target.value },
                             })
                           }
-                          className="w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5"
+                          className="w-full rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-2 py-1.5"
                         >
                           <option value="abort">Abort execution</option>
                           <option value="continue">Continue to next step</option>
@@ -507,7 +507,7 @@ export function AutomationBuilderPage() {
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium disabled:opacity-50"
+              className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-sm font-medium disabled:opacity-50"
             >
               <Save className="h-4 w-4" />
               <span>
@@ -531,14 +531,14 @@ export function AutomationBuilderPage() {
             dryRunResults.map((r, i) => (
               <div
                 key={i}
-                className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 text-xs space-y-1"
+                className="p-3 rounded-lg bg-white dark:bg-stone-900 border border-amber-200 dark:border-amber-800 text-xs space-y-1"
               >
                 <div className="font-semibold">
                   Event <code>{r.eventType}</code> ({r.eventId}) —{' '}
                   {r.matched ? 'MATCHED' : `SKIPPED (${r.reason})`}
                 </div>
                 {r.actionLogs?.map((log) => (
-                  <div key={log.id} className="text-slate-600 dark:text-slate-300 pl-2">
+                  <div key={log.id} className="text-stone-600 dark:text-stone-300 pl-2">
                     • {log.actionType}: {log.explanation}
                   </div>
                 ))}
@@ -553,13 +553,13 @@ export function AutomationBuilderPage() {
           {executions.map((ex) => (
             <div
               key={ex.id}
-              className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2"
+              className="p-4 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 space-y-2"
             >
               <div className="flex justify-between text-sm">
                 <span className="font-semibold">
                   {ex.status} · <code>{ex.eventType}</code>
                 </span>
-                <span className="text-xs text-slate-400">
+                <span className="text-xs text-stone-400">
                   {new Date(ex.startedAt).toLocaleString()}
                 </span>
               </div>
@@ -574,18 +574,18 @@ export function AutomationBuilderPage() {
           {versions.map((v) => (
             <div
               key={v.id}
-              className="flex items-center justify-between p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
+              className="flex items-center justify-between p-4 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800"
             >
               <div className="flex items-center space-x-3">
-                <History className="h-4 w-4 text-indigo-500" />
+                <History className="h-4 w-4 text-orange-500" />
                 <div>
                   <div className="text-sm font-semibold">
                     v{v.version} — {v.name}
                   </div>
-                  <div className="text-xs text-slate-500">{v.changeNote || 'Updated'}</div>
+                  <div className="text-xs text-stone-500">{v.changeNote || 'Updated'}</div>
                 </div>
               </div>
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-stone-400">
                 {new Date(v.createdAt).toLocaleString()}
               </span>
             </div>

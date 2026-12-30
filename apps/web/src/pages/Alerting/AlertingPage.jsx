@@ -27,13 +27,20 @@ import { EmptyState } from '../../components/ui/EmptyState.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { alertingApi } from '../../services/alerting.api.js';
 import { BacktestPanel } from '../../components/backtest/BacktestPanel.jsx';
+import {
+  formatChannelType,
+  formatSeverity,
+  formatSeverityWithCode,
+  getFriendlyErrorMessage,
+  maskWebhookUrl,
+} from '../../utils/formatters.js';
 
 export function AlertingPage() {
   const toast = useToast();
   const [activeTab, setActiveTab] = useState('channels'); // channels | rules
   const [isChannelModalOpen, setIsChannelModalOpen] = useState(false);
   const [isRuleModalOpen, setIsRuleModalOpen] = useState(false);
-  const [testNotificationMsg, setTestNotificationMsg] = useState(null);
+  const [feedbackBanner, setFeedbackBanner] = useState(null); // { type: 'success' | 'error', text: string }
   const [deleteTarget, setDeleteTarget] = useState(null); // { type: 'channel' | 'rule', id }
   const [isDeleting, setIsDeleting] = useState(false);
   const [simulatingRuleId, setSimulatingRuleId] = useState(null);
@@ -90,7 +97,13 @@ export function AlertingPage() {
       refetchChannels();
     } catch (err) {
       console.error('[AlertingPage] Failed to create channel:', err);
-      setTestNotificationMsg(`Failed to create channel: ${err?.message || 'Unknown error'}`);
+      setFeedbackBanner({
+        type: 'error',
+        text: getFriendlyErrorMessage(
+          err,
+          "Couldn't create notification channel. Please try again."
+        ),
+      });
     }
   };
 
@@ -109,17 +122,26 @@ export function AlertingPage() {
       refetchRules();
     } catch (err) {
       console.error('[AlertingPage] Failed to create rule:', err);
-      setTestNotificationMsg(`Failed to create rule: ${err?.message || 'Unknown error'}`);
+      setFeedbackBanner({
+        type: 'error',
+        text: getFriendlyErrorMessage(err, "Couldn't create alert rule. Please try again."),
+      });
     }
   };
 
   const handleTestChannel = async (id, name) => {
     try {
       const res = await alertingApi.testChannel(id);
-      setTestNotificationMsg(res.message || `Test alert successfully dispatched to ${name}!`);
-      setTimeout(() => setTestNotificationMsg(null), 5000);
+      setFeedbackBanner({
+        type: 'success',
+        text: res.message || `Test alert sent to ${name}.`,
+      });
+      setTimeout(() => setFeedbackBanner(null), 5000);
     } catch (err) {
-      setTestNotificationMsg(`Failed to dispatch alert: ${err.message}`);
+      setFeedbackBanner({
+        type: 'error',
+        text: getFriendlyErrorMessage(err, `Couldn't send test alert to ${name}.`),
+      });
     }
   };
 
@@ -146,7 +168,7 @@ export function AlertingPage() {
       }
       setDeleteTarget(null);
     } catch (err) {
-      toast.error(err?.message || 'Delete failed', { requestId: err?.requestId });
+      toast.error(getFriendlyErrorMessage(err, "Couldn't delete this item. Please try again."));
     } finally {
       setIsDeleting(false);
     }
@@ -155,13 +177,13 @@ export function AlertingPage() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-stone-200 dark:border-stone-800">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center">
-            <Bell className="w-6 h-6 mr-2 text-indigo-600 dark:text-indigo-400" /> Alerting &
+          <h1 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100 flex items-center">
+            <Bell className="w-6 h-6 mr-2 text-orange-600 dark:text-orange-400" /> Alerting &
             Notification Rules
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
             Configure Slack webhooks, email paging, severity routing, and automated on-call
             dispatching.
           </p>
@@ -180,22 +202,43 @@ export function AlertingPage() {
         </div>
       </div>
 
-      {/* Test notification feedback banner */}
-      {testNotificationMsg && (
-        <div className="p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-900 text-xs text-indigo-900 dark:text-indigo-200 flex items-center space-x-2 animate-fadeIn">
-          <CheckCircle2 className="w-4 h-4 text-indigo-600 shrink-0" />
-          <span>{testNotificationMsg}</span>
+      {/* Feedback banner */}
+      {feedbackBanner && (
+        <div
+          role={feedbackBanner.type === 'error' ? 'alert' : 'status'}
+          className={`p-3.5 rounded-xl border text-xs flex items-center justify-between gap-2 animate-fadeIn ${
+            feedbackBanner.type === 'error'
+              ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900 text-red-800 dark:text-red-200'
+              : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900 text-emerald-900 dark:text-emerald-200'
+          }`}
+        >
+          <div className="flex items-center space-x-2">
+            <CheckCircle2
+              className={`w-4 h-4 shrink-0 ${
+                feedbackBanner.type === 'error' ? 'hidden' : 'text-emerald-600'
+              }`}
+            />
+            <span>{feedbackBanner.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setFeedbackBanner(null)}
+            className="text-current opacity-60 hover:opacity-100"
+            aria-label="Dismiss message"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
       {/* Tabs */}
-      <div className="flex items-center space-x-2 border-b border-slate-200 dark:border-slate-800 text-xs">
+      <div className="flex items-center space-x-2 border-b border-stone-200 dark:border-stone-800 text-xs">
         <button
           onClick={() => setActiveTab('channels')}
           className={`px-4 py-2 font-medium border-b-2 transition-all ${
             activeTab === 'channels'
-              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
-              : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
+              ? 'border-orange-600 text-orange-600 dark:text-orange-400'
+              : 'border-transparent text-stone-500 hover:text-stone-800 dark:hover:text-stone-300'
           }`}
         >
           Notification Channels ({channels.length})
@@ -204,8 +247,8 @@ export function AlertingPage() {
           onClick={() => setActiveTab('rules')}
           className={`px-4 py-2 font-medium border-b-2 transition-all ${
             activeTab === 'rules'
-              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
-              : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
+              ? 'border-orange-600 text-orange-600 dark:text-orange-400'
+              : 'border-transparent text-stone-500 hover:text-stone-800 dark:hover:text-stone-300'
           }`}
         >
           Alert Rules ({rules.length})
@@ -214,7 +257,7 @@ export function AlertingPage() {
 
       {/* CHANNELS TAB */}
       {activeTab === 'channels' && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+        <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xs overflow-hidden">
           {channelsLoading ? (
             <div className="p-8 space-y-3">
               <Skeleton className="h-10 w-full" />
@@ -239,24 +282,26 @@ export function AlertingPage() {
               }
             />
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="divide-y divide-stone-100 dark:divide-stone-800">
               {channels.map((ch) => (
                 <div
                   key={ch.id}
-                  className="p-4 flex items-center justify-between text-xs hover:bg-slate-50/50 dark:hover:bg-slate-800/40"
+                  className="p-4 flex items-center justify-between text-xs hover:bg-stone-50/50 dark:hover:bg-stone-800/40"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center space-x-2">
-                      <span className="font-bold text-slate-900 dark:text-slate-100">
+                      <span className="font-bold text-stone-900 dark:text-stone-100">
                         {ch.name}
                       </span>
-                      <Badge variant="default">{ch.type}</Badge>
+                      <Badge variant="default">{formatChannelType(ch.type)}</Badge>
                       <Badge variant={ch.isEnabled ? 'success' : 'default'}>
                         {ch.isEnabled ? 'Active' : 'Disabled'}
                       </Badge>
                     </div>
-                    <p className="text-[11px] text-slate-400 font-mono">
-                      {ch.config?.webhookUrl || ch.config?.recipients?.join(', ') || 'Configured'}
+                    <p className="text-[11px] text-stone-400">
+                      {ch.config?.webhookUrl
+                        ? maskWebhookUrl(ch.config.webhookUrl)
+                        : ch.config?.recipients?.join(', ') || 'Configured'}
                     </p>
                   </div>
 
@@ -265,13 +310,13 @@ export function AlertingPage() {
                       variant="outline"
                       size="sm"
                       onClick={() => handleTestChannel(ch.id, ch.name)}
-                      className="border-indigo-300 text-indigo-600 dark:border-indigo-800 dark:text-indigo-300"
+                      className="border-orange-300 text-orange-600 dark:border-orange-800 dark:text-orange-300"
                     >
                       <Send className="w-3 h-3 mr-1" /> Send Test Alert
                     </Button>
                     <button
                       onClick={() => handleDeleteChannel(ch.id)}
-                      className="p-1.5 text-slate-400 hover:text-red-600"
+                      className="p-1.5 text-stone-400 hover:text-red-600"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -285,7 +330,7 @@ export function AlertingPage() {
 
       {/* RULES TAB */}
       {activeTab === 'rules' && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+        <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xs overflow-hidden">
           {rulesLoading ? (
             <div className="p-8 space-y-3">
               <Skeleton className="h-10 w-full" />
@@ -302,19 +347,21 @@ export function AlertingPage() {
               }
             />
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="divide-y divide-stone-100 dark:divide-stone-800">
               {rules.map((rule) => (
                 <div key={rule.id} className="p-4 space-y-3">
-                  <div className="flex items-center justify-between text-xs hover:bg-slate-50/50 dark:hover:bg-slate-800/40 rounded-lg p-1">
+                  <div className="flex items-center justify-between text-xs hover:bg-stone-50/50 dark:hover:bg-stone-800/40 rounded-lg p-1">
                     <div className="space-y-1">
                       <div className="flex items-center space-x-2">
-                        <span className="font-bold text-slate-900 dark:text-slate-100">
+                        <span className="font-bold text-stone-900 dark:text-stone-100">
                           {rule.name}
                         </span>
-                        <Badge variant="success">Enabled</Badge>
+                        <Badge variant={rule.isEnabled !== false ? 'success' : 'default'}>
+                          {rule.isEnabled !== false ? 'Active' : 'Paused'}
+                        </Badge>
                         {rule.managedBy === 'CODE' && (
                           <Badge variant="outline">
-                            Managed by Code
+                            Synced from repository
                             {rule.sourceRepo && (
                               <a
                                 href={rule.sourceRepo}
@@ -328,8 +375,12 @@ export function AlertingPage() {
                           </Badge>
                         )}
                       </div>
-                      <p className="text-[11px] text-slate-500">
-                        Severity: {(rule.severities || ['SEV1', 'SEV2']).join(', ')} • Target:{' '}
+                      <p className="text-[11px] text-stone-500">
+                        Severity:{' '}
+                        {(rule.severities || ['SEV1', 'SEV2'])
+                          .map((s) => formatSeverity(s))
+                          .join(', ')}{' '}
+                        • Target:{' '}
                         {rule.serviceIds?.length
                           ? `${rule.serviceIds.length} Service(s)`
                           : 'All Monitored Services'}
@@ -344,17 +395,17 @@ export function AlertingPage() {
                           setSimulatingRuleId((cur) => (cur === rule.id ? null : rule.id))
                         }
                       >
-                        {simulatingRuleId === rule.id ? 'Hide Simulator' : 'Simulate (7/30d)'}
+                        {simulatingRuleId === rule.id ? 'Hide Preview' : 'Preview Past Alerts'}
                       </Button>
                       <button
                         onClick={() => handleDeleteRule(rule.id)}
                         disabled={rule.managedBy === 'CODE'}
                         title={
                           rule.managedBy === 'CODE'
-                            ? 'Managed by Code (read-only in UI)'
+                            ? 'Read-only — edit this rule in your Git repository'
                             : 'Delete rule'
                         }
-                        className="p-1.5 text-slate-400 hover:text-red-600 disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="p-1.5 text-stone-400 hover:text-red-600 disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -377,13 +428,13 @@ export function AlertingPage() {
       {/* Add Channel Modal */}
       {isChannelModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-md border border-slate-200 dark:border-slate-800 p-6 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
-              <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100">
+          <div className="bg-white dark:bg-stone-900 rounded-2xl shadow-xl w-full max-w-md border border-stone-200 dark:border-stone-800 p-6 space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-stone-200 dark:border-stone-800">
+              <h3 className="font-bold text-sm text-stone-900 dark:text-stone-100">
                 Add Alert Notification Channel
               </h3>
               <button onClick={() => setIsChannelModalOpen(false)}>
-                <X className="w-4 h-4 text-slate-400" />
+                <X className="w-4 h-4 text-stone-400" />
               </button>
             </div>
 
@@ -397,13 +448,13 @@ export function AlertingPage() {
               />
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">
                   Channel Type
                 </label>
                 <select
                   value={channelType}
                   onChange={(e) => setChannelType(e.target.value)}
-                  className="w-full px-3 py-2 border rounded-lg text-sm bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700"
+                  className="w-full px-3 py-2 border rounded-lg text-sm bg-white dark:bg-stone-900 border-stone-300 dark:border-stone-700"
                 >
                   <option value="SLACK">Slack Webhook</option>
                   <option value="EMAIL">Email Address</option>
@@ -454,13 +505,13 @@ export function AlertingPage() {
       {/* Add Rule Modal */}
       {isRuleModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-md border border-slate-200 dark:border-slate-800 p-6 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
-              <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100">
+          <div className="bg-white dark:bg-stone-900 rounded-2xl shadow-xl w-full max-w-md border border-stone-200 dark:border-stone-800 p-6 space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-stone-200 dark:border-stone-800">
+              <h3 className="font-bold text-sm text-stone-900 dark:text-stone-100">
                 Create Alert Notification Rule
               </h3>
               <button onClick={() => setIsRuleModalOpen(false)}>
-                <X className="w-4 h-4 text-slate-400" />
+                <X className="w-4 h-4 text-stone-400" />
               </button>
             </div>
 
@@ -474,7 +525,7 @@ export function AlertingPage() {
               />
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">
                   Trigger on Severities
                 </label>
                 <div className="flex items-center space-x-2 pt-1">
@@ -491,11 +542,11 @@ export function AlertingPage() {
                         }}
                         className={`px-2.5 py-1 rounded text-xs font-bold border transition-colors ${
                           active
-                            ? 'bg-indigo-600 text-white border-indigo-600'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700'
+                            ? 'bg-orange-600 text-white border-orange-600'
+                            : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 border-stone-300 dark:border-stone-700'
                         }`}
                       >
-                        {sev}
+                        {formatSeverityWithCode(sev)}
                       </button>
                     );
                   })}

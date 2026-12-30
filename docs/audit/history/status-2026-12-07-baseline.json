@@ -1,0 +1,225 @@
+{
+  "auditDate": "2026-12-07",
+  "overallPercent": 68.6,
+  "formula": "2400 / 35 = 68.57%",
+  "phases": {
+    "A": { "name": "Foundation", "steps": 5, "scoreSum": 375, "percent": 75.0 },
+    "B": { "name": "Core Platform & UI", "steps": 8, "scoreSum": 575, "percent": 71.9 },
+    "C": { "name": "Pro Features", "steps": 7, "scoreSum": 450, "percent": 64.3 },
+    "D": { "name": "Ultra Features", "steps": 12, "scoreSum": 875, "percent": 72.9 },
+    "E": { "name": "Production Readiness", "steps": 3, "scoreSum": 125, "percent": 41.7 }
+  },
+  "steps": [
+    { "id": "A1", "phase": "A", "name": "Monorepo & Shared", "status": "PARTIAL", "score": 50 },
+    { "id": "A2", "phase": "A", "name": "Schema & RLS", "status": "PARTIAL", "score": 75 },
+    { "id": "A3", "phase": "A", "name": "Auth & RBAC", "status": "PARTIAL", "score": 75 },
+    { "id": "A4", "phase": "A", "name": "SSRF Guard", "status": "DONE", "score": 100 },
+    { "id": "A5", "phase": "A", "name": "Vault & Audit", "status": "PARTIAL", "score": 75 },
+    { "id": "B1", "phase": "B", "name": "Services", "status": "PARTIAL", "score": 75 },
+    { "id": "B2", "phase": "B", "name": "Scheduler & Workers", "status": "PARTIAL", "score": 75 },
+    { "id": "B3", "phase": "B", "name": "Assertions", "status": "DONE", "score": 100 },
+    { "id": "B4", "phase": "B", "name": "Incidents", "status": "PARTIAL", "score": 75 },
+    { "id": "B5", "phase": "B", "name": "Alerting", "status": "PARTIAL", "score": 75 },
+    { "id": "B6", "phase": "B", "name": "Rollups & Analytics", "status": "PARTIAL", "score": 75 },
+    {
+      "id": "B7",
+      "phase": "B",
+      "name": "Frontend Shell & Command Center",
+      "status": "PARTIAL",
+      "score": 50
+    },
+    {
+      "id": "B8",
+      "phase": "B",
+      "name": "Frontend Services/Incidents/Alerts",
+      "status": "PARTIAL",
+      "score": 50
+    },
+    {
+      "id": "C1",
+      "phase": "C",
+      "name": "Real-Time SSE & Notifications",
+      "status": "PARTIAL",
+      "score": 75
+    },
+    {
+      "id": "C2",
+      "phase": "C",
+      "name": "Multi-Region Probes & Security Checks",
+      "status": "PARTIAL",
+      "score": 75
+    },
+    { "id": "C3", "phase": "C", "name": "Service Dependencies", "status": "PARTIAL", "score": 75 },
+    { "id": "C4", "phase": "C", "name": "Workflows & Studio", "status": "PARTIAL", "score": 25 },
+    { "id": "C5", "phase": "C", "name": "SLOs & SLA Reports", "status": "PARTIAL", "score": 75 },
+    { "id": "C6", "phase": "C", "name": "Anomaly Detection", "status": "PARTIAL", "score": 75 },
+    {
+      "id": "C7",
+      "phase": "C",
+      "name": "Status Pages & Standalone App",
+      "status": "PARTIAL",
+      "score": 50
+    },
+    { "id": "D1", "phase": "D", "name": "Deployments & DORA", "status": "PARTIAL", "score": 75 },
+    {
+      "id": "D2",
+      "phase": "D",
+      "name": "Ingest & OTLP Telemetry",
+      "status": "PARTIAL",
+      "score": 75
+    },
+    { "id": "D3", "phase": "D", "name": "AI Copilot & Eval", "status": "PARTIAL", "score": 75 },
+    { "id": "D4", "phase": "D", "name": "Automations & Outbox", "status": "PARTIAL", "score": 50 },
+    {
+      "id": "D5",
+      "phase": "D",
+      "name": "Custom Dashboards & Sharing",
+      "status": "PARTIAL",
+      "score": 75
+    },
+    { "id": "D6", "phase": "D", "name": "Search & Preferences", "status": "PARTIAL", "score": 75 },
+    {
+      "id": "D7",
+      "phase": "D",
+      "name": "Postmortems & Insights",
+      "status": "PARTIAL",
+      "score": 75
+    },
+    { "id": "D8", "phase": "D", "name": "Slack ChatOps", "status": "PARTIAL", "score": 75 },
+    {
+      "id": "D9",
+      "phase": "D",
+      "name": "Webhooks & Integrations",
+      "status": "PARTIAL",
+      "score": 75
+    },
+    { "id": "D10", "phase": "D", "name": "GitOps Sync & Drift", "status": "PARTIAL", "score": 75 },
+    {
+      "id": "D11",
+      "phase": "D",
+      "name": "Public API v1, Client & CLI",
+      "status": "PARTIAL",
+      "score": 75
+    },
+    {
+      "id": "D12",
+      "phase": "D",
+      "name": "Entitlements, Flags & Admin",
+      "status": "PARTIAL",
+      "score": 75
+    },
+    {
+      "id": "E1",
+      "phase": "E",
+      "name": "Containers & Deployment",
+      "status": "PARTIAL",
+      "score": 25
+    },
+    {
+      "id": "E2",
+      "phase": "E",
+      "name": "CI/CD, E2E & Perf Budget",
+      "status": "PARTIAL",
+      "score": 50
+    },
+    {
+      "id": "E3",
+      "phase": "E",
+      "name": "Compliance, Security & Retention",
+      "status": "PARTIAL",
+      "score": 50
+    }
+  ],
+  "errors": [
+    {
+      "id": "ERR-01",
+      "severity": "P0",
+      "where": "apps/api/src/services/studio.service.js:10",
+      "message": "SyntaxError: '../services/audit.service.js' does not provide an export named 'logger'"
+    },
+    {
+      "id": "ERR-02",
+      "severity": "P0",
+      "where": "packages/db/prisma/schema.prisma:6",
+      "message": "P1012: Environment variable not found: DATABASE_URL during npm run db:push; no prisma/migrations"
+    },
+    {
+      "id": "ERR-03",
+      "severity": "P1",
+      "where": "apps/api/src/routes/status-page.routes.js:605,658",
+      "message": "ESLint no-undef: 'logger' is not defined"
+    },
+    {
+      "id": "ERR-04",
+      "severity": "P1",
+      "where": "apps/worker/src/index.js",
+      "message": "Foreign key constraint violated on probes_regionCode_fkey on clean DB"
+    },
+    {
+      "id": "ERR-05",
+      "severity": "P1",
+      "where": "apps/web/src/pages/Monitoring/MonitoringPage.jsx",
+      "message": "23-line static stub; monitoring.api.js calls unmounted /monitoring/* routes"
+    },
+    {
+      "id": "ERR-06",
+      "severity": "P1",
+      "where": "apps/web/src/pages/Automations/AutomationBuilderPage.jsx:49",
+      "message": "Unhandled promise rejection Network Error when API unreachable"
+    },
+    {
+      "id": "ERR-07",
+      "severity": "P1",
+      "where": "tests/e2e/dashboard-and-palette.spec.js",
+      "message": "Vitest runs Playwright spec and fails; Playwright Chromium executable missing"
+    },
+    {
+      "id": "ERR-08",
+      "severity": "P1",
+      "where": "apps/api/src/__tests__/status-page-and-public.test.js:382",
+      "message": "Timing assertion failed under parallel load (1036ms >= 1000ms)"
+    },
+    {
+      "id": "ERR-09",
+      "severity": "P1",
+      "where": "apps/api/src/services/ai-copilot-tools.service.js:220",
+      "message": "ESLint no-constant-binary-expression on Number(r.successRate) ?? 100"
+    },
+    {
+      "id": "ERR-10",
+      "severity": "P2",
+      "where": "packages/db/src/mock-db.js:231",
+      "message": "ESLint no-dupe-keys: Duplicate key '_auditLogs'"
+    },
+    {
+      "id": "ERR-11",
+      "severity": "P2",
+      "where": "apps/web/src/pages/Settings/SettingsPage.jsx:67-71",
+      "message": "Silent demo fallback fakes invite success on API error"
+    },
+    {
+      "id": "ERR-12",
+      "severity": "P2",
+      "where": "apps/web/src/hooks/useEventStream.js",
+      "message": "ESLint no-empty catch blocks (16 errors across 7 frontend files)"
+    },
+    {
+      "id": "ERR-13",
+      "severity": "P2",
+      "where": "apps/web/src/constants/routes.js:29",
+      "message": "ROUTES.SLA_REPORTS not mounted in router.jsx"
+    },
+    {
+      "id": "ERR-14",
+      "severity": "P2",
+      "where": "Repository-wide",
+      "message": "Prettier format:check fails on 224 files"
+    }
+  ],
+  "notVerified": [
+    "Live API smoke tests (/health, /ready, auth, orgs, services, checks, incidents, alerts) blocked by ERR-01",
+    "Live frontend-to-backend integration blocked by ERR-01",
+    "Playwright E2E suite blocked by missing Chromium executable",
+    "PostgreSQL RLS & partition SQL execution on live Postgres instance"
+  ]
+}

@@ -84,7 +84,7 @@ export function NotificationCenter() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label="Open notifications"
-        className="relative p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+        className="relative p-1.5 rounded-lg text-stone-500 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
       >
         <Bell className="w-4 h-4" />
         {unreadCount > 0 && (
@@ -98,15 +98,15 @@ export function NotificationCenter() {
         <div
           role="dialog"
           aria-label="Notification center"
-          className="fixed left-64 bottom-16 z-50 w-80 sm:w-96 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden"
+          className="fixed left-64 bottom-16 z-50 w-80 sm:w-96 rounded-2xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 shadow-2xl overflow-hidden"
         >
-          <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800">
-            <h2 className="text-xs font-bold text-slate-900 dark:text-slate-100">Notifications</h2>
+          <div className="flex items-center justify-between px-4 py-3 border-b border-stone-200 dark:border-stone-800">
+            <h2 className="text-xs font-bold text-stone-900 dark:text-stone-100">Notifications</h2>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={handleMarkAllRead}
-                className="inline-flex items-center gap-1 text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline"
+                className="inline-flex items-center gap-1 text-[11px] text-orange-600 dark:text-orange-400 hover:underline"
               >
                 <CheckCheck className="w-3.5 h-3.5" />
                 Mark all read
@@ -115,14 +115,14 @@ export function NotificationCenter() {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close notifications"
-                className="p-1 text-slate-400 hover:text-slate-700"
+                className="p-1 text-stone-400 hover:text-stone-700"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
 
-          <div className="flex border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold">
+          <div className="flex border-b border-stone-200 dark:border-stone-800 text-[11px] font-semibold">
             {['all', 'unread', 'mute'].map((t) => (
               <button
                 key={t}
@@ -130,8 +130,8 @@ export function NotificationCenter() {
                 onClick={() => setTab(t)}
                 className={`flex-1 py-2 capitalize ${
                   tab === t
-                    ? 'text-indigo-600 dark:text-indigo-400 border-b-2 border-indigo-600'
-                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                    ? 'text-orange-600 dark:text-orange-400 border-b-2 border-orange-600'
+                    : 'text-stone-500 hover:text-stone-800 dark:hover:text-stone-200'
                 }`}
               >
                 {t === 'mute' ? 'Mute Rules' : t}
@@ -145,7 +145,7 @@ export function NotificationCenter() {
                 <select
                   value={muteType}
                   onChange={(e) => setMuteType(e.target.value)}
-                  className="flex-1 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                  className="flex-1 px-2 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800"
                 >
                   <option value="INCIDENT">Incidents</option>
                   <option value="SLO">SLO Alerts</option>
@@ -155,7 +155,7 @@ export function NotificationCenter() {
                 <select
                   value={muteMinutes}
                   onChange={(e) => setMuteMinutes(Number(e.target.value))}
-                  className="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                  className="px-2 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800"
                 >
                   <option value={60}>1h</option>
                   <option value={480}>8h</option>
@@ -163,27 +163,36 @@ export function NotificationCenter() {
                 </select>
                 <button
                   type="submit"
-                  className="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold"
+                  className="px-2.5 py-1.5 rounded-lg bg-orange-600 text-white font-semibold"
                 >
                   Mute
                 </button>
               </form>
 
               {muteRules.length === 0 && (
-                <p className="text-center text-slate-400 py-4">No active mute rules.</p>
+                <p className="text-center text-stone-400 py-4">No active mute rules.</p>
               )}
               {muteRules.map((r) => (
                 <div
                   key={r.id}
-                  className="flex items-center justify-between px-2.5 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/60"
+                  className="flex items-center justify-between px-2.5 py-2 rounded-lg bg-stone-50 dark:bg-stone-800/60"
                 >
                   <span className="flex items-center gap-1.5">
-                    <BellOff className="w-3.5 h-3.5 text-slate-400" />
-                    <span>{r.type || 'All'}</span>
+                    <BellOff className="w-3.5 h-3.5 text-stone-400" />
+                    <span>
+                      {{
+                        INCIDENT: 'Incidents',
+                        SLO: 'Reliability Alerts',
+                        DEPLOYMENT: 'Deployments',
+                        SYSTEM: 'System',
+                      }[r.type] || 'All'}
+                    </span>
                     {r.mutedUntil && (
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-[10px] text-stone-400">
                         until{' '}
-                        {new Date(r.mutedUntil).toLocaleTimeString([], {
+                        {new Date(r.mutedUntil).toLocaleString([], {
+                          month: 'short',
+                          day: 'numeric',
                           hour: '2-digit',
                           minute: '2-digit',
                         })}
@@ -201,17 +210,17 @@ export function NotificationCenter() {
               ))}
             </div>
           ) : (
-            <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60">
+            <div className="max-h-72 overflow-y-auto divide-y divide-stone-100 dark:divide-stone-800/60">
               {displayed.length === 0 ? (
-                <p className="text-xs text-slate-400 text-center py-8">You're all caught up!</p>
+                <p className="text-xs text-stone-400 text-center py-8">You're all caught up!</p>
               ) : (
                 displayed.map((n) => (
                   <button
                     key={n.id}
                     type="button"
                     onClick={() => handleMarkRead(n)}
-                    className={`w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 flex items-start gap-2.5 ${
-                      !n.isRead ? 'bg-indigo-50/40 dark:bg-indigo-950/20' : ''
+                    className={`w-full text-left px-4 py-3 hover:bg-stone-50 dark:hover:bg-stone-800/40 flex items-start gap-2.5 ${
+                      !n.isRead ? 'bg-orange-50/40 dark:bg-orange-950/20' : ''
                     }`}
                   >
                     <span
@@ -220,16 +229,16 @@ export function NotificationCenter() {
                           ? 'bg-red-500'
                           : n.severity === 'WARNING'
                             ? 'bg-amber-500'
-                            : 'bg-indigo-500'
+                            : 'bg-orange-500'
                       }`}
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">
+                      <p className="text-xs font-semibold text-stone-800 dark:text-stone-100 truncate">
                         {n.title}
                       </p>
-                      <p className="text-[11px] text-slate-500 line-clamp-2">{n.message}</p>
+                      <p className="text-[11px] text-stone-500 line-clamp-2">{n.message}</p>
                     </div>
-                    {!n.isRead && <Check className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
+                    {!n.isRead && <Check className="w-3.5 h-3.5 text-stone-400 shrink-0" />}
                   </button>
                 ))
               )}

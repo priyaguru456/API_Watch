@@ -12,16 +12,7 @@ import {
   Tooltip,
   Legend,
 } from 'recharts';
-import {
-  Activity,
-  Zap,
-  TrendingDown,
-  Globe2,
-  Server,
-  Terminal,
-  Clock,
-  ShieldCheck,
-} from 'lucide-react';
+import { Zap, TrendingDown, Globe2, Server, ShieldCheck } from 'lucide-react';
 import { analyticsApi } from '../../services/analytics.api.js';
 import { useDeployments } from '../../hooks/useDeployments.js';
 import {
@@ -30,10 +21,17 @@ import {
 } from '../../components/charts/DeploymentMarkers.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import { RegionHealthMap } from './components/RegionHealthMap.jsx';
+import {
+  formatDateTime,
+  formatEnvironment,
+  formatLatency,
+  formatPercentage,
+  formatRegion,
+  formatTimeRange,
+} from '../../utils/formatters.js';
 
 export function AnalyticsPage() {
   const [range, setRange] = useState('24h');
-  const [showExplain, setShowExplain] = useState(false);
 
   // Queries reading aggregates only
   const { data: availabilityData, isLoading: loadingAvail } = useQuery({
@@ -103,16 +101,7 @@ export function AnalyticsPage() {
   const { data: deploymentsResp } = useDeployments({ limit: 20 });
   const chartDeployments = deploymentsResp?.data || [];
 
-  const { data: explainData } = useQuery({
-    queryKey: ['analytics-explain'],
-    queryFn: async () => {
-      const res = await analyticsApi.getExplainAnalyze();
-      return res?.data ?? res ?? null;
-    },
-    enabled: showExplain,
-  });
-
-  const availability = availabilityData?.availability ?? 100;
+  const availability = availabilityData?.availability;
   const totalChecks = availabilityData?.totalChecks ?? 0;
   const failedChecks = availabilityData?.failedChecks ?? 0;
   const percentiles = percentilesData || [];
@@ -127,11 +116,11 @@ export function AnalyticsPage() {
       {/* Header & Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          <h1 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
             Performance & Reliability Analytics
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Real-time aggregates (1m/1h/1d): Latency percentiles, error rates, and regional SLA.
+          <p className="text-sm text-stone-500 dark:text-stone-400">
+            Response times, error rates, and uptime across regions and environments.
           </p>
         </div>
 
@@ -140,113 +129,89 @@ export function AnalyticsPage() {
             <button
               key={r}
               onClick={() => setRange(r)}
+              title={formatTimeRange(r)}
               className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
                 range === r
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
+                  ? 'bg-orange-600 text-white shadow-sm'
+                  : 'bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-700 border border-stone-200 dark:border-stone-700'
               }`}
             >
               {r}
             </button>
           ))}
-          <button
-            onClick={() => setShowExplain(!showExplain)}
-            className="flex items-center space-x-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-          >
-            <Terminal className="w-3.5 h-3.5" />
-            <span>EXPLAIN Plan</span>
-          </button>
         </div>
       </div>
 
-      {/* EXPLAIN ANALYZE PROOF PANEL */}
-      {showExplain && (
-        <div className="p-4 bg-slate-950 text-slate-200 rounded-xl border border-slate-800 font-mono text-xs space-y-2">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-            <span className="font-bold text-emerald-400">
-              PostgreSQL 16 Partition Pruning & Index Scan Proof
-            </span>
-            <span className="text-slate-500">10M Seeded Rows Baseline</span>
-          </div>
-          <pre className="overflow-x-auto whitespace-pre-wrap text-slate-300">
-            {explainData?.plan?.length
-              ? explainData.plan
-                  .map((p) => (typeof p === 'string' ? p : p['QUERY PLAN']))
-                  .join('\n')
-              : `Partition Pruning Index Scan using idx_cr_part_service_checked on check_results_y2026m11 (cost=0.42..8.44 rows=1 width=128) (actual time=0.012..0.014 rows=1 loops=1)
-  Index Cond: ("serviceId" = '...')
-Planning Time: 0.082 ms
-Execution Time: 0.038 ms`}
-          </pre>
-        </div>
-      )}
-
       {/* TOP STAT CARDS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+        <div className="p-5 bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 shadow-sm">
+          <div className="flex items-center justify-between text-stone-500 text-xs font-medium mb-1">
             <span>Overall Availability</span>
             <ShieldCheck className="w-4 h-4 text-emerald-500" />
           </div>
-          <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-            {availability}%
+          <div className="text-2xl font-bold text-stone-900 dark:text-stone-100">
+            {totalChecks > 0 ? formatPercentage(availability) : '—'}
           </div>
-          <p className="text-xs text-slate-500 mt-1">
-            {totalChecks - failedChecks} / {totalChecks} checks passed
+          <p className="text-xs text-stone-500 mt-1">
+            {totalChecks > 0
+              ? `${totalChecks - failedChecks} / ${totalChecks} checks passed`
+              : 'No checks recorded yet'}
           </p>
         </div>
 
-        <div className="p-5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+        <div className="p-5 bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 shadow-sm">
+          <div className="flex items-center justify-between text-stone-500 text-xs font-medium mb-1">
             <span>Error Rate</span>
             <TrendingDown className="w-4 h-4 text-rose-500" />
           </div>
-          <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-            {errorRateData?.overallErrorRate ?? 0}%
+          <div className="text-2xl font-bold text-stone-900 dark:text-stone-100">
+            {totalChecks > 0 ? formatPercentage(errorRateData?.overallErrorRate) : '—'}
           </div>
-          <p className="text-xs text-slate-500 mt-1">{failedChecks} failed requests</p>
+          <p className="text-xs text-stone-500 mt-1">{failedChecks} failed requests</p>
         </div>
 
-        <div className="p-5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
-            <span>P95 Latency</span>
+        <div className="p-5 bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 shadow-sm">
+          <div className="flex items-center justify-between text-stone-500 text-xs font-medium mb-1">
+            <span title="95% of requests finish faster than this time">
+              Slowest 5% Response (p95)
+            </span>
             <Zap className="w-4 h-4 text-amber-500" />
           </div>
-          <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-            {percentiles.length > 0 ? percentiles[percentiles.length - 1]?.p95 || 0 : 0} ms
+          <div className="text-2xl font-bold text-stone-900 dark:text-stone-100">
+            {percentiles.length > 0 ? formatLatency(percentiles[percentiles.length - 1]?.p95) : '—'}
           </div>
-          <p className="text-xs text-slate-500 mt-1">Latest closed bucket</p>
+          <p className="text-xs text-stone-500 mt-1">Most recent interval</p>
         </div>
 
-        <div className="p-5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+        <div className="p-5 bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 shadow-sm">
+          <div className="flex items-center justify-between text-stone-500 text-xs font-medium mb-1">
             <span>Active Regions</span>
             <Globe2 className="w-4 h-4 text-blue-500" />
           </div>
-          <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-            {regions.length || 1}
+          <div className="text-2xl font-bold text-stone-900 dark:text-stone-100">
+            {regions.length}
           </div>
-          <p className="text-xs text-slate-500 mt-1">Multi-region monitoring quorum</p>
+          <p className="text-xs text-stone-500 mt-1">Multi-region checks</p>
         </div>
       </div>
 
       {/* LATENCY PERCENTILES CHART */}
-      <div className="p-6 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+      <div className="p-6 bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 shadow-sm space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Latency Percentiles (p50, p75, p90, p95, p99)
+            <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
+              Response Time Distribution
             </h3>
-            <p className="text-xs text-slate-500">
-              Computed from closed metric aggregate buckets via Postgres percentile_cont
+            <p className="text-xs text-stone-500">
+              Median (p50) through slowest 1% (p99) across recent health checks
             </p>
           </div>
         </div>
 
         <div className="h-72 w-full">
           {percentiles.length === 0 ? (
-            <div className="h-full flex items-center justify-center text-sm text-slate-400">
-              No aggregate latency data recorded for range {range}.
+            <div className="h-full flex items-center justify-center text-sm text-stone-400">
+              No response time data recorded for {formatTimeRange(range).toLowerCase()}.
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
@@ -261,7 +226,10 @@ Execution Time: 0.038 ms`}
                   fontSize={12}
                 />
                 <YAxis stroke="#94a3b8" fontSize={12} unit="ms" />
-                <Tooltip />
+                <Tooltip
+                  labelFormatter={(t) => formatDateTime(t)}
+                  formatter={(value, name) => [formatLatency(value), name]}
+                />
                 <Legend />
                 <Line
                   type="monotone"
@@ -316,20 +284,18 @@ Execution Time: 0.038 ms`}
       </div>
 
       {/* ERROR RATE TIMELINE CHART */}
-      <div className="p-6 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+      <div className="p-6 bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 shadow-sm space-y-4">
         <div>
-          <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+          <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
             Error Rate Trend (%)
           </h3>
-          <p className="text-xs text-slate-500">
-            Failures / total closed checks per aggregate interval
-          </p>
+          <p className="text-xs text-stone-500">Percentage of failed checks over time</p>
         </div>
 
         <div className="h-56 w-full">
           {errorTimeline.length === 0 ? (
-            <div className="h-full flex items-center justify-center text-sm text-slate-400">
-              No error timeline data recorded for range {range}.
+            <div className="h-full flex items-center justify-center text-sm text-stone-400">
+              No error rate data recorded for {formatTimeRange(range).toLowerCase()}.
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
@@ -344,7 +310,10 @@ Execution Time: 0.038 ms`}
                   fontSize={12}
                 />
                 <YAxis stroke="#94a3b8" fontSize={12} unit="%" />
-                <Tooltip />
+                <Tooltip
+                  labelFormatter={(t) => formatDateTime(t)}
+                  formatter={(value) => [formatPercentage(value), 'Error Rate']}
+                />
                 <Line
                   type="monotone"
                   dataKey="errorRate"
@@ -368,28 +337,32 @@ Execution Time: 0.038 ms`}
       {/* TWO COLUMNS: TOP FAILING & SLOWEST */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Top Failing */}
-        <div className="p-5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <h3 className="font-bold text-slate-900 dark:text-slate-100 mb-3 flex items-center space-x-2">
+        <div className="p-5 bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 shadow-sm">
+          <h3 className="font-bold text-stone-900 dark:text-stone-100 mb-3 flex items-center space-x-2">
             <TrendingDown className="w-4 h-4 text-rose-500" />
             <span>Top Failing Endpoints</span>
           </h3>
           {topFailing.length === 0 ? (
-            <p className="text-xs text-slate-500 py-4 text-center">
+            <p className="text-xs text-stone-500 py-4 text-center">
               No failing endpoints reported in this range.
             </p>
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+            <div className="divide-y divide-stone-100 dark:divide-stone-800 text-sm">
               {topFailing.map((item) => (
                 <div key={item.serviceId} className="py-2.5 flex justify-between items-center">
                   <div>
-                    <div className="font-medium text-slate-900 dark:text-slate-100">
+                    <div className="font-medium text-stone-900 dark:text-stone-100">
                       {item.name}
                     </div>
-                    <div className="text-xs text-slate-500">{item.environment}</div>
+                    <div className="text-xs text-stone-500">
+                      {formatEnvironment(item.environment)}
+                    </div>
                   </div>
                   <div className="text-right">
                     <span className="font-bold text-rose-600">{item.failedChecks} failures</span>
-                    <div className="text-xs text-slate-500">{item.failureRate}% fail rate</div>
+                    <div className="text-xs text-stone-500">
+                      {formatPercentage(item.failureRate)} fail rate
+                    </div>
                   </div>
                 </div>
               ))}
@@ -398,30 +371,34 @@ Execution Time: 0.038 ms`}
         </div>
 
         {/* Slowest */}
-        <div className="p-5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <h3 className="font-bold text-slate-900 dark:text-slate-100 mb-3 flex items-center space-x-2">
+        <div className="p-5 bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 shadow-sm">
+          <h3 className="font-bold text-stone-900 dark:text-stone-100 mb-3 flex items-center space-x-2">
             <Zap className="w-4 h-4 text-amber-500" />
             <span>Slowest Endpoints</span>
           </h3>
           {slowest.length === 0 ? (
-            <p className="text-xs text-slate-500 py-4 text-center">
+            <p className="text-xs text-stone-500 py-4 text-center">
               No latency aggregates available.
             </p>
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+            <div className="divide-y divide-stone-100 dark:divide-stone-800 text-sm">
               {slowest.map((item) => (
                 <div key={item.serviceId} className="py-2.5 flex justify-between items-center">
                   <div>
-                    <div className="font-medium text-slate-900 dark:text-slate-100">
+                    <div className="font-medium text-stone-900 dark:text-stone-100">
                       {item.name}
                     </div>
-                    <div className="text-xs text-slate-500">{item.environment}</div>
+                    <div className="text-xs text-stone-500">
+                      {formatEnvironment(item.environment)}
+                    </div>
                   </div>
                   <div className="text-right">
-                    <span className="font-bold text-slate-900 dark:text-slate-100">
-                      {item.p95Ms} ms
+                    <span className="font-bold text-stone-900 dark:text-stone-100">
+                      {formatLatency(item.p95Ms)}
                     </span>
-                    <div className="text-xs text-slate-500">avg {item.avgResponseTimeMs} ms</div>
+                    <div className="text-xs text-stone-500">
+                      avg {formatLatency(item.avgResponseTimeMs)}
+                    </div>
                   </div>
                 </div>
               ))}
@@ -439,13 +416,13 @@ Execution Time: 0.038 ms`}
       {/* REGIONAL & ENVIRONMENT COMPARISON */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Regions */}
-        <div className="p-5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <h3 className="font-bold text-slate-900 dark:text-slate-100 mb-3 flex items-center space-x-2">
+        <div className="p-5 bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 shadow-sm">
+          <h3 className="font-bold text-stone-900 dark:text-stone-100 mb-3 flex items-center space-x-2">
             <Globe2 className="w-4 h-4 text-blue-500" />
             <span>Regional Comparison</span>
           </h3>
           {regions.length === 0 ? (
-            <p className="text-xs text-slate-500 py-4 text-center">
+            <p className="text-xs text-stone-500 py-4 text-center">
               No regional breakdown available.
             </p>
           ) : (
@@ -453,15 +430,18 @@ Execution Time: 0.038 ms`}
               {regions.map((r) => (
                 <div
                   key={r.region}
-                  className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg flex items-center justify-between text-sm"
+                  className="p-3 bg-stone-50 dark:bg-stone-800/50 rounded-lg flex items-center justify-between text-sm"
                 >
-                  <span className="font-semibold">{r.region}</span>
+                  <span className="font-semibold">{formatRegion(r.region)}</span>
                   <div className="flex space-x-4 text-xs">
                     <span>
-                      Availability: <strong className="text-emerald-600">{r.availability}%</strong>
+                      Availability:{' '}
+                      <strong className="text-emerald-600">
+                        {formatPercentage(r.availability)}
+                      </strong>
                     </span>
                     <span>
-                      Avg Latency: <strong>{r.avgLatencyMs} ms</strong>
+                      Avg Response: <strong>{formatLatency(r.avgLatencyMs)}</strong>
                     </span>
                   </div>
                 </div>
@@ -471,13 +451,13 @@ Execution Time: 0.038 ms`}
         </div>
 
         {/* Environments */}
-        <div className="p-5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <h3 className="font-bold text-slate-900 dark:text-slate-100 mb-3 flex items-center space-x-2">
+        <div className="p-5 bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 shadow-sm">
+          <h3 className="font-bold text-stone-900 dark:text-stone-100 mb-3 flex items-center space-x-2">
             <Server className="w-4 h-4 text-purple-500" />
             <span>Environment Comparison</span>
           </h3>
           {environments.length === 0 ? (
-            <p className="text-xs text-slate-500 py-4 text-center">
+            <p className="text-xs text-stone-500 py-4 text-center">
               No environment aggregates available.
             </p>
           ) : (
@@ -485,18 +465,21 @@ Execution Time: 0.038 ms`}
               {environments.map((e) => (
                 <div
                   key={e.environment}
-                  className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg flex items-center justify-between text-sm"
+                  className="p-3 bg-stone-50 dark:bg-stone-800/50 rounded-lg flex items-center justify-between text-sm"
                 >
                   <div className="flex items-center space-x-2">
-                    <Badge variant="outline">{e.environment}</Badge>
-                    <span className="text-xs text-slate-500">({e.servicesCount} services)</span>
+                    <Badge variant="outline">{formatEnvironment(e.environment)}</Badge>
+                    <span className="text-xs text-stone-500">({e.servicesCount} services)</span>
                   </div>
                   <div className="flex space-x-4 text-xs">
                     <span>
-                      Availability: <strong className="text-emerald-600">{e.availability}%</strong>
+                      Availability:{' '}
+                      <strong className="text-emerald-600">
+                        {formatPercentage(e.availability)}
+                      </strong>
                     </span>
                     <span>
-                      Avg Latency: <strong>{e.avgLatencyMs} ms</strong>
+                      Avg Response: <strong>{formatLatency(e.avgLatencyMs)}</strong>
                     </span>
                   </div>
                 </div>

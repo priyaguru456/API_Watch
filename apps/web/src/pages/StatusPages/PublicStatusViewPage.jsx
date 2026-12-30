@@ -19,12 +19,20 @@ import { Badge } from '../../components/ui/Badge.jsx';
 import { Input } from '../../components/ui/Input.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
+import {
+  formatAnnouncementType,
+  formatComponentStatus,
+  formatDateTime,
+  formatShortDate,
+  formatStatus,
+} from '../../utils/formatters.js';
 
 export function PublicStatusViewPage() {
   const { slug } = useParams();
   const toast = useToast();
 
   const [data, setData] = useState(null);
+  const [fetchedAt, setFetchedAt] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -56,6 +64,7 @@ export function PublicStatusViewPage() {
       } else {
         setIsProtected(false);
         setData(res);
+        setFetchedAt(res.updatedAt || res.lastUpdatedAt || new Date().toISOString());
         fetch(`/api/v1/public/status/${encodeURIComponent(slug)}/postmortems`, {
           headers: pwd ? { 'X-Status-Page-Password': pwd } : {},
         })
@@ -66,11 +75,15 @@ export function PublicStatusViewPage() {
           .catch(() => {});
       }
     } catch (err) {
-      if (err.message?.includes('Password') || err.message?.includes('401')) {
+      if (err.status === 401 || err.message?.includes('Password') || err.message?.includes('401')) {
         setIsProtected(true);
         setPasswordError('Password required to view this private status page.');
+      } else if (err.status === 404) {
+        setError("This status page doesn't exist or may have been moved.");
       } else {
-        setError(err.message || 'Status page not found');
+        setError(
+          "We're having trouble loading this status page right now. Please try again shortly."
+        );
       }
     } finally {
       setIsLoading(false);
@@ -99,7 +112,11 @@ export function PublicStatusViewPage() {
       setSubSuccessMsg(res.message || 'Subscribed successfully!');
       setDestination('');
     } catch (err) {
-      toast.error(err.message || 'Subscription failed', { requestId: err?.requestId });
+      toast.error(
+        err.status === 400
+          ? 'Please enter a valid email address or webhook URL.'
+          : "Couldn't subscribe you right now. Please try again in a moment."
+      );
     } finally {
       setIsSubscribing(false);
     }
@@ -107,8 +124,8 @@ export function PublicStatusViewPage() {
 
   if (isLoading && !data) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center text-slate-500">
-        <Activity className="w-6 h-6 animate-spin mr-2 text-indigo-600" />
+      <div className="min-h-screen bg-stone-50 dark:bg-stone-950 flex items-center justify-center text-stone-500">
+        <Activity className="w-6 h-6 animate-spin mr-2 text-orange-600" />
         Loading status page...
       </div>
     );
@@ -116,17 +133,17 @@ export function PublicStatusViewPage() {
 
   if (isProtected && !data?.systemStatus) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4">
-        <div className="max-w-md w-full p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl space-y-6 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto">
+      <div className="min-h-screen bg-stone-50 dark:bg-stone-950 flex items-center justify-center p-4">
+        <div className="max-w-md w-full p-8 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xl space-y-6 text-center">
+          <div className="w-12 h-12 rounded-2xl bg-orange-50 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400 flex items-center justify-center mx-auto">
             <Lock className="w-6 h-6" />
           </div>
 
           <div>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+            <h2 className="text-xl font-bold text-stone-900 dark:text-stone-100">
               {data?.title || 'Private Status Page'}
             </h2>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-stone-500 mt-1">
               This status page is restricted. Please enter the access password to view uptime and
               incidents.
             </p>
@@ -157,13 +174,13 @@ export function PublicStatusViewPage() {
 
   if (error || !data) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4 text-center">
+      <div className="min-h-screen bg-stone-50 dark:bg-stone-950 flex items-center justify-center p-4 text-center">
         <div className="space-y-3">
           <XCircle className="w-12 h-12 text-red-500 mx-auto" />
-          <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+          <h2 className="text-xl font-bold text-stone-900 dark:text-stone-100">
             Status Page Not Found
           </h2>
-          <p className="text-xs text-slate-500 max-w-sm">
+          <p className="text-xs text-stone-500 max-w-sm">
             {error || 'The requested status page does not exist.'}
           </p>
         </div>
@@ -180,17 +197,17 @@ export function PublicStatusViewPage() {
     resolvedAnnouncements,
   } = data;
   const branding = statusPage?.branding || {};
-  const primaryColor = branding.primaryColor || '#4f46e5';
+  const primaryColor = branding.primaryColor || '#c2410c';
 
   const isOperational = systemStatus === 'OPERATIONAL';
   const isMajorOutage = systemStatus === 'MAJOR_OUTAGE';
   const isPartialOutage = systemStatus === 'PARTIAL_OUTAGE';
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-3xl mx-auto space-y-8">
         {/* Brand Header */}
-        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
+        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-stone-200 dark:border-stone-800">
           <div>
             <div className="flex items-center space-x-3">
               {branding.logoUrl ? (
@@ -203,12 +220,12 @@ export function PublicStatusViewPage() {
                   <Activity className="w-5 h-5" />
                 </div>
               )}
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+              <h1 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
                 {statusPage.title}
               </h1>
             </div>
             {statusPage.description && (
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">
+              <p className="text-xs text-stone-500 dark:text-stone-400 mt-2">
                 {statusPage.description}
               </p>
             )}
@@ -254,59 +271,92 @@ export function PublicStatusViewPage() {
             </div>
           </div>
 
-          <span className="text-[10px] font-mono opacity-70">
-            Updated {new Date().toLocaleTimeString()}
+          <span className="text-[11px] opacity-75">
+            Updated {formatDateTime(fetchedAt || data?.updatedAt)}
           </span>
         </div>
 
         {/* Active Incidents / Maintenance Announcements */}
         {activeAnnouncements && activeAnnouncements.length > 0 && (
           <div className="space-y-4">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500">
+            <h3 className="text-sm font-bold uppercase tracking-wider text-stone-500">
               Active Disruptions & Announcements
             </h3>
             <div className="space-y-3">
-              {activeAnnouncements.map((ann) => (
-                <div
-                  key={ann.id}
-                  className="p-5 rounded-2xl border border-red-200 dark:border-red-900/60 bg-red-50/40 dark:bg-red-950/10 space-y-3"
-                >
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <div className="flex items-center space-x-2">
-                        <Badge variant="destructive">{ann.type}</Badge>
-                        <h4 className="font-bold text-sm text-red-950 dark:text-red-200">
-                          {ann.title}
-                        </h4>
+              {activeAnnouncements.map((ann) => {
+                const isMaintenance = ann.type === 'MAINTENANCE';
+                return (
+                  <div
+                    key={ann.id}
+                    className={`p-5 rounded-2xl border space-y-3 ${
+                      isMaintenance
+                        ? 'border-blue-200 dark:border-blue-900/60 bg-blue-50/40 dark:bg-blue-950/10'
+                        : 'border-red-200 dark:border-red-900/60 bg-red-50/40 dark:bg-red-950/10'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <div className="flex items-center space-x-2">
+                          <Badge variant={isMaintenance ? 'default' : 'destructive'}>
+                            {formatAnnouncementType(ann.type)}
+                          </Badge>
+                          <h4
+                            className={`font-bold text-sm ${
+                              isMaintenance
+                                ? 'text-blue-950 dark:text-blue-200'
+                                : 'text-red-950 dark:text-red-200'
+                            }`}
+                          >
+                            {ann.title}
+                          </h4>
+                        </div>
+                        <span
+                          className={`text-[11px] mt-1 block ${
+                            isMaintenance
+                              ? 'text-blue-700/80 dark:text-blue-300'
+                              : 'text-red-700/80 dark:text-red-300'
+                          }`}
+                        >
+                          Status: <strong>{formatStatus(ann.status)}</strong> • Started{' '}
+                          {formatDateTime(ann.createdAt)}
+                        </span>
                       </div>
-                      <span className="text-[11px] text-red-700/80 dark:text-red-300 mt-1 block">
-                        Status: <strong className="uppercase">{ann.status}</strong> • Started{' '}
-                        {new Date(ann.createdAt).toLocaleString()}
-                      </span>
+                    </div>
+
+                    {/* Updates list */}
+                    <div
+                      className={`pl-4 border-l-2 space-y-2 ${
+                        isMaintenance
+                          ? 'border-blue-300 dark:border-blue-800'
+                          : 'border-red-300 dark:border-red-800'
+                      }`}
+                    >
+                      {(ann.updates || []).map((u) => (
+                        <div key={u.id} className="text-xs space-y-0.5">
+                          <div
+                            className={`flex items-center space-x-2 text-[10px] font-bold ${
+                              isMaintenance
+                                ? 'text-blue-800 dark:text-blue-300'
+                                : 'text-red-800 dark:text-red-300'
+                            }`}
+                          >
+                            <span>{formatStatus(u.status)}</span>
+                            <span>• {formatDateTime(u.createdAt)}</span>
+                          </div>
+                          <p className="text-stone-700 dark:text-stone-300 text-xs">{u.message}</p>
+                        </div>
+                      ))}
                     </div>
                   </div>
-
-                  {/* Updates list */}
-                  <div className="pl-4 border-l-2 border-red-300 dark:border-red-800 space-y-2">
-                    {(ann.updates || []).map((u) => (
-                      <div key={u.id} className="text-xs space-y-0.5">
-                        <div className="flex items-center space-x-2 text-[10px] font-bold text-red-800 dark:text-red-300">
-                          <span className="uppercase">{u.status}</span>
-                          <span>• {new Date(u.createdAt).toLocaleTimeString()}</span>
-                        </div>
-                        <p className="text-slate-700 dark:text-slate-300 text-xs">{u.message}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
 
         {/* Component Groups & 90-Day Uptime Bars */}
         <div className="space-y-6">
-          <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-stone-500">
             Services & 90-Day Uptime
           </h3>
 
@@ -315,10 +365,10 @@ export function PublicStatusViewPage() {
             {(componentGroups || []).map((group) => (
               <div
                 key={group.id}
-                className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4"
+                className="p-5 rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 space-y-4"
               >
-                <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-                  <h4 className="font-bold text-xs uppercase tracking-wider text-slate-500">
+                <div className="flex items-center justify-between pb-2 border-b border-stone-100 dark:border-stone-800">
+                  <h4 className="font-bold text-xs uppercase tracking-wider text-stone-500">
                     {group.name}
                   </h4>
                 </div>
@@ -338,7 +388,7 @@ export function PublicStatusViewPage() {
 
             {/* Ungrouped Components */}
             {ungroupedComponents && ungroupedComponents.length > 0 && (
-              <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
+              <div className="p-5 rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 space-y-4">
                 <div className="space-y-5">
                   {ungroupedComponents.map((comp) => (
                     <ComponentUptimeRow
@@ -356,27 +406,27 @@ export function PublicStatusViewPage() {
 
         {/* Past Incidents */}
         {resolvedAnnouncements && resolvedAnnouncements.length > 0 && (
-          <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500">
+          <div className="space-y-4 pt-4 border-t border-stone-200 dark:border-stone-800">
+            <h3 className="text-sm font-bold uppercase tracking-wider text-stone-500">
               Past Incidents
             </h3>
             <div className="space-y-3">
               {resolvedAnnouncements.map((ann) => (
                 <div
                   key={ann.id}
-                  className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2 text-xs"
+                  className="p-4 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 space-y-2 text-xs"
                 >
-                  <div className="flex justify-between font-bold text-slate-800 dark:text-slate-200">
+                  <div className="flex justify-between font-bold text-stone-800 dark:text-stone-200">
                     <span>{ann.title}</span>
                     <Badge variant="outline" className="text-[10px]">
-                      {ann.status}
+                      {formatStatus(ann.status)}
                     </Badge>
                   </div>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-stone-400">
                     Resolved {new Date(ann.updatedAt).toLocaleDateString()}
                   </p>
                   {ann.updates?.[0] && (
-                    <p className="text-slate-600 dark:text-slate-400 text-xs">
+                    <p className="text-stone-600 dark:text-stone-400 text-xs">
                       {ann.updates[0].message}
                     </p>
                   )}
@@ -386,28 +436,28 @@ export function PublicStatusViewPage() {
           </div>
         )}
 
-        {/* Public Postmortems */}
+        {/* Public Incident Reports */}
         {publicPostmortems.length > 0 && (
           <div className="space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">
-              Incident Postmortems
+            <h2 className="text-sm font-bold uppercase tracking-wider text-stone-500">
+              Incident Reports
             </h2>
             {publicPostmortems.map((pm) => (
               <div
                 key={pm.id}
-                className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2"
+                className="p-5 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">{pm.title}</h3>
+                  <h3 className="text-base font-bold text-stone-900 dark:text-white">{pm.title}</h3>
                   {pm.publishedAt && (
-                    <span className="text-xs text-slate-400">
+                    <span className="text-xs text-stone-400">
                       {new Date(pm.publishedAt).toLocaleDateString()}
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-300">{pm.summary}</p>
+                <p className="text-xs text-stone-600 dark:text-stone-300">{pm.summary}</p>
                 {pm.impact && (
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-stone-500">
                     <strong>Impact:</strong> {pm.impact}
                   </p>
                 )}
@@ -417,7 +467,7 @@ export function PublicStatusViewPage() {
         )}
 
         {/* Footer */}
-        <footer className="text-center pt-8 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-400 space-y-1">
+        <footer className="text-center pt-8 border-t border-stone-200 dark:border-stone-800 text-xs text-stone-400 space-y-1">
           <p>{branding.footerText || `Powered by APIWatch Reliability Platform`}</p>
         </footer>
       </div>
@@ -438,12 +488,12 @@ export function PublicStatusViewPage() {
             </div>
           ) : (
             <form onSubmit={handleSubscribe} className="space-y-4">
-              <div className="flex space-x-2 border-b border-slate-200 dark:border-slate-700 pb-2">
+              <div className="flex space-x-2 border-b border-stone-200 dark:border-stone-700 pb-2">
                 <button
                   type="button"
                   onClick={() => setSubType('EMAIL')}
                   className={`px-3 py-1 font-semibold rounded-lg ${
-                    subType === 'EMAIL' ? 'bg-indigo-600 text-white' : 'text-slate-500'
+                    subType === 'EMAIL' ? 'bg-orange-600 text-white' : 'text-stone-500'
                   }`}
                 >
                   Email
@@ -452,7 +502,7 @@ export function PublicStatusViewPage() {
                   type="button"
                   onClick={() => setSubType('WEBHOOK')}
                   className={`px-3 py-1 font-semibold rounded-lg ${
-                    subType === 'WEBHOOK' ? 'bg-indigo-600 text-white' : 'text-slate-500'
+                    subType === 'WEBHOOK' ? 'bg-orange-600 text-white' : 'text-stone-500'
                   }`}
                 >
                   Webhook
@@ -460,7 +510,7 @@ export function PublicStatusViewPage() {
               </div>
 
               <Input
-                label={subType === 'EMAIL' ? 'Email Address' : 'Webhook Endpoint URL'}
+                label={subType === 'EMAIL' ? 'Email Address' : 'Webhook URL'}
                 type={subType === 'EMAIL' ? 'email' : 'url'}
                 placeholder={
                   subType === 'EMAIL' ? 'you@company.com' : 'https://api.example.com/status-webhook'
@@ -469,6 +519,11 @@ export function PublicStatusViewPage() {
                 onChange={(e) => setDestination(e.target.value)}
                 required
               />
+              {subType === 'WEBHOOK' && (
+                <p className="text-[11px] text-stone-400 -mt-2">
+                  We'll send status updates to this URL automatically.
+                </p>
+              )}
 
               <Button type="submit" disabled={isSubscribing} className="w-full">
                 {isSubscribing ? 'Subscribing...' : 'Subscribe'}
@@ -495,9 +550,9 @@ function ComponentUptimeRow({ comp, hoveredBar, setHoveredBar }) {
     <div className="space-y-2">
       <div className="flex items-center justify-between text-xs">
         <div>
-          <span className="font-bold text-slate-800 dark:text-slate-200">{comp.name}</span>
+          <span className="font-bold text-stone-800 dark:text-stone-200">{comp.name}</span>
           {comp.description && (
-            <span className="text-[11px] text-slate-400 ml-2">({comp.description})</span>
+            <span className="text-[11px] text-stone-400 ml-2">({comp.description})</span>
           )}
         </div>
         <div className="flex items-center space-x-3">
@@ -508,14 +563,14 @@ function ComponentUptimeRow({ comp, hoveredBar, setHoveredBar }) {
             variant={comp.status === 'OPERATIONAL' ? 'default' : 'destructive'}
             className="text-[10px]"
           >
-            {comp.status.replace('_', ' ')}
+            {formatComponentStatus(comp.status)}
           </Badge>
         </div>
       </div>
 
       {/* 90-Day Bars Strip */}
       <div className="relative">
-        <div className="flex items-center gap-[2px] h-7 w-full overflow-hidden rounded-md bg-slate-100 dark:bg-slate-800/40 p-1">
+        <div className="flex items-center gap-[2px] h-7 w-full overflow-hidden rounded-md bg-stone-100 dark:bg-stone-800/40 p-1">
           {days.map((day, idx) => {
             const isHovered = isCompHovered && hoveredBar?.day?.date === day.date;
             let barColor = 'bg-emerald-500 hover:bg-emerald-400';
@@ -538,12 +593,12 @@ function ComponentUptimeRow({ comp, hoveredBar, setHoveredBar }) {
         </div>
 
         {/* Hover Tooltip Floating Display */}
-        <div className="flex justify-between items-center text-[10px] text-slate-400 mt-1">
+        <div className="flex justify-between items-center text-[10px] text-stone-400 mt-1">
           <span>90 days ago</span>
           {isCompHovered && hoveredBar?.day && (
-            <span className="font-semibold text-indigo-600 dark:text-indigo-400">
-              {hoveredBar.day.date}: {hoveredBar.day.uptimePercentage}% (
-              {hoveredBar.day.status.replace('_', ' ')})
+            <span className="font-semibold text-orange-600 dark:text-orange-400">
+              {formatShortDate(hoveredBar.day.date)}: {hoveredBar.day.uptimePercentage}% (
+              {formatComponentStatus(hoveredBar.day.status)})
             </span>
           )}
           <span>Today</span>

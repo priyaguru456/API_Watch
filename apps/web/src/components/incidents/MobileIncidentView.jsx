@@ -15,7 +15,7 @@ import { ROUTES } from '../../constants/routes.js';
 
 const STEPPER_STAGES = [
   { key: 'DETECTED', label: 'Detected' },
-  { key: 'ACKNOWLEDGED', label: 'Acked' },
+  { key: 'ACKNOWLEDGED', label: 'Acknowledged' },
   { key: 'INVESTIGATING', label: 'Investigating' },
   { key: 'MITIGATING', label: 'Mitigating' },
   { key: 'RESOLVED', label: 'Resolved' },
@@ -109,7 +109,7 @@ export function MobileIncidentView({
   return (
     <section
       data-testid="mobile-incident-view"
-      className="sm:hidden space-y-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm"
+      className="sm:hidden space-y-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-4 shadow-sm"
     >
       {/* Live Status & Runbook Header */}
       <div className="flex items-center justify-between gap-2">
@@ -139,7 +139,7 @@ export function MobileIncidentView({
             matchedRunbook ? `${ROUTES.RUNBOOKS}?runbookId=${matchedRunbook.id}` : ROUTES.RUNBOOKS
           }
           data-testid="mobile-runbook-link"
-          className="min-h-[44px] px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-semibold inline-flex items-center gap-1.5"
+          className="min-h-[44px] px-3 py-2 rounded-xl bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-800 text-xs font-semibold inline-flex items-center gap-1.5"
         >
           <BookOpen className="w-4 h-4 shrink-0" />
           <span className="truncate max-w-[140px]">
@@ -150,8 +150,8 @@ export function MobileIncidentView({
 
       {/* Status Stepper */}
       <div data-testid="incident-status-stepper" className="space-y-2">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-          Status Stepper
+        <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
+          Incident Status
         </p>
         <div className="grid grid-cols-5 gap-1.5">
           {STEPPER_STAGES.map((stage, idx) => {
@@ -165,10 +165,10 @@ export function MobileIncidentView({
                 onClick={() => onUpdateStatus(stage.key)}
                 className={`min-h-[48px] px-1 py-2 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center border transition-colors ${
                   active
-                    ? 'bg-indigo-600 text-white border-indigo-500 shadow-sm'
+                    ? 'bg-orange-600 text-white border-orange-500 shadow-sm'
                     : reached
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
-                      : 'bg-slate-50 text-slate-500 border-slate-200 dark:bg-slate-800/60 dark:text-slate-400 dark:border-slate-700'
+                      : 'bg-stone-50 text-stone-500 border-stone-200 dark:bg-stone-800/60 dark:text-stone-400 dark:border-stone-700'
                 }`}
               >
                 <span className="leading-tight text-center">{stage.label}</span>
@@ -185,7 +185,7 @@ export function MobileIncidentView({
           data-testid="mobile-ack-button"
           disabled={actionLoading || isResolved || isAcknowledged || isOffline}
           onClick={() => onUpdateStatus('ACKNOWLEDGED')}
-          className="min-h-[48px] px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold text-sm inline-flex items-center justify-center gap-2 shadow-sm"
+          className="min-h-[48px] px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-stone-950 font-bold text-sm inline-flex items-center justify-center gap-2 shadow-sm"
         >
           <UserCheck className="w-5 h-5 shrink-0" />
           <span>{isAcknowledged ? 'Acknowledged' : 'Acknowledge'}</span>
@@ -196,7 +196,7 @@ export function MobileIncidentView({
           data-testid="mobile-assign-me-button"
           disabled={actionLoading || isAssignedToMe || isOffline}
           onClick={() => onAssignToMe(myAssignee)}
-          className="min-h-[48px] px-4 py-3 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-50 text-white font-bold text-sm inline-flex items-center justify-center gap-2 border border-slate-700"
+          className="min-h-[48px] px-4 py-3 rounded-xl bg-stone-900 dark:bg-stone-800 hover:bg-stone-800 dark:hover:bg-stone-700 disabled:opacity-50 text-white font-bold text-sm inline-flex items-center justify-center gap-2 border border-stone-700"
         >
           <UserPlus className="w-5 h-5 shrink-0" />
           <span>{isAssignedToMe ? 'Assigned to me' : 'Assign to me'}</span>
@@ -220,7 +220,7 @@ export function MobileIncidentView({
       <form onSubmit={handleSubmitNote} className="space-y-2 pt-1">
         <label
           htmlFor="mobile-incident-note"
-          className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5"
+          className="text-[11px] font-bold uppercase tracking-wider text-stone-400 flex items-center gap-1.5"
         >
           <MessageSquarePlus className="w-3.5 h-3.5" />
           Quick Note
@@ -234,14 +234,14 @@ export function MobileIncidentView({
             onChange={(e) => setNoteText(e.target.value)}
             disabled={sendingNote || isOffline}
             placeholder="Add timeline note..."
-            className="flex-1 min-h-[48px] px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="flex-1 min-h-[48px] px-3.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-500"
           />
           <button
             type="submit"
             data-testid="mobile-note-submit"
             disabled={sendingNote || !noteText.trim() || isOffline}
             aria-label="Send note"
-            className="min-h-[48px] min-w-[48px] px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-semibold inline-flex items-center justify-center"
+            className="min-h-[48px] min-w-[48px] px-4 rounded-xl bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white font-semibold inline-flex items-center justify-center"
           >
             <Send className="w-5 h-5" />
           </button>

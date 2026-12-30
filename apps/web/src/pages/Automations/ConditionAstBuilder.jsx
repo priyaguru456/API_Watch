@@ -2,18 +2,18 @@ import { Plus, Trash2 } from 'lucide-react';
 
 const OPERATORS = [
   { value: 'eq', label: 'equals' },
-  { value: 'neq', label: 'not equals' },
+  { value: 'neq', label: 'does not equal' },
   { value: 'contains', label: 'contains' },
   { value: 'not_contains', label: 'does not contain' },
   { value: 'starts_with', label: 'starts with' },
   { value: 'ends_with', label: 'ends with' },
-  { value: 'gt', label: '>' },
-  { value: 'gte', label: '>=' },
-  { value: 'lt', label: '<' },
-  { value: 'lte', label: '<=' },
+  { value: 'gt', label: 'is greater than' },
+  { value: 'gte', label: 'is at least' },
+  { value: 'lt', label: 'is less than' },
+  { value: 'lte', label: 'is at most' },
   { value: 'exists', label: 'exists' },
   { value: 'not_exists', label: 'does not exist' },
-  { value: 'regex', label: 'matches regex' },
+  { value: 'regex', label: 'matches pattern' },
 ];
 
 export function ConditionAstBuilder({ value, onChange, suggestedFields = [] }) {
@@ -41,25 +41,25 @@ export function ConditionAstBuilder({ value, onChange, suggestedFields = [] }) {
   };
 
   return (
-    <div className="space-y-3 rounded-lg border border-slate-200 dark:border-slate-700 p-4 bg-slate-50 dark:bg-slate-900/50">
+    <div className="space-y-3 rounded-lg border border-stone-200 dark:border-stone-700 p-4 bg-stone-50 dark:bg-stone-900/50">
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <span className="text-xs font-semibold uppercase tracking-wider text-stone-500">
             Match
           </span>
           <select
             value={groupOp}
             onChange={(e) => onChange({ op: e.target.value, rules })}
-            className="text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1"
+            className="text-xs rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-2 py-1"
           >
-            <option value="and">ALL conditions (AND)</option>
-            <option value="or">ANY condition (OR)</option>
+            <option value="and">ALL of these conditions</option>
+            <option value="or">ANY of these conditions</option>
           </select>
         </div>
         <button
           type="button"
           onClick={addRule}
-          className="inline-flex items-center space-x-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
+          className="inline-flex items-center space-x-1 text-xs font-medium text-orange-600 dark:text-orange-400 hover:underline"
         >
           <Plus className="h-3.5 w-3.5" />
           <span>Add condition</span>
@@ -67,7 +67,7 @@ export function ConditionAstBuilder({ value, onChange, suggestedFields = [] }) {
       </div>
 
       {rules.length === 0 ? (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-stone-500">
           No conditions configured — automation runs for every matching trigger event.
         </p>
       ) : (
@@ -79,13 +79,13 @@ export function ConditionAstBuilder({ value, onChange, suggestedFields = [] }) {
                 list="automation-event-fields"
                 value={rule.field || ''}
                 onChange={(e) => updateRule(idx, { field: e.target.value })}
-                placeholder="e.g. service.name"
-                className="flex-1 min-w-[160px] text-sm rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5"
+                placeholder="e.g. Service name or severity"
+                className="flex-1 min-w-[160px] text-sm rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-2.5 py-1.5"
               />
               <select
                 value={rule.operator || 'eq'}
                 onChange={(e) => updateRule(idx, { operator: e.target.value })}
-                className="text-sm rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5"
+                className="text-sm rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-2.5 py-1.5"
               >
                 {OPERATORS.map((op) => (
                   <option key={op.value} value={op.value}>
@@ -99,13 +99,13 @@ export function ConditionAstBuilder({ value, onChange, suggestedFields = [] }) {
                   value={rule.value ?? ''}
                   onChange={(e) => updateRule(idx, { value: e.target.value })}
                   placeholder="value"
-                  className="flex-1 min-w-[140px] text-sm rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5"
+                  className="flex-1 min-w-[140px] text-sm rounded border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-2.5 py-1.5"
                 />
               )}
               <button
                 type="button"
                 onClick={() => removeRule(idx)}
-                className="p-1.5 text-slate-400 hover:text-rose-500"
+                className="p-1.5 text-stone-400 hover:text-rose-500"
                 title="Remove condition"
               >
                 <Trash2 className="h-4 w-4" />

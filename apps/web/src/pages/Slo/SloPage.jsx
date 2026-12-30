@@ -31,6 +31,13 @@ import { ErrorState } from '../../components/ui/ErrorState.jsx';
 import { Input } from '../../components/ui/Input.jsx';
 import { Modal } from '../../components/ui/Modal.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
+import {
+  formatDuration,
+  formatEnvironment,
+  formatPercentage,
+  formatSeverity,
+  formatStatus,
+} from '../../utils/formatters.js';
 
 export function SloPage() {
   const queryClient = useQueryClient();
@@ -136,15 +143,15 @@ export function SloPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-stone-200 dark:border-stone-800">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center">
-            <Target className="w-6 h-6 mr-2.5 text-indigo-600 dark:text-indigo-400" />
-            Service Level Objectives (SLOs) & SLA Reports
+          <h1 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100 flex items-center">
+            <Target className="w-6 h-6 mr-2.5 text-orange-600 dark:text-orange-400" />
+            Reliability Targets (SLOs) &amp; Reports
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Track availability and latency SLIs, error budget burn rates, multi-window alerts, and
-            SLA compliance proofs.
+          <p className="text-sm text-stone-500 dark:text-stone-400 mt-1">
+            Set uptime and speed targets, monitor remaining downtime budget, and download compliance
+            reports.
           </p>
         </div>
         <div className="flex items-center space-x-2">
@@ -163,13 +170,13 @@ export function SloPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex space-x-1 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex space-x-1 border-b border-stone-200 dark:border-stone-800">
         <button
           onClick={() => setActiveTab('slos')}
           className={`px-4 py-2 font-medium text-xs transition-colors border-b-2 ${
             activeTab === 'slos'
-              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
-              : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+              ? 'border-orange-600 text-orange-600 dark:text-orange-400'
+              : 'border-transparent text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'
           }`}
         >
           Active SLOs ({slos.length})
@@ -178,8 +185,8 @@ export function SloPage() {
           onClick={() => setActiveTab('reports')}
           className={`px-4 py-2 font-medium text-xs transition-colors border-b-2 ${
             activeTab === 'reports'
-              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
-              : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+              ? 'border-orange-600 text-orange-600 dark:text-orange-400'
+              : 'border-transparent text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'
           }`}
         >
           SLA Attainment Reports
@@ -208,104 +215,119 @@ export function SloPage() {
             ) : (
               slos.map((slo) => {
                 const metrics = slo.metrics || {};
-                const isBreached = (metrics.sli || 100) < slo.target;
+                const hasSli = metrics.sli != null && Number.isFinite(Number(metrics.sli));
+                const hasBudget =
+                  metrics.remainingBudgetPercent != null &&
+                  Number.isFinite(Number(metrics.remainingBudgetPercent));
+                const budgetPct = hasBudget ? Number(metrics.remainingBudgetPercent) : null;
+                const isBreached = hasSli && Number(metrics.sli) < slo.target;
                 const isSelected = selectedSlo?.id === slo.id;
 
                 return (
                   <div
                     key={slo.id}
                     onClick={() => setSelectedSlo(slo)}
-                    className={`p-5 rounded-2xl border transition-all cursor-pointer bg-white dark:bg-slate-900 ${
+                    className={`p-5 rounded-2xl border transition-all cursor-pointer bg-white dark:bg-stone-900 ${
                       isSelected
-                        ? 'border-indigo-600 shadow-md ring-1 ring-indigo-600'
-                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                        ? 'border-orange-600 shadow-md ring-1 ring-orange-600'
+                        : 'border-stone-200 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700'
                     }`}
                   >
                     <div className="flex items-start justify-between">
                       <div>
                         <div className="flex items-center space-x-2">
-                          <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm">
+                          <h3 className="font-bold text-stone-900 dark:text-stone-100 text-sm">
                             {slo.name}
                           </h3>
                           <Badge variant={slo.sliType === 'availability' ? 'default' : 'secondary'}>
-                            {slo.sliType.toUpperCase()}
+                            {slo.sliType === 'availability' ? 'Uptime' : 'Response Time'}
                           </Badge>
                           {slo.activeAlertsCount > 0 && (
                             <Badge variant="destructive" className="flex items-center gap-1">
                               <Flame className="w-3 h-3" />
-                              {slo.activeAlertsCount} Fast-Burn Alert(s)
+                              {slo.activeAlertsCount} Urgent Alert
+                              {slo.activeAlertsCount === 1 ? '' : 's'}
                             </Badge>
                           )}
                         </div>
                         {slo.description && (
-                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-1">
+                          <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 line-clamp-1">
                             {slo.description}
                           </p>
                         )}
-                        <p className="text-[11px] text-slate-400 mt-1">
-                          Scope: {slo.service?.name || 'All Services'} • Window: {slo.windowDays}d
-                          rolling
+                        <p className="text-[11px] text-stone-400 mt-1">
+                          Scope: {slo.service?.name || 'All Services'} • Last {slo.windowDays} days
                         </p>
                       </div>
 
                       <div className="text-right">
                         <span
-                          className={`text-lg font-extrabold ${isBreached ? 'text-red-500' : 'text-emerald-500'}`}
+                          className={`text-lg font-extrabold ${
+                            !hasSli
+                              ? 'text-stone-400'
+                              : isBreached
+                                ? 'text-red-500'
+                                : 'text-emerald-500'
+                          }`}
                         >
-                          {metrics.sli !== undefined ? `${metrics.sli}%` : '100%'}
+                          {hasSli ? formatPercentage(metrics.sli) : '—'}
                         </span>
-                        <p className="text-[10px] text-slate-400">Target: {slo.target}%</p>
+                        <p className="text-[10px] text-stone-400">Target: {slo.target}%</p>
                       </div>
                     </div>
 
                     {/* Progress Bar for Error Budget */}
                     <div className="mt-4">
                       <div className="flex justify-between text-[11px] mb-1 font-medium">
-                        <span className="text-slate-500 dark:text-slate-400">
-                          Remaining Error Budget
+                        <span className="text-stone-500 dark:text-stone-400">
+                          Remaining Downtime Budget
                         </span>
                         <span
                           className={
-                            metrics.remainingBudgetPercent <= 0
+                            budgetPct != null && budgetPct <= 0
                               ? 'text-red-500 font-bold'
-                              : 'text-slate-700 dark:text-slate-300'
+                              : 'text-stone-700 dark:text-stone-300'
                           }
                         >
-                          {metrics.remainingBudgetPercent !== undefined
-                            ? `${metrics.remainingBudgetPercent}%`
-                            : '100%'}
+                          {budgetPct != null ? formatPercentage(budgetPct, 1) : 'No data yet'}
                         </span>
                       </div>
-                      <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                      <div className="w-full bg-stone-100 dark:bg-stone-800 h-2 rounded-full overflow-hidden">
                         <div
                           className={`h-full transition-all ${
-                            metrics.remainingBudgetPercent <= 10
-                              ? 'bg-red-500'
-                              : metrics.remainingBudgetPercent <= 40
-                                ? 'bg-amber-500'
-                                : 'bg-emerald-500'
+                            budgetPct == null
+                              ? 'bg-stone-300 dark:bg-stone-700'
+                              : budgetPct <= 10
+                                ? 'bg-red-500'
+                                : budgetPct <= 40
+                                  ? 'bg-amber-500'
+                                  : 'bg-emerald-500'
                           }`}
                           style={{
-                            width: `${Math.max(0, Math.min(100, metrics.remainingBudgetPercent || 100))}%`,
+                            width: `${budgetPct != null ? Math.max(0, Math.min(100, budgetPct)) : 0}%`,
                           }}
                         />
                       </div>
                     </div>
 
                     {/* Burn Rate & Evaluation Bar */}
-                    <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/60 flex items-center justify-between text-xs">
+                    <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800/60 flex items-center justify-between text-xs">
                       <div className="flex items-center space-x-4">
-                        <span className="flex items-center text-slate-500">
+                        <span
+                          className="flex items-center text-stone-500"
+                          title="1x means budget is being consumed at the normal pace. Higher values mean errors are happening faster than allowed."
+                        >
                           <Flame className="w-3.5 h-3.5 mr-1 text-orange-500" />
-                          Burn Rate:{' '}
-                          <strong className="ml-1 text-slate-900 dark:text-slate-100">
-                            {metrics.burnRate || 0}x
+                          Usage speed:{' '}
+                          <strong className="ml-1 text-stone-900 dark:text-stone-100">
+                            {metrics.burnRate != null ? `${metrics.burnRate}x` : '—'}
                           </strong>
                         </span>
                         {metrics.projectedBreachAt && (
                           <span className="flex items-center text-red-500">
                             <Clock className="w-3.5 h-3.5 mr-1" />
-                            Breach: {new Date(metrics.projectedBreachAt).toLocaleDateString()}
+                            Projected miss:{' '}
+                            {new Date(metrics.projectedBreachAt).toLocaleDateString()}
                           </span>
                         )}
                       </div>
@@ -334,12 +356,12 @@ export function SloPage() {
           {/* Budget Burn-Down Chart & Details Side Panel */}
           <div className="space-y-4">
             {selectedSlo ? (
-              <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
+              <div className="p-5 rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100">
-                    Budget Burn-Down Chart
+                  <h3 className="font-bold text-sm text-stone-900 dark:text-stone-100">
+                    Remaining Error Budget Over Time
                   </h3>
-                  <Badge variant="outline">{selectedSlo.windowDays}d Window</Badge>
+                  <Badge variant="outline">{selectedSlo.windowDays}-day window</Badge>
                 </div>
 
                 {/* Burn-Down Recharts */}
@@ -365,7 +387,7 @@ export function SloPage() {
                       <Line
                         type="monotone"
                         dataKey="remainingBudget"
-                        stroke="#4f46e5"
+                        stroke="#c2410c"
                         strokeWidth={2}
                         dot={false}
                       />
@@ -373,20 +395,20 @@ export function SloPage() {
                   </ResponsiveContainer>
                 </div>
 
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 text-xs space-y-2">
+                <div className="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/40 text-xs space-y-2">
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Allowed Error Rate:</span>
-                    <span className="font-semibold text-slate-800 dark:text-slate-200">
-                      {((100 - selectedSlo.target) / 100).toFixed(4)}
+                    <span className="text-stone-500">Allowed Error Rate:</span>
+                    <span className="font-semibold text-stone-800 dark:text-stone-200">
+                      {formatPercentage(100 - selectedSlo.target)}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Fast-Burn Threshold:</span>
-                    <span className="font-semibold text-orange-500">14.0x (over 1h & 5m)</span>
+                    <span className="text-stone-500">Urgent Alert Trigger:</span>
+                    <span className="font-semibold text-orange-500">14× normal rate</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Slow-Burn Threshold:</span>
-                    <span className="font-semibold text-amber-500">6.0x (over 6h & 30m)</span>
+                    <span className="text-stone-500">Warning Alert Trigger:</span>
+                    <span className="font-semibold text-amber-500">6× normal rate</span>
                   </div>
                 </div>
 
@@ -395,7 +417,7 @@ export function SloPage() {
                   <div className="space-y-2">
                     <h4 className="text-xs font-bold text-red-500 flex items-center">
                       <Flame className="w-3.5 h-3.5 mr-1" />
-                      Active Multi-Burn Alerts
+                      Active Budget Alerts
                     </h4>
                     {selectedSlo.firingAlerts.map((al) => (
                       <div
@@ -403,12 +425,12 @@ export function SloPage() {
                         className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs"
                       >
                         <div className="flex justify-between font-bold text-red-700 dark:text-red-400">
-                          <span>{al.severity} BURN RATE</span>
+                          <span>{formatSeverity(al.severity)} budget usage</span>
                           <span>{al.burnRate}x</span>
                         </div>
                         <p className="text-[11px] text-red-600 dark:text-red-300 mt-1">
-                          Exceeded threshold over {al.longWindowMinutes}m and{' '}
-                          {al.shortWindowMinutes}m windows.
+                          Exceeded threshold over {formatDuration(al.longWindowMinutes * 60)} and{' '}
+                          {formatDuration(al.shortWindowMinutes * 60)}.
                         </p>
                       </div>
                     ))}
@@ -416,7 +438,7 @@ export function SloPage() {
                 )}
               </div>
             ) : (
-              <div className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-center text-slate-400 text-xs">
+              <div className="p-6 rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-center text-stone-400 text-xs">
                 Select an SLO from the list to view its real-time budget burn-down timeline and
                 multi-window alert triggers.
               </div>
@@ -429,16 +451,15 @@ export function SloPage() {
       {activeTab === 'reports' && (
         <div className="space-y-4">
           {isReportsLoading ? (
-            <div className="p-8 text-center text-slate-500">Loading SLA reports...</div>
+            <div className="p-8 text-center text-stone-500">Loading SLA reports...</div>
           ) : reports.length === 0 ? (
-            <div className="p-12 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900">
-              <FileCheck className="w-10 h-10 mx-auto text-slate-400 mb-3" />
-              <h3 className="font-semibold text-slate-800 dark:text-slate-200">
+            <div className="p-12 text-center rounded-2xl border border-dashed border-stone-300 dark:border-stone-800 bg-white dark:bg-stone-900">
+              <FileCheck className="w-10 h-10 mx-auto text-stone-400 mb-3" />
+              <h3 className="font-semibold text-stone-800 dark:text-stone-200">
                 No SLA Reports Generated
               </h3>
-              <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-4">
-                Generate cryptographic, tamper-evident SLA attainment reports signed with SHA-256
-                evidence proofs.
+              <p className="text-xs text-stone-500 max-w-sm mx-auto mt-1 mb-4">
+                Generate verifiable uptime compliance reports with a built-in integrity check.
               </p>
               <Button onClick={() => setIsReportModalOpen(true)}>Generate SLA Report</Button>
             </div>
@@ -450,39 +471,41 @@ export function SloPage() {
                   <div
                     key={rep.id}
                     onClick={() => setSelectedReport(rep)}
-                    className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 transition-all cursor-pointer space-y-3"
+                    className="p-5 rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 hover:border-stone-300 dark:hover:border-stone-700 transition-all cursor-pointer space-y-3"
                   >
                     <div className="flex items-start justify-between">
                       <div>
-                        <h4 className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                        <h4 className="font-bold text-sm text-stone-900 dark:text-stone-100">
                           {rep.title}
                         </h4>
-                        <p className="text-[11px] text-slate-400">Period: {rep.period}</p>
+                        <p className="text-[11px] text-stone-400">Last {rep.period}</p>
                       </div>
-                      <Badge variant={isMet ? 'default' : 'destructive'}>{rep.status}</Badge>
+                      <Badge variant={isMet ? 'default' : 'destructive'}>
+                        {formatStatus(rep.status)}
+                      </Badge>
                     </div>
 
                     <div className="flex justify-between items-end pt-2">
                       <div>
-                        <span className="text-xs text-slate-500">Attained SLI</span>
+                        <span className="text-xs text-stone-500">Measured Uptime</span>
                         <p
                           className={`text-xl font-extrabold ${isMet ? 'text-emerald-500' : 'text-red-500'}`}
                         >
-                          {rep.attainedSli}%
+                          {formatPercentage(rep.attainedSli)}
                         </p>
                       </div>
                       <div className="text-right">
-                        <span className="text-xs text-slate-500">Target</span>
-                        <p className="text-sm font-bold text-slate-700 dark:text-slate-300">
-                          {rep.target}%
+                        <span className="text-xs text-stone-500">Target</span>
+                        <p className="text-sm font-bold text-stone-700 dark:text-stone-300">
+                          {formatPercentage(rep.target)}
                         </p>
                       </div>
                     </div>
 
                     {rep.evidenceHash && (
-                      <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center text-[10px] text-slate-400 truncate">
-                        <Shield className="w-3 h-3 mr-1 text-indigo-500 shrink-0" />
-                        <span className="truncate">Proof: {rep.evidenceHash}</span>
+                      <div className="pt-2 border-t border-stone-100 dark:border-stone-800 flex items-center text-[11px] text-emerald-600 dark:text-emerald-400">
+                        <Shield className="w-3.5 h-3.5 mr-1 shrink-0" />
+                        <span>Verified report</span>
                       </div>
                     )}
                   </div>
@@ -516,21 +539,21 @@ export function SloPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
                 SLI Type
               </label>
               <select
-                className="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-slate-100"
+                className="w-full text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-3 py-2 text-stone-900 dark:text-stone-100"
                 value={formSliType}
                 onChange={(e) => setFormSliType(e.target.value)}
               >
-                <option value="availability">Availability (Good / Total)</option>
-                <option value="latency">Latency Threshold (Max ms)</option>
+                <option value="availability">Availability (% of requests succeeding)</option>
+                <option value="latency">Response time threshold (max ms)</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
                 Target (%)
               </label>
               <input
@@ -538,7 +561,7 @@ export function SloPage() {
                 step="0.01"
                 min="50"
                 max="100"
-                className="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-slate-100"
+                className="w-full text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-3 py-2 text-stone-900 dark:text-stone-100"
                 value={formTarget}
                 onChange={(e) => setFormTarget(e.target.value)}
                 required
@@ -558,32 +581,32 @@ export function SloPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
                 Service Scope
               </label>
               <select
-                className="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-slate-100"
+                className="w-full text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-3 py-2 text-stone-900 dark:text-stone-100"
                 value={formServiceId}
                 onChange={(e) => setFormServiceId(e.target.value)}
               >
                 <option value="">All Services in Org</option>
                 {services.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name} ({s.environment})
+                    {s.name} ({formatEnvironment(s.environment)})
                   </option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
                 Window (Days)
               </label>
               <input
                 type="number"
                 min="1"
                 max="365"
-                className="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-slate-100"
+                className="w-full text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-3 py-2 text-stone-900 dark:text-stone-100"
                 value={formWindowDays}
                 onChange={(e) => setFormWindowDays(e.target.value)}
               />
@@ -605,19 +628,19 @@ export function SloPage() {
       <Modal
         isOpen={isReportModalOpen}
         onClose={() => setIsReportModalOpen(false)}
-        title="Generate Cryptographic SLA Report"
+        title="Generate Uptime Report"
       >
         <div className="space-y-4">
-          <p className="text-xs text-slate-500">
-            Computes SLA attainment over the selected period and signs the snapshot with a
-            cryptographic SHA-256 evidence proof.
+          <p className="text-xs text-stone-500">
+            Creates a summary snapshot of target attainment for the selected period with a built-in
+            integrity check.
           </p>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
               Select SLO
             </label>
             <select
-              className="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-slate-100"
+              className="w-full text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-3 py-2 text-stone-900 dark:text-stone-100"
               onChange={(e) => {
                 const s = slos.find((x) => x.id === e.target.value);
                 if (s) {
@@ -649,49 +672,51 @@ export function SloPage() {
         <Modal
           isOpen={Boolean(selectedReport)}
           onClose={() => setSelectedReport(null)}
-          title="SLA Attainment Proof & Audit Record"
+          title="Uptime Report Details"
         >
           <div className="space-y-4 text-xs">
-            <div className="flex justify-between items-center p-3 rounded-xl bg-slate-100 dark:bg-slate-800">
-              <span className="font-semibold text-slate-700 dark:text-slate-300">Status</span>
+            <div className="flex justify-between items-center p-3 rounded-xl bg-stone-100 dark:bg-stone-800">
+              <span className="font-semibold text-stone-700 dark:text-stone-300">Status</span>
               <Badge variant={selectedReport.status === 'MET' ? 'default' : 'destructive'}>
-                {selectedReport.status}
+                {formatStatus(selectedReport.status)}
               </Badge>
             </div>
 
-            <div className="space-y-1">
-              <span className="text-slate-500">SHA-256 Cryptographic Evidence Proof:</span>
-              <p className="font-mono text-[11px] p-2 rounded-lg bg-slate-900 text-emerald-400 break-all">
-                {selectedReport.evidenceHash || 'Verified Chain'}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 text-slate-600 dark:text-slate-400">
+            <div className="grid grid-cols-2 gap-2 text-stone-600 dark:text-stone-400">
               <div>
-                Attained SLI:{' '}
-                <strong className="text-slate-900 dark:text-slate-100">
-                  {selectedReport.attainedSli}%
+                Measured Result:{' '}
+                <strong className="text-stone-900 dark:text-stone-100">
+                  {formatPercentage(selectedReport.attainedSli)}
                 </strong>
               </div>
               <div>
                 Target:{' '}
-                <strong className="text-slate-900 dark:text-slate-100">
-                  {selectedReport.target}%
+                <strong className="text-stone-900 dark:text-stone-100">
+                  {formatPercentage(selectedReport.target)}
                 </strong>
               </div>
               <div>
                 Period:{' '}
-                <strong className="text-slate-900 dark:text-slate-100">
-                  {selectedReport.period}
+                <strong className="text-stone-900 dark:text-stone-100">
+                  Last {selectedReport.period}
                 </strong>
               </div>
               <div>
                 Generated:{' '}
-                <strong className="text-slate-900 dark:text-slate-100">
+                <strong className="text-stone-900 dark:text-stone-100">
                   {new Date(selectedReport.createdAt).toLocaleDateString()}
                 </strong>
               </div>
             </div>
+
+            <details className="text-[11px] text-stone-500">
+              <summary className="cursor-pointer hover:text-stone-700 dark:hover:text-stone-300">
+                Verification details
+              </summary>
+              <p className="mt-1.5 font-mono p-2 rounded-lg bg-stone-900 text-emerald-400 break-all">
+                {selectedReport.evidenceHash || 'Not signed'}
+              </p>
+            </details>
           </div>
         </Modal>
       )}

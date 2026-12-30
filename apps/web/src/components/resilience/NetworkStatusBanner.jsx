@@ -67,7 +67,9 @@ export function NetworkStatusBanner() {
       >
         <span className="inline-flex items-center gap-2">
           <ServerCrash className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>API server is unreachable. Live data and mutations may fail.</span>
+          <span>
+            We can&apos;t reach our servers right now. Live updates and saving changes may not work.
+          </span>
         </span>
         <button
           type="button"

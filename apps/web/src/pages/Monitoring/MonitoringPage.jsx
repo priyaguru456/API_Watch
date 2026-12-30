@@ -24,6 +24,23 @@ import { EmptyState } from '../../components/ui/EmptyState.jsx';
 import { ErrorState } from '../../components/ui/ErrorState.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
 import { ROUTES } from '../../constants/routes.js';
+import {
+  formatDateTime,
+  formatErrorCode,
+  formatRegion,
+  formatStatus,
+  getFriendlyErrorMessage,
+} from '../../utils/formatters.js';
+
+const LIVE_EVENT_LABELS = {
+  'service:status': 'Service status updated',
+  'service:updated': 'Service updated',
+  'incident:created': 'Incident opened',
+  'incident:updated': 'Incident updated',
+  'incident:resolved': 'Incident resolved',
+  'alert:sent': 'Alert sent',
+  'alert:triggered': 'Alert triggered',
+};
 import { useToast } from '../../context/ToastContext.jsx';
 import { useEventStream } from '../../hooks/useEventStream.js';
 import { useMonitoringChecks, useProbeRegions } from '../../hooks/useMonitoring.js';
@@ -33,7 +50,7 @@ import { monitoringApi } from '../../services/monitoring.api.js';
 function formatTimingBar(timing, totalMs) {
   if (!timing || typeof timing !== 'object') {
     return (
-      <span className="text-xs text-slate-400">
+      <span className="text-xs text-stone-400">
         {totalMs !== null && totalMs !== undefined ? `${totalMs} ms total` : '—'}
       </span>
     );
@@ -47,13 +64,13 @@ function formatTimingBar(timing, totalMs) {
       <span className="px-1.5 py-0.5 rounded bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300">
         DNS {dns}ms
       </span>
-      <span className="px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300">
+      <span className="px-1.5 py-0.5 rounded bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300">
         TCP {connect}ms
       </span>
-      <span className="px-1.5 py-0.5 rounded bg-violet-50 dark:bg-violet-950/50 text-violet-700 dark:text-violet-300">
+      <span className="px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300">
         TTFB {ttfb}ms
       </span>
-      <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold">
+      <span className="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 font-semibold">
         Total {total}ms
       </span>
     </div>
@@ -144,18 +161,16 @@ export function MonitoringPage() {
       const ok = res?.testResult?.isSuccess;
       if (ok) {
         toast.success(
-          `Check passed for ${activeService.name} (${res.testResult.statusCode || 200} in ${res.testResult.responseTimeMs ?? 0}ms)`
+          `Check passed for ${activeService.name} (HTTP ${res.testResult.statusCode || 200} in ${res.testResult.responseTimeMs ?? 0} ms)`
         );
       } else {
         toast.warning(
-          `Check failed for ${activeService.name}: ${res?.testResult?.errorMessage || 'Assertion or HTTP failure'}`
+          `Check failed for ${activeService.name}: ${res?.testResult?.errorType ? formatErrorCode(res.testResult.errorType) : 'Validation or HTTP failure'}`
         );
       }
       refetchChecks();
     } catch (err) {
-      toast.error(err?.message || 'Failed to run live check', {
-        requestId: err?.requestId,
-      });
+      toast.error(getFriendlyErrorMessage(err, "Couldn't run live check right now."));
     } finally {
       setIsTriggering(false);
     }
@@ -188,13 +203,13 @@ export function MonitoringPage() {
   if (services.length === 0) {
     return (
       <div className="space-y-6">
-        <div className="pb-2 border-b border-slate-200 dark:border-slate-800">
+        <div className="pb-2 border-b border-stone-200 dark:border-stone-800">
           <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-            <Activity className="w-6 h-6 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+            <Activity className="w-6 h-6 text-orange-600 dark:text-orange-400" aria-hidden="true" />
             Real-Time Monitoring
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Live service check results, timing breakdown, assertion failures, and SSE stream.
+          <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+            Live service check results, timing breakdown, validation checks, and live updates.
           </p>
         </div>
         <EmptyState
@@ -204,7 +219,7 @@ export function MonitoringPage() {
           action={
             <Link
               to={ROUTES.SERVICES}
-              className="inline-flex items-center px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white transition-colors"
+              className="inline-flex items-center px-4 py-2 rounded-lg text-sm font-medium bg-orange-600 hover:bg-orange-700 text-white transition-colors"
             >
               Go to Services
             </Link>
@@ -217,14 +232,14 @@ export function MonitoringPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-stone-200 dark:border-stone-800">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2 text-slate-900 dark:text-slate-100">
-            <Activity className="w-6 h-6 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2 text-stone-900 dark:text-stone-100">
+            <Activity className="w-6 h-6 text-orange-600 dark:text-orange-400" aria-hidden="true" />
             Real-Time Monitoring
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Live service check results, timing breakdown, assertion evaluations, and SSE events.
+          <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+            Live service check results, timing breakdown, validation results, and live activity.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -239,7 +254,7 @@ export function MonitoringPage() {
               className={`w-2 h-2 rounded-full ${isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`}
               aria-hidden="true"
             />
-            {isConnected ? 'SSE Connected' : 'SSE Reconnecting'}
+            {isConnected ? 'Live' : 'Reconnecting...'}
           </span>
           <Button
             type="button"
@@ -268,11 +283,11 @@ export function MonitoringPage() {
       </div>
 
       {/* Filters */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white dark:bg-stone-900 p-4 rounded-xl border border-stone-200 dark:border-stone-800">
         <div>
           <label
             htmlFor="monitoring-service-select"
-            className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
+            className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1"
           >
             Service
           </label>
@@ -280,11 +295,11 @@ export function MonitoringPage() {
             id="monitoring-service-select"
             value={selectedServiceId}
             onChange={(e) => setSelectedServiceId(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3 py-2 text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
           >
             {services.map((svc) => (
               <option key={svc.id} value={svc.id}>
-                {svc.name} ({svc.status})
+                {svc.name} ({formatStatus(svc.status)})
               </option>
             ))}
           </select>
@@ -293,7 +308,7 @@ export function MonitoringPage() {
         <div>
           <label
             htmlFor="monitoring-region-select"
-            className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
+            className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1"
           >
             Probe Region
           </label>
@@ -301,7 +316,7 @@ export function MonitoringPage() {
             id="monitoring-region-select"
             value={selectedRegion}
             onChange={(e) => setSelectedRegion(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3 py-2 text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
           >
             <option value="ALL">All Regions</option>
             {availableRegions.map((code) => (
@@ -315,7 +330,7 @@ export function MonitoringPage() {
         <div>
           <label
             htmlFor="monitoring-status-select"
-            className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
+            className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1"
           >
             Check Outcome
           </label>
@@ -323,7 +338,7 @@ export function MonitoringPage() {
             id="monitoring-status-select"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 px-3 py-2 text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
           >
             <option value="ALL">All Outcomes</option>
             <option value="PASSED">Passed Only</option>
@@ -333,11 +348,11 @@ export function MonitoringPage() {
       </div>
 
       {/* Live SSE Event Feed */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
+      <div className="bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 p-4">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <Clock className="w-4 h-4 text-indigo-500" aria-hidden="true" />
-            Live SSE Stream
+          <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-center gap-2">
+            <Clock className="w-4 h-4 text-orange-500" aria-hidden="true" />
+            Live Activity
           </h2>
           <Button
             type="button"
@@ -357,29 +372,28 @@ export function MonitoringPage() {
           </Button>
         </div>
         {liveEvents.length === 0 ? (
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-stone-500 dark:text-stone-400">
             {streamPaused
-              ? 'Live stream paused.'
-              : 'Listening for live service:status, incident, and alert events...'}
+              ? 'Live updates paused.'
+              : 'Listening for service status changes, incidents, and alerts...'}
           </p>
         ) : (
           <ul className="space-y-1.5 max-h-40 overflow-y-auto text-xs">
             {liveEvents.slice(0, 8).map((evt) => (
               <li
                 key={evt.id}
-                className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/60"
+                className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-stone-50 dark:bg-stone-800/60"
               >
-                <span className="font-mono font-semibold text-indigo-600 dark:text-indigo-400">
-                  {evt.type}
+                <span className="font-semibold text-orange-600 dark:text-orange-400">
+                  {LIVE_EVENT_LABELS[evt.type] || 'Status update'}
                 </span>
-                <span className="text-slate-600 dark:text-slate-300 truncate flex-1">
+                <span className="text-stone-600 dark:text-stone-300 truncate flex-1">
                   {evt.data?.serviceName ||
                     evt.data?.title ||
-                    evt.data?.status ||
-                    JSON.stringify(evt.data)}
+                    (evt.data?.status ? formatStatus(evt.data.status) : 'Update received')}
                 </span>
-                <span className="text-[10px] text-slate-400 shrink-0">
-                  {new Date(evt.timestamp).toLocaleTimeString()}
+                <span className="text-[10px] text-stone-400 shrink-0">
+                  {formatDateTime(evt.timestamp)}
                 </span>
               </li>
             ))}
@@ -388,15 +402,15 @@ export function MonitoringPage() {
       </div>
 
       {/* Checks Table */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+      <div className="bg-white dark:bg-stone-900 rounded-xl border border-stone-200 dark:border-stone-800 overflow-hidden">
+        <div className="px-4 py-3 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
             Recent Check Results ({filteredChecks.length})
           </h2>
           {activeService && (
             <Link
               to={ROUTES.SERVICE_DETAILS.replace(':serviceId', activeService.id)}
-              className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
+              className="text-xs font-medium text-orange-600 dark:text-orange-400 hover:underline"
             >
               View Service Details →
             </Link>
@@ -440,7 +454,7 @@ export function MonitoringPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 uppercase text-[10px]">
+              <thead className="bg-stone-50 dark:bg-stone-800/60 text-stone-500 dark:text-stone-400 uppercase text-[10px]">
                 <tr>
                   <th className="px-4 py-2.5">Status</th>
                   <th className="px-4 py-2.5">HTTP</th>
@@ -450,23 +464,23 @@ export function MonitoringPage() {
                   <th className="px-4 py-2.5">Checked At</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+              <tbody className="divide-y divide-stone-200 dark:divide-stone-800">
                 {filteredChecks.map((check) => {
                   const failedAssertions = Array.isArray(check.assertionResults)
                     ? check.assertionResults.filter((a) => !a.passed)
                     : [];
                   return (
-                    <tr key={check.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    <tr key={check.id} className="hover:bg-stone-50/70 dark:hover:bg-stone-800/40">
                       <td className="px-4 py-3 whitespace-nowrap">
                         {check.isSuccess ? (
                           <Badge variant="success" className="inline-flex items-center gap-1">
                             <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
-                            PASS
+                            Passed
                           </Badge>
                         ) : (
                           <Badge variant="danger" className="inline-flex items-center gap-1">
                             <XCircle className="w-3 h-3" aria-hidden="true" />
-                            FAIL
+                            Failed
                           </Badge>
                         )}
                       </td>
@@ -474,9 +488,9 @@ export function MonitoringPage() {
                         {check.statusCode || '—'}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300">
-                          <Globe className="w-3 h-3 text-slate-400" aria-hidden="true" />
-                          {check.region || 'us-east-1'}
+                        <span className="inline-flex items-center gap-1 text-stone-700 dark:text-stone-300">
+                          <Globe className="w-3 h-3 text-stone-400" aria-hidden="true" />
+                          {check.region ? formatRegion(check.region) : '—'}
                         </span>
                       </td>
                       <td className="px-4 py-3">
@@ -504,7 +518,7 @@ export function MonitoringPage() {
                           <span className="text-emerald-600 dark:text-emerald-400">All passed</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-slate-500 dark:text-slate-400">
+                      <td className="px-4 py-3 whitespace-nowrap text-stone-500 dark:text-stone-400">
                         {new Date(check.checkedAt).toLocaleString()}
                       </td>
                     </tr>

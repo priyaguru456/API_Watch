@@ -18,7 +18,7 @@ export function ConfirmDialog({
   onCancel,
 }) {
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) return undefined;
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && !isPending) {
         onCancel?.();
@@ -32,19 +32,19 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/45 backdrop-blur-xs"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
       aria-describedby="confirm-dialog-desc"
     >
-      <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl w-full max-w-md border border-slate-200 dark:border-slate-800 p-6">
+      <div className="animate-aw-scale-in bg-white dark:bg-[#1b1613] rounded-2xl shadow-2xl w-full max-w-md border border-[#f0e4da] dark:border-[#332922] p-6">
         <div className="flex items-start gap-3">
           <div
-            className={`p-2 rounded-lg shrink-0 ${
+            className={`p-2.5 rounded-xl shrink-0 ${
               variant === 'danger'
-                ? 'bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400'
-                : 'bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400'
+                ? 'bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400'
+                : 'bg-orange-50 dark:bg-orange-500/15 text-orange-600 dark:text-orange-400'
             }`}
           >
             <AlertTriangle className="w-5 h-5" aria-hidden="true" />
@@ -52,13 +52,13 @@ export function ConfirmDialog({
           <div className="flex-1 min-w-0">
             <h3
               id="confirm-dialog-title"
-              className="text-base font-semibold text-slate-900 dark:text-slate-100"
+              className="text-base font-semibold text-stone-900 dark:text-stone-100"
             >
               {title}
             </h3>
             <p
               id="confirm-dialog-desc"
-              className="mt-1.5 text-sm text-slate-600 dark:text-slate-400"
+              className="mt-1.5 text-sm text-stone-600 dark:text-stone-400"
             >
               {description}
             </p>
@@ -66,16 +66,23 @@ export function ConfirmDialog({
         </div>
 
         <div className="mt-6 flex items-center justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={onCancel} disabled={isPending}>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={onCancel}
+            disabled={isPending}
+          >
             {cancelLabel}
           </Button>
           <Button
             type="button"
             variant={variant === 'danger' ? 'danger' : 'primary'}
+            size="sm"
             onClick={onConfirm}
-            disabled={isPending}
+            isLoading={isPending}
           >
-            {isPending ? 'Working...' : confirmLabel}
+            {confirmLabel}
           </Button>
         </div>
       </div>

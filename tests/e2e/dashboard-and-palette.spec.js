@@ -241,7 +241,7 @@ test.describe('Custom Dashboards & Keyboard Navigation', () => {
 
     // Share: Open Share modal, set ORG visibility, create expiring link
     await page.getByRole('button', { name: 'Share' }).click();
-    await page.getByRole('button', { name: 'ORG', exact: true }).click();
+    await page.getByRole('button', { name: /Organization/i }).click();
     await page.getByRole('button', { name: 'Create Link' }).click();
     const shareUrlInput = page.getByLabel('Generated share link');
     await expect(shareUrlInput).toBeVisible();

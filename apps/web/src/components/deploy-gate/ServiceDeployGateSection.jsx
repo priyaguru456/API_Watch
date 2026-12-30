@@ -15,6 +15,13 @@ import { Badge } from '../ui/Badge.jsx';
 import { Button } from '../ui/Button.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { deployGateApi } from '../../services/deploy-gate.api.js';
+import {
+  formatDateTime,
+  formatEnvironment,
+  formatReasonCode,
+  formatRole,
+  formatStatus,
+} from '../../utils/formatters.js';
 
 const REASON_LABELS = {
   LOW_ERROR_BUDGET: 'Low Error Budget',
@@ -217,16 +224,17 @@ export function ServiceDeployGateSection({ service }) {
   return (
     <div className="space-y-4">
       {/* Gate Card */}
-      <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+      <div className="p-5 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <Shield className="w-5 h-5 text-violet-500" />
+            <Shield className="w-5 h-5 text-amber-500" />
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              <h2 className="text-base font-bold text-stone-900 dark:text-stone-100">
                 Deploy Gate
               </h2>
-              <p className="text-xs text-slate-500">
-                Audited CI/CD safety check with SLO error budget, incidents, freezes & signed proof.
+              <p className="text-xs text-stone-500">
+                Automated release safety check based on error budget, open incidents, and freeze
+                windows.
               </p>
             </div>
           </div>
@@ -236,13 +244,13 @@ export function ServiceDeployGateSection({ service }) {
               aria-label="Gate environment"
               value={environment}
               onChange={(e) => setEnvironment(e.target.value)}
-              className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+              className="px-2.5 py-1.5 text-xs rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800"
             >
-              <option value="prod">prod</option>
-              <option value="staging">staging</option>
-              <option value="dev">dev</option>
-              <option value="test">test</option>
-              <option value="preview">preview</option>
+              <option value="prod">Production</option>
+              <option value="staging">Staging</option>
+              <option value="dev">Development</option>
+              <option value="test">Test</option>
+              <option value="preview">Preview</option>
             </select>
             <Button size="sm" variant="secondary" onClick={() => setShowPolicyEditor((v) => !v)}>
               <Sliders className="w-3.5 h-3.5 mr-1" />
@@ -261,20 +269,22 @@ export function ServiceDeployGateSection({ service }) {
 
         {/* Live Verdict */}
         {verdict && (
-          <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
+          <div className="p-4 rounded-lg bg-stone-50 dark:bg-stone-800/50 border border-stone-200 dark:border-stone-700 space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-2">
                 <DecisionBadge decision={verdict.decision} />
-                {verdict.dryRun && <Badge variant="warning">DRY-RUN</Badge>}
-                {verdict.overridden && <Badge variant="info">OVERRIDDEN</Badge>}
-                <span className="text-xs text-slate-500">
-                  Raw: {verdict.rawDecision} • Policy: {verdict.policy?.name}
+                {verdict.dryRun && <Badge variant="warning">Dry Run</Badge>}
+                {verdict.overridden && <Badge variant="info">Overridden</Badge>}
+                <span className="text-xs text-stone-500">
+                  Original: {formatStatus(verdict.rawDecision)} • Policy: {verdict.policy?.name}
                 </span>
               </div>
               {verdict.proof?.signature && (
-                <span className="text-[11px] font-mono text-slate-500">
-                  HMAC: {verdict.proof.signature.slice(0, 14)}... (exp{' '}
-                  {new Date(verdict.proof.expiresAt).toLocaleTimeString()})
+                <span
+                  className="text-[11px] text-emerald-600 dark:text-emerald-400"
+                  title={`Verification signature: ${verdict.proof.signature}`}
+                >
+                  Verified · Expires {formatDateTime(verdict.proof.expiresAt)}
                 </span>
               )}
             </div>
@@ -284,7 +294,7 @@ export function ServiceDeployGateSection({ service }) {
                 {verdict.reasons.map((r, idx) => (
                   <li
                     key={`${r.code}-${idx}`}
-                    className="text-xs flex items-start gap-2 text-slate-700 dark:text-slate-300"
+                    className="text-xs flex items-start gap-2 text-stone-700 dark:text-stone-300"
                   >
                     <Badge variant={r.action === 'BLOCK' ? 'danger' : 'warning'}>{r.action}</Badge>
                     <span>
@@ -314,9 +324,9 @@ export function ServiceDeployGateSection({ service }) {
                 className="flex items-center justify-between text-xs text-amber-900 dark:text-amber-200 gap-2"
               >
                 <div>
-                  <span className="font-semibold">[{ovr.environment}]</span> {ovr.reason} — by{' '}
-                  {ovr.createdByEmail || ovr.createdByRole || 'Admin'} (expires{' '}
-                  {new Date(ovr.expiresAt).toLocaleString()})
+                  <span className="font-semibold">[{formatEnvironment(ovr.environment)}]</span>{' '}
+                  {ovr.reason} — by {ovr.createdByEmail || formatRole(ovr.createdByRole)} (expires{' '}
+                  {formatDateTime(ovr.expiresAt)})
                 </div>
                 <Button size="sm" variant="ghost" onClick={() => handleRevokeOverride(ovr.id)}>
                   Revoke
@@ -330,14 +340,14 @@ export function ServiceDeployGateSection({ service }) {
         {showOverrideForm && (
           <form
             onSubmit={handleCreateOverride}
-            className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-3"
+            className="p-4 rounded-lg bg-stone-50 dark:bg-stone-800/40 border border-stone-200 dark:border-stone-700 space-y-3"
           >
-            <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
+            <div className="text-xs font-bold text-stone-800 dark:text-stone-200">
               Create Time-Bound Override (OWNER / ADMIN only)
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="sm:col-span-2">
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                <label className="block text-[11px] font-semibold text-stone-500 mb-1">
                   Mandatory Reason
                 </label>
                 <input
@@ -347,11 +357,11 @@ export function ServiceDeployGateSection({ service }) {
                   value={overrideReason}
                   onChange={(e) => setOverrideReason(e.target.value)}
                   placeholder="e.g. Hotfix for SEV1 payment regression (ticket #1234)"
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                <label className="block text-[11px] font-semibold text-stone-500 mb-1">
                   Expires In (hours)
                 </label>
                 <input
@@ -360,7 +370,7 @@ export function ServiceDeployGateSection({ service }) {
                   max={72}
                   value={overrideHours}
                   onChange={(e) => setOverrideHours(e.target.value)}
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900"
                 />
               </div>
             </div>
@@ -384,10 +394,10 @@ export function ServiceDeployGateSection({ service }) {
         {showPolicyEditor && (
           <form
             onSubmit={handleSavePolicy}
-            className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-4"
+            className="p-4 rounded-lg bg-stone-50 dark:bg-stone-800/40 border border-stone-200 dark:border-stone-700 space-y-4"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+              <span className="text-xs font-bold text-stone-800 dark:text-stone-200">
                 Service Gate Policy Editor
               </span>
               <label className="flex items-center gap-2 text-xs cursor-pointer">
@@ -402,7 +412,7 @@ export function ServiceDeployGateSection({ service }) {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                <label className="block text-[11px] font-semibold text-stone-500 mb-1">
                   Min Error Budget (%)
                 </label>
                 <input
@@ -414,11 +424,11 @@ export function ServiceDeployGateSection({ service }) {
                   onChange={(e) =>
                     setPolicyForm((f) => ({ ...f, minErrorBudgetPercent: e.target.value }))
                   }
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                <label className="block text-[11px] font-semibold text-stone-500 mb-1">
                   Max Burn Rate (x)
                 </label>
                 <input
@@ -427,11 +437,11 @@ export function ServiceDeployGateSection({ service }) {
                   min={0.1}
                   value={policyForm.maxBurnRate}
                   onChange={(e) => setPolicyForm((f) => ({ ...f, maxBurnRate: e.target.value }))}
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                <label className="block text-[11px] font-semibold text-stone-500 mb-1">
                   Max Change Failure Rate (%)
                 </label>
                 <input
@@ -443,7 +453,7 @@ export function ServiceDeployGateSection({ service }) {
                   onChange={(e) =>
                     setPolicyForm((f) => ({ ...f, maxChangeFailureRatePercent: e.target.value }))
                   }
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900"
                 />
               </div>
             </div>
@@ -452,7 +462,7 @@ export function ServiceDeployGateSection({ service }) {
               {Object.entries(REASON_LABELS).map(([code, label]) => (
                 <div
                   key={code}
-                  className="flex items-center justify-between p-2 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"
+                  className="flex items-center justify-between p-2 rounded bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-xs"
                 >
                   <span className="truncate pr-2">{label}</span>
                   <select
@@ -463,7 +473,7 @@ export function ServiceDeployGateSection({ service }) {
                         reasonActions: { ...f.reasonActions, [code]: e.target.value },
                       }))
                     }
-                    className="px-2 py-1 text-[11px] rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                    className="px-2 py-1 text-[11px] rounded border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800"
                   >
                     <option value="BLOCK">BLOCK</option>
                     <option value="WARN">WARN</option>
@@ -490,8 +500,8 @@ export function ServiceDeployGateSection({ service }) {
         )}
 
         {/* Decision History */}
-        <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-400">
+        <div className="space-y-2 pt-2 border-t border-stone-100 dark:border-stone-800">
+          <div className="flex items-center justify-between text-xs font-semibold text-stone-600 dark:text-stone-400">
             <span className="flex items-center gap-1.5">
               <History className="w-3.5 h-3.5" /> Decision History
             </span>
@@ -499,16 +509,16 @@ export function ServiceDeployGateSection({ service }) {
           </div>
 
           {loadingMeta ? (
-            <p className="text-xs text-slate-400">Loading gate history...</p>
+            <p className="text-xs text-stone-400">Loading gate history...</p>
           ) : decisions.length === 0 ? (
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-stone-400">
               No gate evaluations recorded yet. Click &ldquo;Evaluate Gate&rdquo; to run one.
             </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-800 text-[10px] text-slate-500 uppercase">
+                  <tr className="border-b border-stone-200 dark:border-stone-800 text-[10px] text-stone-500 uppercase">
                     <th className="py-2 pr-3">Decision</th>
                     <th className="py-2 pr-3">Env</th>
                     <th className="py-2 pr-3">Reasons</th>
@@ -516,28 +526,30 @@ export function ServiceDeployGateSection({ service }) {
                     <th className="py-2 text-right">Time</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                <tbody className="divide-y divide-stone-100 dark:divide-stone-800/60">
                   {decisions.map((d) => (
                     <tr key={d.id}>
                       <td className="py-2 pr-3">
                         <DecisionBadge decision={d.decision} />
                       </td>
-                      <td className="py-2 pr-3 font-mono">{d.environment}</td>
-                      <td className="py-2 pr-3 text-slate-600 dark:text-slate-300">
+                      <td className="py-2 pr-3">{formatEnvironment(d.environment)}</td>
+                      <td className="py-2 pr-3 text-stone-600 dark:text-stone-300">
                         {Array.isArray(d.reasons) && d.reasons.length > 0
-                          ? d.reasons.map((r) => r.code).join(', ')
+                          ? d.reasons
+                              .map((r) => REASON_LABELS[r.code] || formatReasonCode(r.code))
+                              .join(', ')
                           : 'None'}
                       </td>
                       <td className="py-2 pr-3">
                         <div className="flex items-center gap-1">
-                          {d.dryRun && <Badge variant="warning">DRY-RUN</Badge>}
-                          {d.overridden && <Badge variant="info">OVERRIDDEN</Badge>}
-                          {!d.dryRun && !d.overridden && <span className="text-slate-400">—</span>}
+                          {d.dryRun && <Badge variant="warning">Dry Run</Badge>}
+                          {d.overridden && <Badge variant="info">Overridden</Badge>}
+                          {!d.dryRun && !d.overridden && <span className="text-stone-400">—</span>}
                         </div>
                       </td>
-                      <td className="py-2 text-right text-slate-400 whitespace-nowrap">
+                      <td className="py-2 text-right text-stone-400 whitespace-nowrap">
                         <Clock className="w-3 h-3 inline mr-1" />
-                        {new Date(d.createdAt).toLocaleString()}
+                        {formatDateTime(d.createdAt)}
                       </td>
                     </tr>
                   ))}

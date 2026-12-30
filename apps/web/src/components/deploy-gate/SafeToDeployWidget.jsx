@@ -4,6 +4,7 @@ import { CheckCircle2, AlertTriangle, XCircle, Shield, RefreshCw } from 'lucide-
 import { Badge } from '../ui/Badge.jsx';
 import { Button } from '../ui/Button.jsx';
 import { deployGateApi } from '../../services/deploy-gate.api.js';
+import { formatEnvironment, formatReasonCode, formatStatus } from '../../utils/formatters.js';
 
 export function SafeToDeployWidget({ services = [] }) {
   const [summary, setSummary] = useState(null);
@@ -56,15 +57,15 @@ export function SafeToDeployWidget({ services = [] }) {
   };
 
   return (
-    <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+    <div className="p-4 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 space-y-3">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <Shield className="w-5 h-5 text-violet-500" />
+          <Shield className="w-5 h-5 text-amber-500" />
           <div>
-            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+            <h2 className="text-sm font-bold text-stone-900 dark:text-stone-100">
               Safe to deploy?
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-stone-500">
               Live deploy gate readiness across your services.
             </p>
           </div>
@@ -83,7 +84,7 @@ export function SafeToDeployWidget({ services = [] }) {
             aria-label="Select service for deploy gate check"
             value={selectedServiceId}
             onChange={(e) => setSelectedServiceId(e.target.value)}
-            className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+            className="px-2.5 py-1.5 text-xs rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800"
           >
             {services.length === 0 ? (
               <option value="">No services</option>
@@ -99,11 +100,11 @@ export function SafeToDeployWidget({ services = [] }) {
             aria-label="Select environment for deploy gate check"
             value={environment}
             onChange={(e) => setEnvironment(e.target.value)}
-            className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+            className="px-2.5 py-1.5 text-xs rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800"
           >
-            <option value="prod">prod</option>
-            <option value="staging">staging</option>
-            <option value="dev">dev</option>
+            <option value="prod">Production</option>
+            <option value="staging">Staging</option>
+            <option value="dev">Development</option>
           </select>
           <Button
             size="sm"
@@ -118,29 +119,30 @@ export function SafeToDeployWidget({ services = [] }) {
       </div>
 
       {quickVerdict && (
-        <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+        <div className="p-3 rounded-lg bg-stone-50 dark:bg-stone-800/50 border border-stone-200 dark:border-stone-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2">
             {quickVerdict.decision === 'ALLOW' && (
               <Badge variant="success" className="inline-flex items-center gap-1">
-                <CheckCircle2 className="w-3 h-3" /> ALLOW
+                <CheckCircle2 className="w-3 h-3" /> Ready
               </Badge>
             )}
             {quickVerdict.decision === 'WARN' && (
               <Badge variant="warning" className="inline-flex items-center gap-1">
-                <AlertTriangle className="w-3 h-3" /> WARN
+                <AlertTriangle className="w-3 h-3" /> Warning
               </Badge>
             )}
             {quickVerdict.decision === 'BLOCK' && (
               <Badge variant="danger" className="inline-flex items-center gap-1">
-                <XCircle className="w-3 h-3" /> BLOCK
+                <XCircle className="w-3 h-3" /> Blocked
               </Badge>
             )}
             <span className="font-semibold">
-              {quickVerdict.service?.name} ({quickVerdict.environment})
+              {quickVerdict.service?.name} ({formatEnvironment(quickVerdict.environment)})
             </span>
             {quickVerdict.reasons?.length > 0 ? (
-              <span className="text-slate-500">
-                — {quickVerdict.reasons.map((r) => r.code).join(', ')}
+              <span className="text-stone-500">
+                —{' '}
+                {quickVerdict.reasons.map((r) => r.message || formatReasonCode(r.code)).join(', ')}
               </span>
             ) : (
               <span className="text-emerald-600 dark:text-emerald-400">— All checks passed</span>
@@ -148,7 +150,7 @@ export function SafeToDeployWidget({ services = [] }) {
           </div>
           <Link
             to={`/services/${quickVerdict.service?.id}`}
-            className="text-violet-600 dark:text-violet-400 font-semibold hover:underline"
+            className="text-amber-600 dark:text-amber-400 font-semibold hover:underline"
           >
             View Gate & Policy →
           </Link>

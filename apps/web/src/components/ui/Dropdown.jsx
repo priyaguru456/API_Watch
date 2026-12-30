@@ -5,11 +5,11 @@
 export function Dropdown({ label, value, onChange, options = [], className = '' }) {
   return (
     <div className={className}>
-      {label && <label className="block text-xs font-medium text-slate-500 mb-1">{label}</label>}
+      {label && <label className="block text-xs font-medium text-stone-500 mb-1">{label}</label>}
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full px-3 py-2 border rounded-lg text-sm bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200"
+        className="w-full px-3 py-2 border rounded-lg text-sm bg-white dark:bg-stone-900 border-stone-300 dark:border-stone-700 text-stone-800 dark:text-stone-200"
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>

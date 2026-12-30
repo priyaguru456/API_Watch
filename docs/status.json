@@ -1,16 +1,79 @@
 {
-  "auditDate": "2026-12-07",
-  "overallPercent": 68.6,
-  "formula": "2400 / 35 = 68.57%",
+  "auditDate": "2026-12-24",
+  "commitHash": "4357664",
+  "branch": "main",
+  "baselineCommit": "a6d9326",
+  "baselineDate": "2026-12-07",
+  "overallPercent": 76.4,
+  "formula": "2675 / 35 = 76.43%",
+  "mvpPercent": 80.8,
+  "mvpFormula": "1050 / 13 = 80.77% (Phases A + B)",
+  "historyArchive": [
+    "docs/audit/history/PROJECT_STATUS-2026-12-07-baseline.md",
+    "docs/audit/history/status-2026-12-07-baseline.json"
+  ],
+  "changesSinceBaseline": {
+    "baselineOverallPercent": 68.6,
+    "newOverallPercent": 76.4,
+    "overallDeltaPoints": 7.8,
+    "baselineMvpPercent": 73.1,
+    "newMvpPercent": 80.8,
+    "mvpDeltaPoints": 7.7,
+    "stepsChanged": [
+      { "id": "A1", "name": "Monorepo & Shared", "before": 50, "after": 100, "delta": 50 },
+      {
+        "id": "B7",
+        "name": "Frontend Shell & Command Center",
+        "before": 50,
+        "after": 75,
+        "delta": 25
+      },
+      {
+        "id": "B8",
+        "name": "Frontend Services/Incidents/Alerts",
+        "before": 50,
+        "after": 75,
+        "delta": 25
+      },
+      { "id": "C4", "name": "Workflows & Studio", "before": 25, "after": 75, "delta": 50 },
+      {
+        "id": "C7",
+        "name": "Status Pages & Standalone App",
+        "before": 50,
+        "after": 75,
+        "delta": 25
+      },
+      { "id": "D4", "name": "Automations & Outbox", "before": 50, "after": 75, "delta": 25 },
+      { "id": "E1", "name": "Containers & Deployment", "before": 25, "after": 75, "delta": 50 },
+      { "id": "E2", "name": "CI/CD, E2E & Perf Budget", "before": 50, "after": 75, "delta": 25 }
+    ],
+    "errorsFixed": [
+      "ERR-01",
+      "ERR-02",
+      "ERR-03",
+      "ERR-04",
+      "ERR-05",
+      "ERR-06",
+      "ERR-07",
+      "ERR-08",
+      "ERR-09",
+      "ERR-10",
+      "ERR-11",
+      "ERR-12",
+      "ERR-13",
+      "ERR-14"
+    ],
+    "newErrors": ["NEW-01", "NEW-02", "NEW-03", "NEW-04", "NEW-05", "NEW-06", "NEW-07"]
+  },
   "phases": {
-    "A": { "name": "Foundation", "steps": 5, "scoreSum": 375, "percent": 75.0 },
-    "B": { "name": "Core Platform & UI", "steps": 8, "scoreSum": 575, "percent": 71.9 },
-    "C": { "name": "Pro Features", "steps": 7, "scoreSum": 450, "percent": 64.3 },
-    "D": { "name": "Ultra Features", "steps": 12, "scoreSum": 875, "percent": 72.9 },
-    "E": { "name": "Production Readiness", "steps": 3, "scoreSum": 125, "percent": 41.7 }
+    "A": { "name": "Foundation", "steps": 5, "scoreSum": 425, "percent": 85.0 },
+    "B": { "name": "Core Platform & UI", "steps": 8, "scoreSum": 625, "percent": 78.1 },
+    "C": { "name": "Pro Features", "steps": 7, "scoreSum": 525, "percent": 75.0 },
+    "D": { "name": "Ultra Features", "steps": 12, "scoreSum": 900, "percent": 75.0 },
+    "E": { "name": "Production Readiness", "steps": 3, "scoreSum": 200, "percent": 66.7 }
   },
   "steps": [
-    { "id": "A1", "phase": "A", "name": "Monorepo & Shared", "status": "PARTIAL", "score": 50 },
+    { "id": "A1", "phase": "A", "name": "Monorepo & Shared", "status": "DONE", "score": 100 },
     { "id": "A2", "phase": "A", "name": "Schema & RLS", "status": "PARTIAL", "score": 75 },
     { "id": "A3", "phase": "A", "name": "Auth & RBAC", "status": "PARTIAL", "score": 75 },
     { "id": "A4", "phase": "A", "name": "SSRF Guard", "status": "DONE", "score": 100 },
@@ -26,14 +89,14 @@
       "phase": "B",
       "name": "Frontend Shell & Command Center",
       "status": "PARTIAL",
-      "score": 50
+      "score": 75
     },
     {
       "id": "B8",
       "phase": "B",
       "name": "Frontend Services/Incidents/Alerts",
       "status": "PARTIAL",
-      "score": 50
+      "score": 75
     },
     {
       "id": "C1",
@@ -50,7 +113,7 @@
       "score": 75
     },
     { "id": "C3", "phase": "C", "name": "Service Dependencies", "status": "PARTIAL", "score": 75 },
-    { "id": "C4", "phase": "C", "name": "Workflows & Studio", "status": "PARTIAL", "score": 25 },
+    { "id": "C4", "phase": "C", "name": "Workflows & Studio", "status": "PARTIAL", "score": 75 },
     { "id": "C5", "phase": "C", "name": "SLOs & SLA Reports", "status": "PARTIAL", "score": 75 },
     { "id": "C6", "phase": "C", "name": "Anomaly Detection", "status": "PARTIAL", "score": 75 },
     {
@@ -58,7 +121,7 @@
       "phase": "C",
       "name": "Status Pages & Standalone App",
       "status": "PARTIAL",
-      "score": 50
+      "score": 75
     },
     { "id": "D1", "phase": "D", "name": "Deployments & DORA", "status": "PARTIAL", "score": 75 },
     {
@@ -69,7 +132,7 @@
       "score": 75
     },
     { "id": "D3", "phase": "D", "name": "AI Copilot & Eval", "status": "PARTIAL", "score": 75 },
-    { "id": "D4", "phase": "D", "name": "Automations & Outbox", "status": "PARTIAL", "score": 50 },
+    { "id": "D4", "phase": "D", "name": "Automations & Outbox", "status": "PARTIAL", "score": 75 },
     {
       "id": "D5",
       "phase": "D",
@@ -113,14 +176,14 @@
       "phase": "E",
       "name": "Containers & Deployment",
       "status": "PARTIAL",
-      "score": 25
+      "score": 75
     },
     {
       "id": "E2",
       "phase": "E",
       "name": "CI/CD, E2E & Perf Budget",
       "status": "PARTIAL",
-      "score": 50
+      "score": 75
     },
     {
       "id": "E3",
@@ -132,94 +195,54 @@
   ],
   "errors": [
     {
-      "id": "ERR-01",
-      "severity": "P0",
-      "where": "apps/api/src/services/studio.service.js:10",
-      "message": "SyntaxError: '../services/audit.service.js' does not provide an export named 'logger'"
-    },
-    {
-      "id": "ERR-02",
-      "severity": "P0",
-      "where": "packages/db/prisma/schema.prisma:6",
-      "message": "P1012: Environment variable not found: DATABASE_URL during npm run db:push; no prisma/migrations"
-    },
-    {
-      "id": "ERR-03",
+      "id": "NEW-01",
       "severity": "P1",
-      "where": "apps/api/src/routes/status-page.routes.js:605,658",
-      "message": "ESLint no-undef: 'logger' is not defined"
+      "where": ".git/config & .husky/",
+      "message": "core.hookspath=.husky/_ bypasses .git/hooks/pre-push because .husky/pre-push does not exist"
     },
     {
-      "id": "ERR-04",
+      "id": "NEW-02",
       "severity": "P1",
-      "where": "apps/worker/src/index.js",
-      "message": "Foreign key constraint violated on probes_regionCode_fkey on clean DB"
+      "where": "scripts/check-security-audit.mjs",
+      "message": "Fails open offline: when npm audit --json fails with ENOTFOUND registry.npmjs.org, script reports 0 vulnerabilities and exits 0"
     },
     {
-      "id": "ERR-05",
-      "severity": "P1",
-      "where": "apps/web/src/pages/Monitoring/MonitoringPage.jsx",
-      "message": "23-line static stub; monitoring.api.js calls unmounted /monitoring/* routes"
-    },
-    {
-      "id": "ERR-06",
-      "severity": "P1",
-      "where": "apps/web/src/pages/Automations/AutomationBuilderPage.jsx:49",
-      "message": "Unhandled promise rejection Network Error when API unreachable"
-    },
-    {
-      "id": "ERR-07",
-      "severity": "P1",
-      "where": "tests/e2e/dashboard-and-palette.spec.js",
-      "message": "Vitest runs Playwright spec and fails; Playwright Chromium executable missing"
-    },
-    {
-      "id": "ERR-08",
-      "severity": "P1",
-      "where": "apps/api/src/__tests__/status-page-and-public.test.js:382",
-      "message": "Timing assertion failed under parallel load (1036ms >= 1000ms)"
-    },
-    {
-      "id": "ERR-09",
-      "severity": "P1",
-      "where": "apps/api/src/services/ai-copilot-tools.service.js:220",
-      "message": "ESLint no-constant-binary-expression on Number(r.successRate) ?? 100"
-    },
-    {
-      "id": "ERR-10",
+      "id": "NEW-03",
       "severity": "P2",
-      "where": "packages/db/src/mock-db.js:231",
-      "message": "ESLint no-dupe-keys: Duplicate key '_auditLogs'"
+      "where": "Repository-wide (npm run lint)",
+      "message": "128 ESLint warnings remain (up from 102 at baseline; 0 errors)"
     },
     {
-      "id": "ERR-11",
+      "id": "NEW-04",
       "severity": "P2",
-      "where": "apps/web/src/pages/Settings/SettingsPage.jsx:67-71",
-      "message": "Silent demo fallback fakes invite success on API error"
+      "where": "packages/db/src/rls.sql",
+      "message": "Legacy rls.sql still lists only 54 FORCE RLS tables, whereas migrations 0002_rls + 0006_sync_schema_and_rls cover all 114/114 models with organizationId"
     },
     {
-      "id": "ERR-12",
+      "id": "NEW-05",
       "severity": "P2",
-      "where": "apps/web/src/hooks/useEventStream.js",
-      "message": "ESLint no-empty catch blocks (16 errors across 7 frontend files)"
+      "where": "git branch state",
+      "message": "HEAD is on main (4357664), 7 commits ahead of local/ultra-hardening (fb30cb2); branch switch/ff-merge was denied so no commit/tag was applied on main"
     },
     {
-      "id": "ERR-13",
-      "severity": "P2",
-      "where": "apps/web/src/constants/routes.js:29",
-      "message": "ROUTES.SLA_REPORTS not mounted in router.jsx"
+      "id": "NEW-06",
+      "severity": "P3",
+      "where": "apps/web Vite production bundle",
+      "message": "Dashboard JS is 630.39 KB gzip vs 650 KB limit (19.61 KB headroom; up from 532.96 KB at baseline)"
     },
     {
-      "id": "ERR-14",
-      "severity": "P2",
-      "where": "Repository-wide",
-      "message": "Prettier format:check fails on 224 files"
+      "id": "NEW-07",
+      "severity": "P3",
+      "where": "docs/quality.md",
+      "message": "Notes two stale failures (api-parity.test.js and redactObject lint error) that are now fixed at 4357664"
     }
   ],
   "notVerified": [
-    "Live API smoke tests (/health, /ready, auth, orgs, services, checks, incidents, alerts) blocked by ERR-01",
-    "Live frontend-to-backend integration blocked by ERR-01",
-    "Playwright E2E suite blocked by missing Chromium executable",
-    "PostgreSQL RLS & partition SQL execution on live Postgres instance"
-  ]
+    "Live npm audit / registry.npmjs.org advisories (offline sandbox ENOTFOUND; scripts/check-security-audit.mjs failed open)",
+    "Live Docker Engine, PostgreSQL 16 migrations/RLS, Redis 6380, npm run doctor, and npm run stack:smoke (Docker pipe unavailable in sandbox)",
+    "Real-database integration suite (npm run test:integration) and live Playwright E2E lifecycle suites (npm run test:e2e, test:e2e:lifecycle)",
+    "git hook run pre-push execution (sandbox MSYS2 NtCreateDirectoryObject error 0xC0000022)"
+  ],
+  "sbom": "docs/sbom.cdx.json",
+  "licenseReport": "docs/licenses.md"
 }

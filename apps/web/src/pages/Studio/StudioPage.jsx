@@ -20,6 +20,21 @@ import {
 } from 'lucide-react';
 import { studioApi } from '../../services/studio.api.js';
 import { useToast } from '../../context/ToastContext.jsx';
+import { Modal } from '../../components/ui/Modal.jsx';
+import { Input } from '../../components/ui/Input.jsx';
+import {
+  formatBytes,
+  formatEnvironment,
+  formatLatency,
+  getFriendlyErrorMessage,
+} from '../../utils/formatters.js';
+
+const AUTH_TYPE_LABELS = {
+  none: 'None',
+  bearer: 'Bearer Token',
+  basic: 'Basic Auth',
+  apiKey: 'API Key',
+};
 
 export function StudioPage() {
   const toast = useToast();
@@ -54,7 +69,10 @@ export function StudioPage() {
   // Execution & Response State
   const [isSending, setIsSending] = useState(false);
   const [response, setResponse] = useState(null);
+  const [requestError, setRequestError] = useState(null);
   const [activeRespTab, setActiveRespTab] = useState('body'); // body | headers | assertions
+  const [showNewColModal, setShowNewColModal] = useState(false);
+  const [newColName, setNewColName] = useState('My API Collection');
 
   // Import / Export & Promote Modals
   const [showImportModal, setShowImportModal] = useState(false);
@@ -87,10 +105,11 @@ export function StudioPage() {
     loadData();
   }, []);
 
-  // Execute Request (server-side via ssrf-guard with rate limits)
+  // Execute Request (server-side with rate limits and safe network guards)
   const handleSend = async () => {
     setIsSending(true);
     setResponse(null);
+    setRequestError(null);
 
     try {
       const payload = {
@@ -114,15 +133,9 @@ export function StudioPage() {
       const hist = await studioApi.getHistory();
       setHistoryItems(hist.history || []);
     } catch (err) {
-      setResponse({
-        statusCode: 0,
-        statusText: 'Failed',
-        responseTimeMs: 0,
-        headers: {},
-        body: JSON.stringify({ error: err.message }, null, 2),
-        isSuccess: false,
-        assertionResults: [{ type: 'network', passed: false, message: err.message }],
-      });
+      setRequestError(
+        getFriendlyErrorMessage(err, "Couldn't reach this URL. Check the address and try again.")
+      );
     } finally {
       setIsSending(false);
     }
@@ -131,8 +144,14 @@ export function StudioPage() {
   // Import Handler (Postman or OpenAPI)
   const handleImport = async () => {
     if (!importPayload.trim()) return;
+    let parsed;
     try {
-      let parsed = JSON.parse(importPayload);
+      parsed = JSON.parse(importPayload);
+    } catch {
+      toast.error('Please paste valid JSON before importing.');
+      return;
+    }
+    try {
       if (importType === 'postman') {
         await studioApi.importPostman(parsed);
       } else {
@@ -141,9 +160,9 @@ export function StudioPage() {
       setShowImportModal(false);
       setImportPayload('');
       loadData();
-      toast.success('Collection imported successfully!');
+      toast.success('Collection imported successfully.');
     } catch (err) {
-      toast.error(`Import error: ${err.message}`, { requestId: err?.requestId });
+      toast.error(getFriendlyErrorMessage(err, "Couldn't import this collection."));
     }
   };
 
@@ -158,11 +177,11 @@ export function StudioPage() {
       a.download = `${exported.info?.name || 'collection'}.postman_collection.json`;
       a.click();
     } catch (err) {
-      toast.error(`Export error: ${err.message}`, { requestId: err?.requestId });
+      toast.error(getFriendlyErrorMessage(err, "Couldn't export this collection."));
     }
   };
 
-  // Promote to Monitor (converts saved studio request into active service in TWO CLICKS)
+  // Promote to Monitor (converts saved studio request into active service in two clicks)
   const handlePromoteToMonitor = async () => {
     try {
       const payload = {
@@ -181,13 +200,13 @@ export function StudioPage() {
       };
 
       const res = await studioApi.promoteToMonitor(payload);
-      setPromoteSuccessMsg(`Successfully converted to monitor: "${res.service?.name}"!`);
+      setPromoteSuccessMsg(`Converted to monitor: "${res.service?.name}".`);
       setTimeout(() => {
         setShowPromoteModal(false);
         setPromoteSuccessMsg(null);
       }, 1800);
     } catch (err) {
-      toast.error(`Promote to monitor error: ${err.message}`, { requestId: err?.requestId });
+      toast.error(getFriendlyErrorMessage(err, "Couldn't create monitor from this request."));
     }
   };
 
@@ -217,32 +236,29 @@ export function StudioPage() {
   };
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] overflow-hidden bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100">
+    <div className="flex h-[calc(100vh-4rem)] overflow-hidden bg-stone-50 dark:bg-stone-950 text-stone-800 dark:text-stone-100">
       {/* Left Sidebar: Collections & History */}
-      <div className="w-72 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col shrink-0">
-        <div className="p-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+      <div className="w-72 border-r border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 flex flex-col shrink-0">
+        <div className="p-3 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <Code className="h-5 w-5 text-indigo-600" />
+            <Code className="h-5 w-5 text-orange-600" />
             <span className="font-bold text-sm tracking-tight">API Studio</span>
           </div>
 
           <div className="flex items-center space-x-1">
             <button
               onClick={() => setShowImportModal(true)}
-              className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded text-slate-600 dark:text-slate-400"
+              className="p-1 hover:bg-stone-100 dark:hover:bg-stone-800 rounded text-stone-600 dark:text-stone-400"
               title="Import Postman or OpenAPI Collection"
             >
               <Upload className="h-4 w-4" />
             </button>
             <button
-              onClick={async () => {
-                const name = prompt('New Collection Name:', 'My API Collection');
-                if (name) {
-                  await studioApi.createCollection({ name });
-                  loadData();
-                }
+              onClick={() => {
+                setNewColName('My API Collection');
+                setShowNewColModal(true);
               }}
-              className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded text-slate-600 dark:text-slate-400"
+              className="p-1 hover:bg-stone-100 dark:hover:bg-stone-800 rounded text-stone-600 dark:text-stone-400"
               title="Create Collection"
             >
               <FolderPlus className="h-4 w-4" />
@@ -251,12 +267,12 @@ export function StudioPage() {
         </div>
 
         {/* Environment Selector */}
-        <div className="px-3 py-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 flex items-center justify-between text-xs">
-          <span className="text-[11px] font-semibold text-slate-500">Env:</span>
+        <div className="px-3 py-2 border-b border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950 flex items-center justify-between text-xs">
+          <span className="text-[11px] font-semibold text-stone-500">Environment:</span>
           <select
             value={selectedEnvId}
             onChange={(e) => setSelectedEnvId(e.target.value)}
-            className="flex-1 ml-2 text-xs py-1 px-2 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+            className="flex-1 ml-2 text-xs py-1 px-2 rounded border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900"
           >
             <option value="">No Environment (Global)</option>
             {environments.map((env) => (
@@ -268,13 +284,13 @@ export function StudioPage() {
         </div>
 
         {/* Sidebar Tabs */}
-        <div className="flex border-b border-slate-200 dark:border-slate-800 text-xs font-semibold">
+        <div className="flex border-b border-stone-200 dark:border-stone-800 text-xs font-semibold">
           <button
             onClick={() => setActiveSidebarTab('collections')}
             className={`flex-1 py-2 text-center border-b-2 transition ${
               activeSidebarTab === 'collections'
-                ? 'border-indigo-600 text-indigo-600'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
+                ? 'border-orange-600 text-orange-600'
+                : 'border-transparent text-stone-500 hover:text-stone-800'
             }`}
           >
             Collections
@@ -283,8 +299,8 @@ export function StudioPage() {
             onClick={() => setActiveSidebarTab('history')}
             className={`flex-1 py-2 text-center border-b-2 transition ${
               activeSidebarTab === 'history'
-                ? 'border-indigo-600 text-indigo-600'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
+                ? 'border-orange-600 text-orange-600'
+                : 'border-transparent text-stone-500 hover:text-stone-800'
             }`}
           >
             History
@@ -295,17 +311,17 @@ export function StudioPage() {
         <div className="flex-1 overflow-y-auto p-2 space-y-1">
           {activeSidebarTab === 'collections' ? (
             collections.length === 0 ? (
-              <div className="text-center p-6 text-xs text-slate-400">
+              <div className="text-center p-6 text-xs text-stone-400">
                 No collections yet. Import Postman or create one above.
               </div>
             ) : (
               collections.map((col) => (
                 <div key={col.id} className="mb-2">
-                  <div className="flex items-center justify-between px-2 py-1 text-xs font-bold text-slate-700 dark:text-slate-300 group">
+                  <div className="flex items-center justify-between px-2 py-1 text-xs font-bold text-stone-700 dark:text-stone-300 group">
                     <span className="truncate">{col.name}</span>
                     <button
                       onClick={() => handleExport(col.id)}
-                      className="opacity-0 group-hover:opacity-100 p-1 hover:text-indigo-600"
+                      className="opacity-0 group-hover:opacity-100 p-1 hover:text-orange-600"
                       title="Export Collection (Postman v2.1)"
                     >
                       <Download className="h-3 w-3" />
@@ -318,8 +334,8 @@ export function StudioPage() {
                         onClick={() => selectRequest(req)}
                         className={`w-full flex items-center space-x-2 px-2 py-1.5 rounded-lg text-xs text-left transition ${
                           selectedRequestId === req.id
-                            ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 font-semibold'
-                            : 'hover:bg-slate-100 dark:hover:bg-slate-800/50 text-slate-600 dark:text-slate-400'
+                            ? 'bg-orange-50 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400 font-semibold'
+                            : 'hover:bg-stone-100 dark:hover:bg-stone-800/50 text-stone-600 dark:text-stone-400'
                         }`}
                       >
                         <span
@@ -348,15 +364,17 @@ export function StudioPage() {
                   setMethod(h.method);
                   setUrl(h.url);
                 }}
-                className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer text-xs space-y-1"
+                className="p-2 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-lg cursor-pointer text-xs space-y-1"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-[10px] text-indigo-600">{h.method}</span>
-                  <span className="text-[10px] font-mono text-slate-400">
-                    {h.statusCode} ({h.responseTimeMs}ms)
+                  <span className="font-bold text-[10px] text-orange-600">{h.method}</span>
+                  <span className="text-[10px] font-mono text-stone-400">
+                    {h.statusCode
+                      ? `${h.statusCode} · ${formatLatency(h.responseTimeMs)}`
+                      : 'Failed'}
                   </span>
                 </div>
-                <div className="text-[11px] truncate text-slate-600 dark:text-slate-300 font-mono">
+                <div className="text-[11px] truncate text-stone-600 dark:text-stone-300 font-mono">
                   {h.url}
                 </div>
               </div>
@@ -368,13 +386,13 @@ export function StudioPage() {
       {/* Main Studio Area */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Top Request Bar */}
-        <div className="p-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-col space-y-3">
+        <div className="p-4 bg-white dark:bg-stone-900 border-b border-stone-200 dark:border-stone-800 flex flex-col space-y-3">
           <div className="flex items-center justify-between">
             <input
               type="text"
               value={reqName}
               onChange={(e) => setReqName(e.target.value)}
-              className="font-bold text-sm bg-transparent border-b border-transparent hover:border-slate-300 focus:border-indigo-500 outline-hidden px-1"
+              className="font-bold text-sm bg-transparent border-b border-transparent hover:border-stone-300 focus:border-orange-500 outline-hidden px-1"
             />
 
             {/* TWO-CLICK PROMOTE TO MONITOR BUTTON */}
@@ -383,7 +401,7 @@ export function StudioPage() {
                 setPromoteName(reqName);
                 setShowPromoteModal(true);
               }}
-              className="flex items-center space-x-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white rounded-xl text-xs font-semibold shadow-xs transition"
+              className="flex items-center space-x-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-semibold shadow-xs transition"
               title="Convert this request into a continuous monitoring service in two clicks"
             >
               <Sparkles className="h-3.5 w-3.5" />
@@ -395,7 +413,7 @@ export function StudioPage() {
             <select
               value={method}
               onChange={(e) => setMethod(e.target.value)}
-              className="px-3 py-2 font-bold text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-indigo-600 dark:text-indigo-400"
+              className="px-3 py-2 font-bold text-xs rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950 text-orange-600 dark:text-orange-400"
             >
               {['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'].map((m) => (
                 <option key={m} value={m}>
@@ -409,13 +427,13 @@ export function StudioPage() {
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               placeholder="https://api.example.com/v1/users (supports {{variables}})"
-              className="flex-1 px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950"
+              className="flex-1 px-3 py-2 text-xs font-mono rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950"
             />
 
             <button
               onClick={handleSend}
               disabled={isSending}
-              className="flex items-center space-x-2 px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl shadow-xs transition"
+              className="flex items-center space-x-2 px-5 py-2 bg-orange-600 hover:bg-orange-700 text-white font-semibold text-xs rounded-xl shadow-xs transition"
             >
               <Send className={`h-3.5 w-3.5 ${isSending ? 'animate-spin' : ''}`} />
               <span>{isSending ? 'Sending...' : 'Send'}</span>
@@ -423,15 +441,15 @@ export function StudioPage() {
           </div>
 
           {/* Request Sub-Tabs */}
-          <div className="flex border-b border-slate-100 dark:border-slate-800 text-xs font-medium space-x-4 pt-1">
+          <div className="flex border-b border-stone-100 dark:border-stone-800 text-xs font-medium space-x-4 pt-1">
             {['params', 'headers', 'body', 'auth', 'assertions'].map((t) => (
               <button
                 key={t}
                 onClick={() => setActiveReqTab(t)}
                 className={`pb-1 capitalize border-b-2 transition ${
                   activeReqTab === t
-                    ? 'border-indigo-600 text-indigo-600 font-bold'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
+                    ? 'border-orange-600 text-orange-600 font-bold'
+                    : 'border-transparent text-stone-500 hover:text-stone-800'
                 }`}
               >
                 {t}
@@ -441,7 +459,7 @@ export function StudioPage() {
         </div>
 
         {/* Request Sub-Tab Configuration View */}
-        <div className="h-44 p-4 border-b border-slate-200 dark:border-slate-800 overflow-y-auto bg-slate-50/50 dark:bg-slate-950/30">
+        <div className="h-44 p-4 border-b border-stone-200 dark:border-stone-800 overflow-y-auto bg-stone-50/50 dark:bg-stone-950/30">
           {activeReqTab === 'params' && (
             <div className="space-y-2">
               {params.map((p, idx) => (
@@ -455,7 +473,7 @@ export function StudioPage() {
                       c[idx].key = e.target.value;
                       setParams(c);
                     }}
-                    className="w-1/3 px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+                    className="w-1/3 px-2 py-1 text-xs rounded border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900"
                   />
                   <input
                     type="text"
@@ -466,7 +484,7 @@ export function StudioPage() {
                       c[idx].value = e.target.value;
                       setParams(c);
                     }}
-                    className="flex-1 px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+                    className="flex-1 px-2 py-1 text-xs rounded border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900"
                   />
                   <button
                     onClick={() => setParams(params.filter((_, i) => i !== idx))}
@@ -478,7 +496,7 @@ export function StudioPage() {
               ))}
               <button
                 onClick={() => setParams([...params, { key: '', value: '', enabled: true }])}
-                className="text-[11px] text-indigo-600 font-semibold hover:underline"
+                className="text-[11px] text-orange-600 font-semibold hover:underline"
               >
                 + Add Parameter
               </button>
@@ -498,7 +516,7 @@ export function StudioPage() {
                       c[idx].key = e.target.value;
                       setHeaders(c);
                     }}
-                    className="w-1/3 px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+                    className="w-1/3 px-2 py-1 text-xs rounded border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900"
                   />
                   <input
                     type="text"
@@ -509,7 +527,7 @@ export function StudioPage() {
                       c[idx].value = e.target.value;
                       setHeaders(c);
                     }}
-                    className="flex-1 px-2 py-1 text-xs rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+                    className="flex-1 px-2 py-1 text-xs rounded border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900"
                   />
                   <button
                     onClick={() => setHeaders(headers.filter((_, i) => i !== idx))}
@@ -521,7 +539,7 @@ export function StudioPage() {
               ))}
               <button
                 onClick={() => setHeaders([...headers, { key: '', value: '', enabled: true }])}
-                className="text-[11px] text-indigo-600 font-semibold hover:underline"
+                className="text-[11px] text-orange-600 font-semibold hover:underline"
               >
                 + Add Header
               </button>
@@ -533,7 +551,7 @@ export function StudioPage() {
               rows={5}
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              className="w-full font-mono text-xs p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+              className="w-full font-mono text-xs p-2 rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900"
               placeholder="JSON body with {{variables}}"
             />
           )}
@@ -552,7 +570,7 @@ export function StudioPage() {
                       checked={auth.type === t}
                       onChange={() => setAuth({ ...auth, type: t })}
                     />
-                    <span className="capitalize">{t}</span>
+                    <span>{AUTH_TYPE_LABELS[t] || t}</span>
                   </label>
                 ))}
               </div>
@@ -563,7 +581,7 @@ export function StudioPage() {
                   value={auth.token}
                   onChange={(e) => setAuth({ ...auth, token: e.target.value })}
                   placeholder="Bearer Token (supports {{token}})"
-                  className="w-full px-3 py-1.5 text-xs font-mono rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+                  className="w-full px-3 py-1.5 text-xs font-mono rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900"
                 />
               )}
             </div>
@@ -582,7 +600,7 @@ export function StudioPage() {
                       c[idx].expected = parseInt(e.target.value, 10);
                       setAssertions(c);
                     }}
-                    className="w-20 px-2 py-1 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+                    className="w-20 px-2 py-1 rounded border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900"
                   />
                 </div>
               ))}
@@ -591,11 +609,11 @@ export function StudioPage() {
         </div>
 
         {/* Bottom Response Viewer Pane */}
-        <div className="flex-1 flex flex-col bg-white dark:bg-slate-900 overflow-hidden">
+        <div className="flex-1 flex flex-col bg-white dark:bg-stone-900 overflow-hidden">
           {/* Response Status Bar */}
-          <div className="px-4 py-2 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs bg-slate-50/50 dark:bg-slate-950/20">
+          <div className="px-4 py-2 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between text-xs bg-stone-50/50 dark:bg-stone-950/20">
             <div className="flex items-center space-x-3">
-              <span className="font-semibold text-slate-500">Response</span>
+              <span className="font-semibold text-stone-500">Response</span>
               {response && (
                 <>
                   <span
@@ -607,13 +625,15 @@ export function StudioPage() {
                   >
                     {response.statusCode} {response.statusText}
                   </span>
-                  <span className="text-slate-400 font-mono text-[11px] flex items-center space-x-1">
+                  <span className="text-stone-400 font-mono text-[11px] flex items-center space-x-1">
                     <Clock className="h-3 w-3" />
-                    <span>{response.responseTimeMs} ms</span>
+                    <span>{formatLatency(response.responseTimeMs)}</span>
                   </span>
-                  <span className="text-slate-400 font-mono text-[11px]">
-                    {response.responseSizeBytes} B
-                  </span>
+                  {response.responseSizeBytes != null && (
+                    <span className="text-stone-400 font-mono text-[11px]">
+                      {formatBytes(response.responseSizeBytes)}
+                    </span>
+                  )}
                 </>
               )}
             </div>
@@ -626,8 +646,8 @@ export function StudioPage() {
                   onClick={() => setActiveRespTab(t)}
                   className={`capitalize transition ${
                     activeRespTab === t
-                      ? 'text-indigo-600 font-bold'
-                      : 'text-slate-400 hover:text-slate-700'
+                      ? 'text-orange-600 font-bold'
+                      : 'text-stone-400 hover:text-stone-700'
                   }`}
                 >
                   {t}
@@ -638,20 +658,27 @@ export function StudioPage() {
 
           {/* Response Content View */}
           <div className="flex-1 p-4 overflow-auto font-mono text-xs">
-            {!response ? (
-              <div className="text-center p-12 text-slate-400 italic">
-                Enter an endpoint URL above and click "Send" to execute request via SSRF guard.
+            {requestError ? (
+              <div
+                role="alert"
+                className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 font-sans text-xs"
+              >
+                {requestError}
+              </div>
+            ) : !response ? (
+              <div className="text-center p-12 text-stone-400 font-sans">
+                Enter a URL above and click Send to test your API.
               </div>
             ) : activeRespTab === 'body' ? (
-              <pre className="text-slate-800 dark:text-slate-200 whitespace-pre-wrap">
+              <pre className="text-stone-800 dark:text-stone-200 whitespace-pre-wrap">
                 {response.body}
               </pre>
             ) : activeRespTab === 'headers' ? (
               <div className="space-y-1">
                 {Object.entries(response.headers || {}).map(([k, v]) => (
                   <div key={k} className="flex">
-                    <span className="font-bold text-slate-500 w-48 truncate">{k}:</span>
-                    <span className="text-slate-700 dark:text-slate-300 flex-1 break-all">{v}</span>
+                    <span className="font-bold text-stone-500 w-48 truncate">{k}:</span>
+                    <span className="text-stone-700 dark:text-stone-300 flex-1 break-all">{v}</span>
                   </div>
                 ))}
               </div>
@@ -685,8 +712,8 @@ export function StudioPage() {
       {/* IMPORT MODAL */}
       {showImportModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-xl">
-            <h3 className="font-bold text-base text-slate-900 dark:text-slate-100">
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-xl">
+            <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
               Import Collection
             </h3>
 
@@ -716,19 +743,19 @@ export function StudioPage() {
               value={importPayload}
               onChange={(e) => setImportPayload(e.target.value)}
               placeholder="Paste JSON collection or spec here..."
-              className="w-full font-mono text-xs p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950"
+              className="w-full font-mono text-xs p-3 rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950"
             />
 
             <div className="flex justify-end space-x-2">
               <button
                 onClick={() => setShowImportModal(false)}
-                className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl"
+                className="px-4 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-100 rounded-xl"
               >
                 Cancel
               </button>
               <button
                 onClick={handleImport}
-                className="px-4 py-2 text-xs font-semibold bg-indigo-600 text-white rounded-xl hover:bg-indigo-700"
+                className="px-4 py-2 text-xs font-semibold bg-orange-600 text-white rounded-xl hover:bg-orange-700"
               >
                 Import Now
               </button>
@@ -740,14 +767,14 @@ export function StudioPage() {
       {/* TWO-CLICK PROMOTE TO MONITOR MODAL */}
       {showPromoteModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md p-6 space-y-4 shadow-xl">
+          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl w-full max-w-md p-6 space-y-4 shadow-xl">
             <div className="flex items-center space-x-2">
-              <Sparkles className="h-5 w-5 text-violet-600" />
-              <h3 className="font-bold text-base text-slate-900 dark:text-slate-100">
+              <Sparkles className="h-5 w-5 text-amber-600" />
+              <h3 className="font-bold text-base text-stone-900 dark:text-stone-100">
                 Promote Request to Monitor
               </h3>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-stone-500 dark:text-stone-400">
               Convert this API Studio request into a continuously monitored service in two clicks.
             </p>
 
@@ -760,45 +787,50 @@ export function StudioPage() {
               <>
                 <div className="space-y-3">
                   <div>
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
                       Service Name
                     </label>
                     <input
                       type="text"
                       value={promoteName}
                       onChange={(e) => setPromoteName(e.target.value)}
-                      className="w-full mt-1 px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950"
+                      className="w-full mt-1 px-3 py-2 text-xs rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
                         Environment
                       </label>
                       <select
                         value={promoteEnvironment}
                         onChange={(e) => setPromoteEnvironment(e.target.value)}
-                        className="w-full mt-1 px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950"
+                        className="w-full mt-1 px-3 py-2 text-xs rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950"
                       >
                         {['dev', 'test', 'staging', 'prod', 'preview'].map((env) => (
                           <option key={env} value={env}>
-                            {env}
+                            {formatEnvironment(env)}
                           </option>
                         ))}
                       </select>
                     </div>
 
                     <div>
-                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        Interval (s)
+                      <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
+                        Check every
                       </label>
-                      <input
-                        type="number"
+                      <select
                         value={promoteInterval}
-                        onChange={(e) => setPromoteInterval(e.target.value)}
-                        className="w-full mt-1 px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950"
-                      ></input>
+                        onChange={(e) => setPromoteInterval(Number(e.target.value))}
+                        className="w-full mt-1 px-3 py-2 text-xs rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950"
+                      >
+                        <option value={30}>30 seconds</option>
+                        <option value={60}>1 minute</option>
+                        <option value={300}>5 minutes</option>
+                        <option value={900}>15 minutes</option>
+                        <option value={3600}>1 hour</option>
+                      </select>
                     </div>
                   </div>
                 </div>
@@ -806,13 +838,13 @@ export function StudioPage() {
                 <div className="flex justify-end space-x-2 pt-2">
                   <button
                     onClick={() => setShowPromoteModal(false)}
-                    className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl"
+                    className="px-4 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-100 rounded-xl"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handlePromoteToMonitor}
-                    className="px-5 py-2 text-xs font-semibold bg-violet-600 hover:bg-violet-700 text-white rounded-xl shadow-xs"
+                    className="px-5 py-2 text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white rounded-xl shadow-xs"
                   >
                     Promote to Monitor
                   </button>
@@ -822,6 +854,51 @@ export function StudioPage() {
           </div>
         </div>
       )}
+
+      {/* Create Collection Modal */}
+      <Modal
+        isOpen={showNewColModal}
+        onClose={() => setShowNewColModal(false)}
+        title="New Collection"
+      >
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!newColName.trim()) return;
+            try {
+              await studioApi.createCollection({ name: newColName.trim() });
+              setShowNewColModal(false);
+              loadData();
+            } catch (err) {
+              toast.error(getFriendlyErrorMessage(err, "Couldn't create collection."));
+            }
+          }}
+          className="space-y-4"
+        >
+          <Input
+            label="Collection Name"
+            value={newColName}
+            onChange={(e) => setNewColName(e.target.value)}
+            placeholder="e.g. Payment APIs"
+            required
+          />
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowNewColModal(false)}
+              className="px-4 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-100 rounded-xl"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 text-xs font-semibold bg-orange-600 text-white rounded-xl hover:bg-orange-700"
+            >
+              Create
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

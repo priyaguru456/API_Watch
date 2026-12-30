@@ -14,6 +14,14 @@ import {
 import { Badge } from '../../components/ui/Badge.jsx';
 import { Button } from '../../components/ui/Button.jsx';
 import { telemetryApi } from '../../services/telemetry.api.js';
+import { baseURL } from '../../services/api.js';
+import { APP_CONFIG } from '../../constants/app.constants.js';
+import {
+  formatDateTime,
+  formatEnvironment,
+  formatStatus,
+  getFriendlyErrorMessage,
+} from '../../utils/formatters.js';
 
 const TIME_RANGES = [
   { label: 'Last 15m', ms: 15 * 60 * 1000 },
@@ -24,8 +32,8 @@ const TIME_RANGES = [
 ];
 
 const LEVEL_COLORS = {
-  TRACE: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400',
-  DEBUG: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+  TRACE: 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400',
+  DEBUG: 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300',
   INFO: 'bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300',
   WARN: 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300',
   ERROR: 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300',
@@ -73,7 +81,9 @@ export function LogsExplorerPage() {
         setPatterns(res.patterns || []);
       }
     } catch (err) {
-      setError(err?.response?.data?.error || err.message || 'Failed to query logs');
+      setError(
+        getFriendlyErrorMessage(err, "Couldn't load logs. Check your filters and try again.")
+      );
     } finally {
       setLoading(false);
     }
@@ -109,7 +119,7 @@ export function LogsExplorerPage() {
       await telemetryApi.createSavedSearch({ name, type: 'logs', query });
       fetchSavedSearches();
     } catch (err) {
-      setError(err?.response?.data?.error || 'Failed to save search');
+      setError(getFriendlyErrorMessage(err, "Couldn't save this search. Please try again."));
     }
   };
 
@@ -123,11 +133,11 @@ export function LogsExplorerPage() {
       return;
     }
 
-    const token = localStorage.getItem('accessToken') || '';
-    const orgId = localStorage.getItem('organizationId') || '';
+    const token = localStorage.getItem(APP_CONFIG.TOKEN_STORAGE_KEY) || '';
+    const orgId = localStorage.getItem('apiwatch_active_org_id') || '';
     const qs = new URLSearchParams({ q: query, token });
     if (orgId) qs.set('organizationId', orgId);
-    const es = new EventSource(`/api/v1/telemetry/logs/tail?${qs.toString()}`);
+    const es = new EventSource(`${baseURL}/telemetry/logs/tail?${qs.toString()}`);
     es.addEventListener('logs', (ev) => {
       try {
         const parsed = JSON.parse(ev.data);
@@ -153,12 +163,12 @@ export function LogsExplorerPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-            <Terminal className="h-6 w-6 text-indigo-600" />
+            <Terminal className="h-6 w-6 text-orange-600" />
             <span>Logs Explorer</span>
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Search OpenTelemetry logs with AST-compiled queries, cluster patterns, and stream live
-            tail.
+          <p className="text-sm text-stone-500 dark:text-stone-400">
+            Search application logs, group repeated messages, and watch new logs arrive in real
+            time.
           </p>
         </div>
 
@@ -169,18 +179,18 @@ export function LogsExplorerPage() {
             ) : (
               <Play className="h-3.5 w-3.5 mr-1.5" />
             )}
-            {isTailing ? 'Stop Live Tail' : 'Live Tail (SSE)'}
+            {isTailing ? 'Pause Live Stream' : 'Live Stream'}
           </Button>
           <a
             href={telemetryApi.exportLogsUrl({ q: query, format: 'csv', from, to })}
-            className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800"
           >
             <Download className="h-3.5 w-3.5 mr-1.5" />
             Export CSV
           </a>
           <a
             href={telemetryApi.exportLogsUrl({ q: query, format: 'json', from, to })}
-            className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800"
           >
             <Download className="h-3.5 w-3.5 mr-1.5" />
             JSON
@@ -191,23 +201,23 @@ export function LogsExplorerPage() {
       {/* Query Bar */}
       <form
         onSubmit={handleSearch}
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3"
+        className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-4 space-y-3"
       >
         <div className="flex flex-wrap gap-2">
           <div className="relative flex-1 min-w-[260px]">
-            <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="h-4 w-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="service=payment AND level>=ERROR AND attr.http.status_code=500 AND text:'timeout'"
-              className="w-full pl-9 pr-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="Search logs (e.g. timeout or service=payment level=ERROR)"
+              className="w-full pl-9 pr-3 py-2 text-sm font-mono rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 focus:outline-none focus:ring-2 focus:ring-orange-500"
             />
           </div>
           <select
             value={rangeMs}
             onChange={(e) => setRangeMs(Number(e.target.value))}
-            className="px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+            className="px-3 py-2 text-sm rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-950"
           >
             {TIME_RANGES.map((r) => (
               <option key={r.label} value={r.ms}>
@@ -225,7 +235,7 @@ export function LogsExplorerPage() {
 
         {savedSearches.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-slate-400 font-medium">Saved:</span>
+            <span className="text-stone-400 font-medium">Saved:</span>
             {savedSearches.map((s) => (
               <button
                 key={s.id}
@@ -234,7 +244,7 @@ export function LogsExplorerPage() {
                   setQuery(s.query);
                   fetchLogs(1);
                 }}
-                className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100"
+                className="px-2 py-0.5 rounded-md bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300 hover:bg-orange-100"
               >
                 {s.name}
               </button>
@@ -250,15 +260,15 @@ export function LogsExplorerPage() {
       </form>
 
       {/* Tabs */}
-      <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
+      <div className="flex items-center justify-between border-b border-stone-200 dark:border-stone-800">
         <div className="flex space-x-4">
           <button
             type="button"
             onClick={() => setActiveTab('stream')}
             className={`pb-2.5 text-sm font-semibold border-b-2 transition-colors ${
               activeTab === 'stream'
-                ? 'border-indigo-600 text-indigo-600'
-                : 'border-transparent text-slate-500 hover:text-slate-700'
+                ? 'border-orange-600 text-orange-600'
+                : 'border-transparent text-stone-500 hover:text-stone-700'
             }`}
           >
             Log Stream ({total})
@@ -268,8 +278,8 @@ export function LogsExplorerPage() {
             onClick={() => setActiveTab('patterns')}
             className={`pb-2.5 text-sm font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
               activeTab === 'patterns'
-                ? 'border-indigo-600 text-indigo-600'
-                : 'border-transparent text-slate-500 hover:text-slate-700'
+                ? 'border-orange-600 text-orange-600'
+                : 'border-transparent text-stone-500 hover:text-stone-700'
             }`}
           >
             <Layers className="h-4 w-4" />
@@ -287,60 +297,86 @@ export function LogsExplorerPage() {
 
       {/* Content */}
       {activeTab === 'stream' ? (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-          <div className="divide-y divide-slate-100 dark:divide-slate-800 font-mono text-xs">
+        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl overflow-hidden">
+          <div className="divide-y divide-stone-100 dark:divide-stone-800 font-mono text-xs">
             {logs.length === 0 ? (
-              <div className="p-8 text-center text-slate-500">
+              <div className="p-8 text-center text-stone-500">
                 No logs matched your query in this time range.
               </div>
             ) : (
               logs.map((log) => (
                 <div
                   key={log.id || `${log.ts}-${log.message}`}
-                  className="hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                  className="hover:bg-stone-50 dark:hover:bg-stone-800/50"
                 >
                   <div
                     onClick={() => setExpandedId(expandedId === log.id ? null : log.id)}
                     className="flex items-start gap-3 px-4 py-2.5 cursor-pointer"
                   >
-                    <span className="text-slate-400 shrink-0 w-40">
-                      {new Date(log.ts).toISOString().replace('T', ' ').slice(0, 23)}
+                    <span
+                      className="text-stone-400 shrink-0 w-36"
+                      title={new Date(log.ts).toISOString()}
+                    >
+                      {formatDateTime(log.ts)}
                     </span>
                     <span
-                      className={`px-1.5 py-0.5 rounded font-semibold shrink-0 w-14 text-center ${LEVEL_COLORS[log.level] || LEVEL_COLORS.INFO}`}
+                      className={`px-1.5 py-0.5 rounded font-semibold shrink-0 w-16 text-center ${LEVEL_COLORS[log.level] || LEVEL_COLORS.INFO}`}
                     >
-                      {log.level}
+                      {formatStatus(log.level, 'Info')}
                     </span>
-                    <span className="text-indigo-600 dark:text-indigo-400 font-semibold shrink-0 w-32 truncate">
+                    <span className="text-orange-600 dark:text-orange-400 font-semibold shrink-0 w-32 truncate">
                       {log.serviceName}
                     </span>
-                    <span className="flex-1 text-slate-800 dark:text-slate-200 break-all">
+                    <span className="flex-1 text-stone-800 dark:text-stone-200 break-all">
                       {log.message}
                     </span>
                     {log.traceId && (
                       <Link
                         to={`/traces/${log.traceId}`}
                         onClick={(e) => e.stopPropagation()}
-                        className="shrink-0 text-[11px] px-2 py-0.5 rounded bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 hover:underline"
+                        title={`Trace ID: ${log.traceId}`}
+                        className="shrink-0 text-[11px] px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:underline font-sans"
                       >
-                        trace:{log.traceId.slice(0, 8)}
+                        View trace
                       </Link>
                     )}
                   </div>
                   {expandedId === log.id && (
-                    <div className="px-4 pb-3 pt-1 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-100 dark:border-slate-800">
-                      <pre className="text-[11px] text-slate-600 dark:text-slate-300 overflow-x-auto">
-                        {JSON.stringify(
-                          {
-                            environment: log.environment,
-                            traceId: log.traceId,
-                            spanId: log.spanId,
-                            attributes: log.attributes,
-                          },
-                          null,
-                          2
+                    <div className="px-4 pb-3 pt-2 bg-stone-50 dark:bg-stone-950/60 border-t border-stone-100 dark:border-stone-800 font-sans text-xs space-y-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div>
+                          <span className="text-stone-400">Environment: </span>
+                          <span className="font-medium text-stone-700 dark:text-stone-200">
+                            {formatEnvironment(log.environment)}
+                          </span>
+                        </div>
+                        {log.traceId && (
+                          <div className="truncate" title={log.traceId}>
+                            <span className="text-stone-400">Trace: </span>
+                            <span className="font-mono text-[11px] text-stone-700 dark:text-stone-200">
+                              {log.traceId.slice(0, 12)}…
+                            </span>
+                          </div>
                         )}
-                      </pre>
+                        {log.spanId && (
+                          <div className="truncate" title={log.spanId}>
+                            <span className="text-stone-400">Step: </span>
+                            <span className="font-mono text-[11px] text-stone-700 dark:text-stone-200">
+                              {log.spanId}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                      {log.attributes && Object.keys(log.attributes).length > 0 && (
+                        <details className="text-[11px]">
+                          <summary className="cursor-pointer text-stone-500 hover:text-stone-700 dark:hover:text-stone-300">
+                            Technical details ({Object.keys(log.attributes).length})
+                          </summary>
+                          <pre className="mt-1.5 text-stone-600 dark:text-stone-300 overflow-x-auto font-mono">
+                            {JSON.stringify(log.attributes, null, 2)}
+                          </pre>
+                        </details>
+                      )}
                     </div>
                   )}
                 </div>
@@ -349,9 +385,9 @@ export function LogsExplorerPage() {
           </div>
         </div>
       ) : (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl overflow-hidden">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 uppercase">
+            <thead className="bg-stone-50 dark:bg-stone-800/60 text-stone-500 uppercase">
               <tr>
                 <th className="px-4 py-3">Count</th>
                 <th className="px-4 py-3">Pattern Template</th>
@@ -360,18 +396,18 @@ export function LogsExplorerPage() {
                 <th className="px-4 py-3">Trend</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
               {patterns.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-slate-500">
+                  <td colSpan={5} className="p-8 text-center text-stone-500">
                     No log patterns found.
                   </td>
                 </tr>
               ) : (
                 patterns.map((p) => (
-                  <tr key={p.patternHash} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                    <td className="px-4 py-3 font-bold text-indigo-600">{p.count}</td>
-                    <td className="px-4 py-3 font-mono text-slate-800 dark:text-slate-200">
+                  <tr key={p.patternHash} className="hover:bg-stone-50 dark:hover:bg-stone-800/40">
+                    <td className="px-4 py-3 font-bold text-orange-600">{p.count}</td>
+                    <td className="px-4 py-3 font-mono text-stone-800 dark:text-stone-200">
                       {p.template}
                     </td>
                     <td className="px-4 py-3">
@@ -383,14 +419,14 @@ export function LogsExplorerPage() {
                         ))}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-slate-500">
-                      <div>{new Date(p.firstSeen).toLocaleTimeString()}</div>
-                      <div>{new Date(p.lastSeen).toLocaleTimeString()}</div>
+                    <td className="px-4 py-3 text-stone-500">
+                      <div>{formatDateTime(p.firstSeen)}</div>
+                      <div>{formatDateTime(p.lastSeen)}</div>
                     </td>
                     <td className="px-4 py-3">
                       <span className="inline-flex items-center gap-1 font-medium">
-                        <TrendingUp className="h-3.5 w-3.5 text-slate-400" />
-                        {p.trendDirection}
+                        <TrendingUp className="h-3.5 w-3.5 text-stone-400" />
+                        {formatStatus(p.trendDirection)}
                       </span>
                     </td>
                   </tr>
