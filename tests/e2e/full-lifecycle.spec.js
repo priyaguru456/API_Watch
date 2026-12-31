@@ -31,9 +31,9 @@ test.describe('Full-Stack Lifecycle E2E (Postgres + Redis 6380 + API + Worker + 
     await page.goto('/register');
     await page.getByPlaceholder('Jane Doe').fill('Owner User');
     await page.getByPlaceholder('Acme Observability').fill(`Org A ${unique}`);
-    await page.getByPlaceholder('jane@company.com').fill(ownerEmail);
-    await page.getByPlaceholder('••••••••').fill(password);
-    await page.getByRole('button', { name: /Get Started/i }).click();
+    await page.getByPlaceholder('engineer@company.com').fill(ownerEmail);
+    await page.getByPlaceholder('At least 8 characters').fill(password);
+    await page.getByRole('button', { name: /Create Workspace/i }).click();
     await page.waitForURL('**/dashboard', { timeout: 15_000 });
 
     // 2. Create a second Organization via OrgSwitcher UI, then switch back to Org A
@@ -308,9 +308,9 @@ test.describe('Full-Stack Lifecycle E2E (Postgres + Redis 6380 + API + Worker + 
       await orgBPage.goto('/register');
       await orgBPage.getByPlaceholder('Jane Doe').fill('Org B User');
       await orgBPage.getByPlaceholder('Acme Observability').fill(`Org B ${unique}`);
-      await orgBPage.getByPlaceholder('jane@company.com').fill(orgBEmail);
-      await orgBPage.getByPlaceholder('••••••••').fill(password);
-      await orgBPage.getByRole('button', { name: /Get Started/i }).click();
+      await orgBPage.getByPlaceholder('engineer@company.com').fill(orgBEmail);
+      await orgBPage.getByPlaceholder('At least 8 characters').fill(password);
+      await orgBPage.getByRole('button', { name: /Create Workspace/i }).click();
       await orgBPage.waitForURL('**/dashboard', { timeout: 15_000 });
 
       // Attempt to open Org A service link -> must NOT render Org A's service name
