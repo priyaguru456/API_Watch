@@ -13,7 +13,7 @@
     "@apiwatch/shared": "*",
     "@apiwatch/ssrf-guard": "*",
     "express": "^4.21.2",
-    "playwright": "^1.65.2",
+    "playwright": "^1.66.1",
     "zod": "^3.24.2"
   }
 }
